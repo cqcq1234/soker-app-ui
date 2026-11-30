@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#ffffff">
+  <title>Soker · 获客、养客、目标</title>
+  <style>/* inline styles */</style>
+</head>
+<body>
+  <div class="preview">
+    <div class="preview-strip" aria-label="本地样例场景">
+      <span class="preview-label">本地演示</span>
+      <button data-scene="rich" aria-pressed="true">有事早报</button>
+      <button data-scene="quiet">风平浪静</button>
+      <button data-scene="day4">第 4 天</button>
+      <button data-scene="vip">重点提醒</button>
+      <button data-scene="leads">抖音获客</button>
+      <button data-scene="fresh">微信首绑</button>
+      <button data-scene="reconnect">断连重绑</button>
+    </div>
+
+    <main class="phone-shell" aria-label="Soker">
+      <header class="app-header">
+        <div class="top-veil" aria-hidden="true"></div>
+        <div class="status-bar" aria-hidden="true">
+          <span id="status-clock">08:30</span>
+          <span class="status-icons">
+            <span data-icon="wifi"></span>
+            <span data-icon="battery"></span>
+          </span>
+        </div>
+        <div class="header-actions">
+          <button id="btn-menu" class="glass-pill menu-button tactile" type="button" aria-label="授权与全局设置">
+            <span></span><span></span>
+          </button>
+          <!-- avatar -->
+          <div class="glass-pill header-right">
+            <button id="btn-expressions" class="tactile" type="button" aria-label="表情预览"><span data-icon="sparkles"></span></button>
+            <button id="btn-customers" class="tactile" type="button" aria-label="共享客户记忆"><span data-icon="users"></span></button>
+          </div>
+        </div>
+      </header>
+
+      <div id="main-viewport" class="viewport" aria-label="养客"></div>
+
+      <div class="bottom-stack">
+        <form id="composer" class="glass-pill composer" aria-label="对话输入">
+          <button id="btn-plus" type="button" class="tactile" aria-label="对话指令"><span data-icon="plus"></span></button>
+          <input id="chat-input" type="text" placeholder="想给谁拟评论，或顺手点个赞…" aria-label="输入消息" enterkeyhint="send" autocomplete="off" maxlength="500">
+          <button id="btn-mic" type="button" class="tactile" aria-label="语音输入说明"><span data-icon="mic"></span></button>
+          <button id="btn-send" class="send-button tactile" type="submit" hidden>发送</button>
+        </form>
+        <nav class="glass-pill tabs" aria-label="主导航">
+          <button class="nav-tab tactile" type="button" data-tab="huoke" aria-pressed="false">
+            <span data-icon="compass"></span><span>获客</span><span id="badge-huoke" class="unread-dot" aria-label="有新线索"></span>
+          </button>
+          <button class="nav-tab tactile" type="button" data-tab="yangke" aria-pressed="true">
+            <span data-icon="message"></span><span>养客</span>
+          </button>
+          <button class="nav-tab tactile" type="button" data-tab="goals" aria-pressed="false">
+            <span data-icon="target"></span><span>目标</span><span id="badge-goals" class="goal-badge">3</span>
+          </button>
+        </nav>
+      </div>
+      <div id="toast" class="toast" role="status" hidden></div>
+      <dialog id="sheet" class="sheet" aria-labelledby="sheet-title">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="sheet-heading">
+          <h2 id="sheet-title"></h2>
+          <button type="button" class="sheet-close tactile" aria-label="关闭" data-action="close-sheet"><span data-icon="close"></span></button>
+        </div>
+        <div id="sheet-content"></div>
+      </dialog>
+    </main>
+  </div>
+  <script>/* inline app */</script>
+</body>
+</html>

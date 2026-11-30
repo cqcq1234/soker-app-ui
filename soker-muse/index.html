@@ -1,0 +1,2730 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#ffffff">
+  <title>Soker · 获客、养客、目标</title>
+  <style>:root {
+  color-scheme: light;
+  --canvas: #fff;
+  --outside: #ededed;
+  --ink: #111;
+  --soft: #efeff1;
+  --user: #1c1c1e;
+  --muted: #67676e;
+  --quiet: #737378;
+  --rule: rgb(0 0 0 / 7%);
+  --success: #176547;
+  --header-height: 124px;
+  --bottom-height: 132px;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "SF Pro Text", "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; min-width: 0; }
+body { background: var(--outside); color: var(--ink); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; padding: 0; background: none; }
+button:disabled { cursor: default; }
+button:focus-visible, input:focus-visible, .viewport:focus-visible {
+  outline: 2px solid #57545b;
+  outline-offset: 3px;
+}
+.preview { width: min(396px, 100%); margin: auto; padding: 12px 0; }
+.preview-strip {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  overflow-x: auto;
+  white-space: nowrap;
+  background: rgb(255 255 255 / 90%);
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  margin-bottom: 10px;
+  padding: 2px;
+  scrollbar-width: none;
+  font-size: .6875rem;
+}
+.preview-strip button { flex: 0 0 auto; padding: 7px 9px; border-radius: 999px; color: var(--muted); }
+.preview-strip button[aria-pressed="true"] { background: var(--ink); color: white; }
+.preview-label { padding: 0 6px; color: var(--muted); }
+.phone-shell {
+  background: var(--canvas);
+  box-shadow: 0 28px 80px -24px rgb(0 0 0 / 18%), 0 0 0 1px rgb(0 0 0 / 6%);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: min(775px, calc(100dvh - 68px));
+  min-height: 280px;
+  border-radius: 44px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.app-header { position: absolute; inset: 0 0 auto; z-index: 4; pointer-events: none; }
+.top-veil {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 118px;
+  background: linear-gradient(to bottom, rgba(255,255,255,.95) 0%, rgba(255,255,255,.82) 58%, rgba(255,255,255,0) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  mask-image: linear-gradient(to bottom, black 64%, transparent 100%);
+}
+.status-bar {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 32px 4px;
+  height: 38px;
+  font-size: .8125rem;
+  font-weight: 600;
+}
+.status-icons { display: flex; gap: 6px; align-items: center; }
+.status-icons [data-icon="wifi"] { width: 16px; }
+.status-icons [data-icon="battery"] { width: 20px; }
+[data-icon] { display: inline-flex; width: 18px; height: 18px; align-items: center; }
+[data-icon] svg { width: 100%; height: 100%; }
+.header-actions { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; padding: 4px 16px 0; }
+.header-actions button { pointer-events: auto; }
+.glass-pill {
+  background: rgb(255 255 255 / 90%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 2px 12px rgb(0 0 0 / 6%), inset 0 0 0 .5px rgb(0 0 0 / 7%);
+  border-radius: 999px;
+}
+.menu-button { width: 44px; height: 44px; display: grid; align-content: center; justify-items: center; gap: 6px; }
+.menu-button span { width: 16px; height: 1.8px; background: currentColor; border-radius: 10px; }
+.header-right { height: 44px; display: flex; justify-self: end; padding: 0 3px; }
+.header-right button { width: 34px; height: 44px; display: grid; place-items: center; }
+.header-right button:first-child { color: #66666c; }
+.mascot-wrap { margin-top: -4px; }
+.mascot-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  z-index: 1;
+  width: 54px;
+  height: 54px;
+  border: 1px solid white;
+  background: #f2ece6;
+  border-radius: 50%;
+  box-shadow: 0 6px 18px -4px rgb(0 0 0 / 14%);
+}
+.avatar-art { width: 100%; height: 100%; }
+.avatar-progress {
+  position: absolute;
+  z-index: 2;
+  top: -4px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-90deg);
+  width: 62px;
+  height: 62px;
+  pointer-events: none;
+}
+.sparkle-dot {
+  z-index: 3;
+  clip-path: polygon(50% 0, 64% 34%, 100% 50%, 64% 64%, 50% 100%, 34% 64%, 0 50%, 34% 34%);
+}
+.avatar-status {
+  position: relative;
+  z-index: 3;
+  padding: 2px 12px;
+  max-width: 168px;
+  margin-top: -8px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 95%);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 8%);
+  border: 1px solid rgb(0 0 0 / 5%);
+  text-align: center;
+  line-height: 1.25;
+}
+.avatar-name { font-size: .71875rem; font-weight: 500; }
+.avatar-status-line { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 2px; }
+.status-dot { background: #36a277; }
+.status-dot.working { background: #343438; }
+.status-dot.offline { background: #b17b25; }
+.avatar-sub { font-size: .625rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding: var(--header-height) 16px var(--bottom-height);
+  background: white;
+}
+.viewport::-webkit-scrollbar, .preview-strip::-webkit-scrollbar { display: none; }
+.chat-list { display: flex; flex-direction: column; gap: 14px; }
+.message-row { display: flex; justify-content: flex-start; min-width: 0; }
+.message-row.user { justify-content: flex-end; }
+.message-row.time { justify-content: center; padding: 4px 0; font-size: .75rem; color: var(--quiet); }
+.muse-bubble, .user-bubble {
+  overflow-wrap: anywhere;
+  border-radius: 20px;
+  font-size: .90625rem;
+  line-height: 1.6;
+}
+.muse-bubble { max-width: 90%; padding: 14px 16px; background: var(--soft); color: var(--ink); }
+.user-bubble { max-width: 82%; padding: 12px 16px; line-height: 1.55; background: var(--user); color: white; }
+.md-body p { margin: 0; }
+.md-body p + p, .md-body ul + p { margin-top: 9px; }
+.md-body ul { margin: 8px 0; padding-left: 17px; list-style: disc; }
+.md-body li { margin: 4px 0; padding-left: 2px; }
+.md-body strong { font-weight: 600; color: #0b0b0c; }
+.trace { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid rgb(0 0 0 / 5%); font-size: .71875rem; color: var(--muted); }
+.trace summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 4px; }
+.trace summary::-webkit-details-marker { display: none; }
+.trace summary::after { content: "▾"; }
+.trace[open] summary::after { content: "▴"; }
+.trace ol { display: grid; gap: 4px; margin: 7px 0 0; padding: 0; list-style: none; font-size: .75rem; }
+.trace li { display: grid; grid-template-columns: auto 1fr; gap: 6px; margin: 0; }
+.trace li::before { content: "✓"; color: var(--success); }
+.bottom-stack {
+  position: absolute;
+  z-index: 4;
+  inset: auto 0 0;
+  display: grid;
+  gap: 10px;
+  padding: 20px 16px 16px;
+  background: linear-gradient(to top, white, rgb(255 255 255 / 95%) 62%, transparent);
+}
+.composer { min-height: 46px; display: flex; align-items: center; gap: 6px; padding: 0 8px; }
+.composer input { flex: 1; min-width: 0; background: transparent; border: 0; height: 44px; font-size: .90625rem; }
+.composer input::placeholder { color: var(--quiet); }
+.composer button { min-width: 34px; height: 44px; display: grid; place-items: center; flex-shrink: 0; }
+.composer:focus-within { box-shadow: 0 2px 12px rgb(0 0 0 / 6%), inset 0 0 0 1px rgb(0 0 0 / 16%); }
+.composer input:focus-visible { outline: none; }
+.composer .send-button { height: 30px; background: var(--ink); color: white; border-radius: 999px; padding: 0 11px; font-size: .75rem; font-weight: 500; }
+.tabs { display: flex; gap: 4px; padding: 4px; }
+.nav-tab {
+  height: 40px;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  font-size: .8125rem;
+  color: var(--muted);
+  border-radius: 999px;
+}
+.nav-tab [data-icon] { width: 16px; height: 16px; }
+.nav-tab[aria-pressed="true"] { background: var(--soft); color: var(--ink); font-weight: 600; }
+.unread-dot { width: 6px; height: 6px; border-radius: 50%; background: #d69529; }
+.goal-badge { background: var(--ink); color: white; border-radius: 10px; font-size: .625rem; line-height: 15px; padding: 0 6px; }
+.waiting { width: 88%; padding: 12px 16px; display: grid; gap: 8px; }
+.stage-art { position: relative; display: flex; justify-content: center; height: 54px; width: 100%; overflow: hidden; }
+.stage-art > svg { display: block; width: 100%; height: 100%; }
+.like-track, .like-fill { position: absolute; inset: auto 8px 8px; height: 2px; background: rgb(0 0 0 / 8%); border-radius: 999px; }
+.like-fill { background: var(--ink); transform: scaleX(var(--progress, 0)); transform-origin: left; transition: transform .24s ease; }
+.like-heart { position: absolute; bottom: 12px; right: 8px; opacity: .65; font-size: .8125rem; }
+.like-runner { position: absolute; left: calc((100% - 82px) * var(--progress, 0)); bottom: 8px; transition: left .24s ease-out; }
+.like-runner svg { display: block; width: 78px; height: 42px; }
+.sync-carrier { transition: transform .24s ease-out; transform: translate(calc(14px + 101px * var(--progress, 0)), 5px); }
+.progress-track { display: block; background: white; height: 4px; border-radius: 999px; overflow: hidden; }
+.progress-fill { width: 100%; height: 100%; background: var(--ink); border-radius: inherit; transform: scaleX(var(--progress, 0)); transform-origin: left; transition: transform .22s ease-out; }
+.wait-caption { display: flex; gap: 8px; align-items: center; justify-content: space-between; font-size: .75rem; font-weight: 500; }
+.wait-caption span:last-child, .countdown { flex-shrink: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wait-steps { list-style: none; margin: 0; padding: 4px 0 0; display: grid; gap: 4px; font-size: .71875rem; }
+.wait-steps li { display: grid; grid-template-columns: 13px 1fr; gap: 4px; color: var(--muted); }
+.wait-steps li[data-status="current"] { color: var(--ink); font-weight: 600; }
+.wait-steps li[data-status="done"] span:first-child { color: var(--success); }
+.setup { display: grid; gap: 12px; }
+.setup.full { width: 90%; }
+.inner-actions { display: grid; gap: 8px; min-width: 0; }
+.inner-surface, .inner-action-btn {
+  background: white;
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 4%), inset 0 0 0 .5px rgb(0 0 0 / 6%);
+}
+.inner-surface { padding: 14px; }
+.inner-action-btn {
+  padding: 10px 14px;
+  min-height: 44px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  font-size: .875rem;
+  font-weight: 500;
+}
+.inner-action-btn:hover:not(:disabled) { background: #fafafa; }
+.inner-action-btn:disabled { color: var(--muted); }
+.inner-action-btn small { display: block; color: var(--muted); font-size: .71875rem; font-weight: 400; }
+.split { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; }
+.scan-surface { display: grid; gap: 8px; }
+.scan-heading { font-size: .75rem; font-weight: 500; }
+.scan-visual { position: relative; display: grid; place-items: center; background: #fafafb; border-radius: 12px; min-height: 156px; padding: 14px; }
+.scan-visual svg { width: 128px; height: 128px; }
+.scan-visual.dim svg { opacity: .17; }
+.scan-overlay { position: absolute; color: var(--ink); font-size: .75rem; font-weight: 600; text-align: center; }
+.scan-actions { gap: 1px 8px; }
+.simulate-expiry { justify-self: end; font-size: .6875rem; }
+.pill-button, .link-button { min-height: 38px; display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; font-weight: 500; }
+.pill-button { background: var(--ink); color: white; border-radius: 999px; padding: 0 14px; }
+.pill-button:disabled { opacity: .45; }
+.pill-button.secondary { background: var(--soft); color: var(--ink); }
+.link-button { color: var(--muted); text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+.account { display: grid; gap: 10px; font-size: .90625rem; }
+.account-info { display: flex; gap: 12px; align-items: center; }
+.account-initial { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; background: var(--user); color: white; border-radius: 50%; }
+.account-id, .detail { font-size: .75rem; color: var(--muted); }
+.confirmed { color: var(--success); font-size: .75rem; font-weight: 500; }
+.error { color: #a22a42; }
+.sync-results { display: grid; gap: 6px; font-size: .8125rem; }
+.sync-results span:last-child { font-size: .75rem; }
+.time-option { font-variant-numeric: tabular-nums; }
+.time-option small { display: inline; margin-left: 6px; }
+.goal-list { display: grid; gap: 12px; }
+.goal-list > .muse-bubble { max-width: 100%; }
+.goal-intro { padding: 12px 16px; font-size: .875rem; }
+.goal-card { padding: 16px; display: grid; gap: 12px; }
+.goal-head { display: flex; align-items: flex-start; gap: 8px; justify-content: space-between; }
+.goal-head > div { min-width: 0; }
+.goal-title { font-size: .9375rem; line-height: 1.38; font-weight: 600; margin: 2px 0 0; }
+.goal-source { font-size: .6875rem; color: var(--muted); }
+.goal-state { font-size: .65625rem; background: white; border-radius: 999px; padding: 1px 8px; flex: 0 0 auto; }
+.goal-progress { color: var(--muted); font-size: .71875rem; display: grid; gap: 4px; }
+.goal-progress .progress-track { height: 6px; }
+.goal-next { font-size: .78125rem; padding: 10px 12px; }
+.goal-actions { gap: 8px; font-size: .78125rem; }
+.goal-actions .link-button { color: var(--ink); }
+.goal-secondary { display: flex; align-items: center; gap: 12px; }
+.goal-secondary button { min-height: 38px; color: var(--muted); }
+.goal-secondary .goal-done { padding: 0 12px; background: white; color: var(--ink); border-radius: 999px; }
+.goal-completed { font-size: .8125rem; color: var(--muted); }
+.goal-completed .confirmed { flex: 0 0 auto; }
+
+.sheet {
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  max-height: 84%;
+  padding: 12px 24px max(22px, env(safe-area-inset-bottom));
+  color: var(--ink);
+  background-color: white;
+  border: 0;
+  border-radius: 30px 30px 0 0;
+  box-shadow: 0 -14px 44px rgb(0 0 0 / 12%);
+}
+.sheet[open] { animation: msgIn .22s ease-out both; }
+.phone-shell:has(.sheet[open])::after { content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none; background: rgb(0 0 0 / 20%); }
+.sheet { z-index: 6; }
+.sheet-handle { width: 36px; height: 4px; border-radius: 999px; background: #dedee1; margin: 0 auto 6px; }
+.sheet-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.sheet-heading h2 { font-size: 1.03rem; margin: 0; font-weight: 600; }
+.sheet-close { display: grid; place-items: center; background: var(--soft); width: 40px; height: 40px; border-radius: 50%; }
+.sheet-stack { display: grid; gap: 8px; }
+.sheet-card { padding: 12px 14px; border-radius: 16px; background: var(--soft); font-size: .84375rem; overflow-wrap: anywhere; }
+.sheet-card .detail { display: block; }
+.sheet-card .pill-button { background: white; color: var(--ink); }
+.sheet-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.sheet-grid button { text-align: left; min-height: 62px; }
+.sheet-copy { font-size: .84375rem; color: var(--muted); line-height: 1.55; margin: 0 0 8px; }
+.check-row { display: flex; align-items: center; justify-content: space-between; min-height: 48px; gap: 10px; cursor: pointer; }
+.check-row input { width: 18px; height: 18px; accent-color: var(--ink); }
+.goal-thread { display: grid; gap: 10px; overflow-y: auto; max-height: 36dvh; margin-bottom: 12px; }
+.goal-thread-form { display: flex; gap: 8px; align-items: center; }
+.goal-thread-form input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--rule); background: var(--soft); }
+.toast {
+  position: absolute;
+  z-index: 8;
+  left: 50%;
+  bottom: calc(var(--bottom-height) + 5px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 32px);
+  border-radius: 20px;
+  background: var(--user);
+  color: white;
+  text-align: center;
+  padding: 8px 14px;
+  font-size: .75rem;
+  line-height: 1.45;
+  pointer-events: none;
+}
+
+@media (max-width: 480px) {
+  body { background: white; }
+  .preview { width: 100%; padding: 0; }
+  .preview-strip { margin: 0; border-width: 0 0 1px; border-radius: 0; height: calc(33px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 7px 0; }
+  .phone-shell { height: calc(100dvh - 33px - env(safe-area-inset-top)); border-radius: 0; box-shadow: none; --bottom-height: calc(132px + env(safe-area-inset-bottom)); }
+  .bottom-stack { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  .composer input, .goal-thread-form input { font-size: 1rem; }
+}
+@media (max-width: 350px) {
+  .header-actions, .viewport, .bottom-stack { padding-inline: 12px; }
+  .avatar-status { max-width: 134px; }
+  .sheet { padding-inline: 16px; }
+}
+.sync-wait { display: grid; gap: 8px; }
+[data-message-role="ai_waiting"], [data-message-role="ai_sync_scope"] { transition: opacity .22s ease, transform .22s ease; }
+.is-finishing { opacity: 0; transform: translateY(-3px) scale(.99); }
+.sheet {
+  position: fixed;
+  width: min(396px, 100%);
+  margin: 0 auto;
+}
+.sheet::backdrop { background: transparent; }
+.phone-shell:has(.sheet[open])::after { backdrop-filter: blur(2px); }
+
+.tactile { transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease, background-color 0.16s ease; }
+.tactile:active { transform: scale(0.96); }
+.msg-spring { animation: msgIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes msgIn {
+  0% { opacity: 0; transform: translateY(10px) scale(0.985); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ==========================================
+   LIVING MASCOT CHOREOGRAPHY (6 Distinct Moods!)
+   ========================================== */
+.mascot-wrap { position: relative; display: flex; flex-direction: column; align-items: center; }
+
+/* 1. Watching / Idle: calm gentle float */
+.mood-watching .mascot-avatar, .mood-idle .mascot-avatar {
+  animation: mFloat 4.2s ease-in-out infinite;
+}
+@keyframes mFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5px); }
+}
+/* Subtle eye blink */
+.mascot-eye { transform-box: fill-box; transform-origin: center; animation: eyeBlink 5.2s infinite; }
+@keyframes eyeBlink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.12); }
+}
+
+/* 2. Hunting (Douyin radar patrol): soft radar halo + scanning eyes */
+.radar-ring {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: 54px; height: 54px; border-radius: 999px;
+  border: 1.5px solid rgba(17,17,17,0.18);
+  opacity: 0; pointer-events: none;
+}
+.mood-hunting .radar-ring {
+  animation: radarPulse 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+.mood-hunting .radar-ring-2 {
+  animation: radarPulse 2.4s cubic-bezier(0.16, 1, 0.3, 1) 1.2s infinite;
+}
+@keyframes radarPulse {
+  0% { transform: translateX(-50%) scale(0.96); opacity: 0.55; }
+  100% { transform: translateX(-50%) scale(1.68); opacity: 0; }
+}
+.mood-hunting .mascot-face-group {
+  animation: faceScan 3.2s ease-in-out infinite;
+}
+@keyframes faceScan {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-2.2px); }
+  75% { transform: translateX(2.2px); }
+}
+
+/* 3. Thinking / Reading article: playful head tilt */
+.mood-thinking .mascot-avatar {
+  animation: mThink 1.35s ease-in-out infinite;
+}
+@keyframes mThink {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  35% { transform: rotate(-6deg) translateY(-2px); }
+  70% { transform: rotate(5deg) translateY(-1px); }
+}
+
+/* 4. Alert (VIP real-time): lively double hop */
+.mood-alert .mascot-avatar {
+  animation: mAlert 2.6s ease-in-out infinite;
+}
+@keyframes mAlert {
+  0%, 60%, 100% { transform: translateY(0) scale(1); }
+  10% { transform: translateY(-5px) scale(1.04); }
+  20% { transform: translateY(0) scale(0.98); }
+  30% { transform: translateY(-3.5px) scale(1.02); }
+  40% { transform: translateY(0) scale(1); }
+}
+.mood-alert .alert-ring {
+  position: absolute; top: -2px; left: 50%; transform: translateX(-50%);
+  width: 58px; height: 58px; border-radius: 999px;
+  border: 2px solid rgba(245, 158, 11, 0.42);
+  animation: radarPulse 2s ease-out infinite;
+  pointer-events: none;
+}
+
+/* 5. Goal tracking: steady nodding rhythm */
+.mood-goal .mascot-avatar {
+  animation: mGoalNod 3.4s ease-in-out infinite;
+}
+@keyframes mGoalNod {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  45% { transform: translateY(-2px) rotate(2deg); }
+  55% { transform: translateY(1px) rotate(-1deg); }
+}
+
+/* 6. Celebrate (sent / liked / transferred / goal done): happy hop + sparkle dots */
+.mood-celebrate .mascot-avatar {
+  animation: mCelebrate 0.65s cubic-bezier(0.22, 1, 0.36, 1) 2;
+}
+@keyframes mCelebrate {
+  0%, 100% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-7px) scale(1.07); }
+}
+.sparkle-dot {
+  position: absolute; width: 6px; height: 6px; border-radius: 999px;
+  opacity: 0; pointer-events: none;
+}
+.mood-celebrate .sparkle-1 { background: #10B981; top: 2px; left: 4px; animation: spPop 0.9s ease-out infinite; }
+.mood-celebrate .sparkle-2 { background: #F59E0B; top: -4px; right: 6px; animation: spPop 0.9s ease-out 0.18s infinite; }
+.mood-celebrate .sparkle-3 { background: #81A9E4; top: 18px; right: -4px; animation: spPop 0.9s ease-out 0.34s infinite; }
+@keyframes spPop {
+  0% { transform: scale(0) translateY(6px); opacity: 0; }
+  40% { transform: scale(1.1) translateY(-4px); opacity: 1; }
+  100% { transform: scale(0.4) translateY(-12px); opacity: 0; }
+}
+
+/* 7. Warn (disconnected): gentle head shake */
+.mood-warn .mascot-avatar {
+  animation: mShake 3s ease-in-out infinite;
+}
+@keyframes mShake {
+  0%, 80%, 100% { transform: translateX(0); }
+  85% { transform: translateX(-3px) rotate(-3deg); }
+  90% { transform: translateX(3px) rotate(3deg); }
+  95% { transform: translateX(-2px); }
+}
+
+/* 8. Laugh: bouncy happy giggle */
+.mood-laugh .mascot-avatar { animation: mLaugh 0.48s ease-in-out infinite; }
+@keyframes mLaugh {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(-3.5px) scale(1.04, 0.96); }
+}
+/* 9. Facepalm: shy cover-face sway */
+.mood-facepalm .mascot-avatar { animation: mShy 1.8s ease-in-out infinite; }
+@keyframes mShy {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-7deg) translateY(1px); }
+  70% { transform: rotate(5deg) translateY(1px); }
+}
+/* 10. Magnifier: focused lean-in */
+.mood-magnifier .mascot-avatar { animation: mMag 2s ease-in-out infinite; }
+@keyframes mMag {
+  0%, 100% { transform: rotate(-3deg) scale(1); }
+  50% { transform: rotate(4deg) scale(1.04); }
+}
+/* 11. Starry: excited twinkle bounce */
+.mood-starry .mascot-avatar { animation: mAlert 1.9s ease-in-out infinite; }
+/* 12. Curious: head tilt */
+.mood-curious .mascot-avatar { animation: mThink 1.8s ease-in-out infinite; }
+/* 13. Sweat: gentle empathetic sway */
+.mood-sweat .mascot-avatar { animation: mShy 2.2s ease-in-out infinite; }
+
+/* Status dot pulse */
+.status-dot {
+  width: 6px; height: 6px; border-radius: 999px; display: inline-block; flex-shrink: 0;
+}
+.dot-pulse { animation: dPulse 2s ease-in-out infinite; }
+@keyframes dPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.82); }
+}
+
+/* Status pill text smooth flip */
+.pill-text-swap { animation: pillSwap 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes pillSwap {
+  0% { opacity: 0; transform: translateY(4px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+/* ==========================================
+   5 BESPOKE WAITING-STAGE MINI-ANIMATIONS (OCR / RPA)
+   ========================================== */
+/* 1. Pushing Like & Running */
+@keyframes legL { 0%, 100% { transform: rotate(-22deg); } 50% { transform: rotate(24deg); } }
+@keyframes legR { 0%, 100% { transform: rotate(24deg); } 50% { transform: rotate(-22deg); } }
+@keyframes runBob { 0%, 100% { transform: translateY(0) rotate(5deg); } 50% { transform: translateY(-2.5px) rotate(8deg); } }
+@keyframes dustFade { 0% { opacity: 0.7; transform: translateX(0) scale(0.7); } 100% { opacity: 0; transform: translateX(-14px) scale(1.3); } }
+.anim-run-bob { transform-box: fill-box; transform-origin: center; animation: runBob 0.36s ease-in-out infinite; }
+.anim-leg-l { transform-box: fill-box; transform-origin: top center; animation: legL 0.36s ease-in-out infinite; }
+.anim-leg-r { transform-box: fill-box; transform-origin: top center; animation: legR 0.36s ease-in-out infinite; }
+.anim-dust-1 { animation: dustFade 0.55s ease-out infinite; }
+.anim-dust-2 { animation: dustFade 0.55s ease-out 0.25s infinite; }
+
+/* 2. Paper Plane Comment Throw */
+@keyframes planeArc {
+  0% { transform: translate(0px, 2px) rotate(-8deg); opacity: 0.9; }
+  50% { transform: translate(62px, -11px) rotate(4deg); opacity: 1; }
+  100% { transform: translate(124px, -2px) rotate(12deg); opacity: 0.2; }
+}
+.anim-plane { animation: planeArc 1.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) infinite; }
+
+/* 3. Magnifying Glass Reading / Drafting */
+@keyframes glassSweep {
+  0%, 100% { transform: translate(0px, 0px) rotate(-6deg); }
+  50% { transform: translate(18px, -3px) rotate(8deg); }
+}
+@keyframes thoughtDot { 0%, 100% { opacity: 0.25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
+.anim-glass { transform-box: fill-box; transform-origin: center; animation: glassSweep 1.6s ease-in-out infinite; }
+.anim-td-1 { animation: thoughtDot 1.1s ease-in-out infinite; }
+.anim-td-2 { animation: thoughtDot 1.1s ease-in-out 0.2s infinite; }
+.anim-td-3 { animation: thoughtDot 1.1s ease-in-out 0.4s infinite; }
+
+/* 4. Douyin Radar Scoop */
+@keyframes beamScan { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(18deg); } }
+@keyframes starFloat { 0%, 100% { transform: translateY(0) scale(0.95); opacity: 0.65; } 50% { transform: translateY(-4px) scale(1.15); opacity: 1; } }
+.anim-beam { transform-box: fill-box; transform-origin: left center; animation: beamScan 1.5s ease-in-out infinite; }
+.anim-star { animation: starFloat 1.2s ease-in-out infinite; }
+
+/* 5. Sync Box Carry */
+@keyframes carryWaddle { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-2px) rotate(4deg); } }
+.anim-waddle { transform-box: fill-box; transform-origin: bottom center; animation: carryWaddle 0.5s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+  <div class="preview">
+    <div class="preview-strip" aria-label="本地样例场景">
+      <span class="preview-label">本地演示</span>
+      <button data-scene="rich" aria-pressed="true">有事早报</button>
+      <button data-scene="quiet">风平浪静</button>
+      <button data-scene="day4">第 4 天</button>
+      <button data-scene="vip">重点提醒</button>
+      <button data-scene="leads">抖音获客</button>
+      <button data-scene="fresh">微信首绑</button>
+      <button data-scene="reconnect">断连重绑</button>
+    </div>
+
+    <main class="phone-shell" aria-label="Soker">
+      <header class="app-header">
+        <div class="top-veil" aria-hidden="true"></div>
+        <div class="status-bar" aria-hidden="true">
+          <span id="status-clock">08:30</span>
+          <span class="status-icons">
+            <span data-icon="wifi"></span>
+            <span data-icon="battery"></span>
+          </span>
+        </div>
+        <div class="header-actions">
+          <button id="btn-menu" class="glass-pill menu-button tactile" type="button" aria-label="授权与全局设置">
+            <span></span><span></span>
+          </button>
+          <button id="btn-avatar" class="mascot-wrap mood-watching tactile" type="button" aria-label="Soker 表情预览">
+  <div class="radar-ring"></div>
+  <div class="radar-ring radar-ring-2"></div>
+  <div class="alert-ring" hidden id="alert-ring"></div>
+  <!-- Cross-Tab Background Progress Relay Ring -->
+  <svg id="avatar-progress-svg" viewBox="0 0 64 64" class="avatar-progress" hidden aria-hidden="true">
+    <circle cx="32" cy="32" r="29" fill="none" stroke="rgba(0,0,0,0.08)" stroke-width="2.4"/>
+    <circle id="avatar-progress-circle" cx="32" cy="32" r="29" fill="none" stroke="#111111" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="182.2" stroke-dashoffset="182.2" style="transition: stroke-dashoffset 0.35s ease;"/>
+  </svg>
+  <span aria-hidden="true" class="sparkle-dot sparkle-1"></span>
+  <span aria-hidden="true" class="sparkle-dot sparkle-2"></span>
+  <span aria-hidden="true" class="sparkle-dot sparkle-3"></span>
+
+  <div class="mascot-avatar" aria-hidden="true">
+    <svg viewBox="0 0 64 64" class="avatar-art">
+      <defs>
+        <radialGradient id="plush" cx="42%" cy="35%" r="65%">
+          <stop offset="0%" stop-color="#E7DDD2"/>
+          <stop offset="65%" stop-color="#D4C6B8"/>
+          <stop offset="100%" stop-color="#BBA998"/>
+        </radialGradient>
+        <radialGradient id="face" cx="50%" cy="45%" r="55%">
+          <stop offset="0%" stop-color="#FFF4E8"/>
+          <stop offset="100%" stop-color="#F5DFC8"/>
+        </radialGradient>
+      </defs>
+      <path d="M12 58 C12 24, 18 10, 32 10 C46 10, 52 24, 52 58 Z" fill="url(#plush)"/>
+      <path d="M32 11 C31 6, 36 5, 37 9" fill="none" stroke="#BBA998" stroke-width="2.4" stroke-linecap="round"/>
+
+      <g class="mascot-face-group">
+        <ellipse cx="32" cy="31" rx="13.5" ry="11" fill="url(#face)"/>
+        <ellipse cx="23.2" cy="33.8" rx="2.5" ry="1.3" fill="#F2A69A" opacity="0.62"/>
+        <ellipse cx="40.8" cy="33.8" rx="2.5" ry="1.3" fill="#F2A69A" opacity="0.62"/>
+
+        <!-- 1. Normal / Watching -->
+        <g id="expr-normal">
+          <circle class="mascot-eye" cx="26.5" cy="30.2" r="1.8" fill="#231F20"/>
+          <circle class="mascot-eye" cx="37.5" cy="30.2" r="1.8" fill="#231F20"/>
+          <path d="M29.8 33.4 Q32 35.2 34.2 33.4" fill="none" stroke="#5C4A3E" stroke-width="1.4" stroke-linecap="round"/>
+        </g>
+
+        <!-- 2. Celebrate (^ ^ happy) -->
+        <g id="expr-celebrate" display="none">
+          <path d="M24 30.8 Q26.5 27.6 29 30.8" fill="none" stroke="#231F20" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M35 30.8 Q37.5 27.6 40 30.8" fill="none" stroke="#231F20" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M29.2 33.2 Q32 36.4 34.8 33.2" fill="none" stroke="#5C4A3E" stroke-width="1.5" stroke-linecap="round"/>
+        </g>
+
+        <!-- 3. Laugh (哈哈大笑: squinted eyes + wide open laughing mouth) -->
+        <g id="expr-laugh" display="none">
+          <path d="M23.8 30.2 Q26.5 26.8 29.2 30.2" fill="none" stroke="#231F20" stroke-width="1.9" stroke-linecap="round"/>
+          <path d="M34.8 30.2 Q37.5 26.8 40.2 30.2" fill="none" stroke="#231F20" stroke-width="1.9" stroke-linecap="round"/>
+          <path d="M28 32.5 Q32 38.8 36 32.5 Z" fill="#E07A6B" stroke="#5C4A3E" stroke-width="1.2" stroke-linejoin="round"/>
+        </g>
+
+        <!-- 4. Magnifier (拿着放大镜 🔍) -->
+        <g id="expr-magnifier" display="none">
+          <circle cx="26.5" cy="30.2" r="1.7" fill="#231F20"/>
+          <circle cx="37.2" cy="30" r="2.5" fill="#231F20"/>
+          <circle cx="36.4" cy="29.1" r="0.8" fill="#FFFFFF"/>
+          <path d="M30.2 34.2 Q32 35 33.6 34.2" fill="none" stroke="#5C4A3E" stroke-width="1.3" stroke-linecap="round"/>
+          <!-- Magnifying glass prop held up to eye -->
+          <circle cx="37.5" cy="30.2" r="7.2" fill="rgba(255,255,255,0.42)" stroke="#231F20" stroke-width="2"/>
+          <line x1="42.8" y1="35.5" x2="48.5" y2="41.5" stroke="#231F20" stroke-width="2.8" stroke-linecap="round"/>
+        </g>
+
+        <!-- 5. Facepalm (捂着脸害羞/尴尬 🙈) -->
+        <g id="expr-facepalm" display="none">
+          <path d="M24.5 29.5 L28 30.8" stroke="#231F20" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M39.5 29.5 L36 30.8" stroke="#231F20" stroke-width="1.6" stroke-linecap="round"/>
+          <ellipse cx="22.5" cy="34" rx="3.2" ry="1.8" fill="#F28B82" opacity="0.78"/>
+          <ellipse cx="41.5" cy="34" rx="3.2" ry="1.8" fill="#F28B82" opacity="0.78"/>
+          <!-- Two cute plush paws covering face -->
+          <ellipse cx="26" cy="35" rx="5.2" ry="6.2" transform="rotate(-14 26 35)" fill="#D9CBBF" stroke="#B7A493" stroke-width="1.2"/>
+          <ellipse cx="38" cy="35" rx="5.2" ry="6.2" transform="rotate(14 38 35)" fill="#D9CBBF" stroke="#B7A493" stroke-width="1.2"/>
+        </g>
+
+        <!-- 6. Starry (星星眼发现大商机 🤩) -->
+        <g id="expr-starry" display="none">
+          <path d="M26.5 26.8 L27.5 29.2 L30 30 L27.5 30.8 L26.5 33.2 L25.5 30.8 L23 30 L25.5 29.2 Z" fill="#F59E0B"/>
+          <path d="M37.5 26.8 L38.5 29.2 L41 30 L38.5 30.8 L37.5 33.2 L36.5 30.8 L34 30 L36.5 29.2 Z" fill="#F59E0B"/>
+          <path d="M29 33.8 Q32 37.2 35 33.8" fill="none" stroke="#5C4A3E" stroke-width="1.5" stroke-linecap="round"/>
+        </g>
+
+        <!-- 7. Curious (歪头疑惑 🤔) -->
+        <g id="expr-curious" display="none">
+          <path d="M24.2 26.8 Q26.5 25.5 28.8 27" fill="none" stroke="#5C4A3E" stroke-width="1.2" stroke-linecap="round"/>
+          <circle cx="26.5" cy="30.2" r="1.8" fill="#231F20"/>
+          <circle cx="37.5" cy="30.6" r="1.8" fill="#231F20"/>
+          <circle cx="32" cy="35" r="1.7" fill="none" stroke="#5C4A3E" stroke-width="1.4"/>
+          <text x="45" y="21" font-size="11" font-weight="700" fill="#5C4A3E">?</text>
+        </g>
+
+        <!-- 8. Sweat (擦汗/辛苦了 😅) -->
+        <g id="expr-sweat" display="none">
+          <path d="M24.2 30.5 Q26.5 28.8 28.8 30.5" fill="none" stroke="#231F20" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M35.2 30.5 Q37.5 28.8 39.8 30.5" fill="none" stroke="#231F20" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M29.6 34.4 Q32 33.4 34.4 34.4" fill="none" stroke="#5C4A3E" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M43.5 22 C43.5 22, 46 25.5, 46 27.2 A2.5 2.5 0 0 1 41 27.2 C41 25.5, 43.5 22, 43.5 22 Z" fill="#60A5FA"/>
+        </g>
+      </g>
+    </svg>
+  </div>
+
+  <div class="avatar-status">
+    <div class="avatar-name">Soker</div>
+    <div class="avatar-status-line">
+      <span id="status-dot" class="status-dot dot-pulse"></span>
+      <span id="avatar-sub" class="avatar-sub">留意 88 位 · 一切安稳</span>
+    </div>
+  </div>
+</button>
+
+          <div class="glass-pill header-right">
+            <button id="btn-expressions" class="tactile" type="button" aria-label="表情预览"><span data-icon="sparkles"></span></button>
+            <button id="btn-customers" class="tactile" type="button" aria-label="共享客户记忆"><span data-icon="users"></span></button>
+          </div>
+        </div>
+      </header>
+
+      <div id="main-viewport" class="viewport" aria-label="养客"></div>
+
+      <div class="bottom-stack">
+        <form id="composer" class="glass-pill composer" aria-label="对话输入">
+          <button id="btn-plus" type="button" class="tactile" aria-label="对话指令"><span data-icon="plus"></span></button>
+          <input id="chat-input" type="text" placeholder="想给谁拟评论，或顺手点个赞…" aria-label="输入消息" enterkeyhint="send" autocomplete="off" maxlength="500">
+          <button id="btn-mic" type="button" class="tactile" aria-label="语音输入说明"><span data-icon="mic"></span></button>
+          <button id="btn-send" class="send-button tactile" type="submit" hidden>发送</button>
+        </form>
+        <nav class="glass-pill tabs" aria-label="主导航">
+          <button class="nav-tab tactile" type="button" data-tab="huoke" aria-pressed="false">
+            <span data-icon="compass"></span><span>获客</span><span id="badge-huoke" class="unread-dot" aria-label="有新线索"></span>
+          </button>
+          <button class="nav-tab tactile" type="button" data-tab="yangke" aria-pressed="true">
+            <span data-icon="message"></span><span>养客</span>
+          </button>
+          <button class="nav-tab tactile" type="button" data-tab="goals" aria-pressed="false">
+            <span data-icon="target"></span><span>目标</span><span id="badge-goals" class="goal-badge">3</span>
+          </button>
+        </nav>
+      </div>
+      <div id="toast" class="toast" role="status" hidden></div>
+      <dialog id="sheet" class="sheet" aria-labelledby="sheet-title">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="sheet-heading">
+          <h2 id="sheet-title"></h2>
+          <button type="button" class="sheet-close tactile" aria-label="关闭" data-action="close-sheet"><span data-icon="close"></span></button>
+        </div>
+        <div id="sheet-content"></div>
+      </dialog>
+    </main>
+  </div>
+  <script>"use strict";
+(() => {
+  // src/contract.ts
+  function explicitChoice(confirmation) {
+    const normalized = confirmation.normalize("NFKC").trim();
+    const match = normalized.match(/^(?:(?:好(?:的)?|行|可以)[,，、 ]*|请|帮我)?(?:就)?发(?:送)?\s*(?:第\s*)?([123一二三])\s*(?:句|条)?(?:吧|就行)?\s*(?:[,，、]?\s*(不(?:用|要)点(?:个)?赞))?[。!！]*$/);
+    if (!match) return;
+    const option = /[1一]/.test(match[1]) ? 0 : /[2二]/.test(match[1]) ? 1 : 2;
+    return { option, skipLike: Boolean(match[2]) };
+  }
+  function confirmDraft(draft, tab, message) {
+    const choice = explicitChoice(message.text);
+    if (!choice || draft.tab !== tab) return;
+    return {
+      draftId: draft.id,
+      confirmationId: message.id,
+      option: choice.option,
+      target: draft.target,
+      channel: draft.channel,
+      text: draft.choices[choice.option].text,
+      like: draft.channel === "\u670B\u53CB\u5708\u8BC4\u8BBA" && !choice.skipLike
+    };
+  }
+
+  // src/data.ts
+  var customers = [
+    { id: "zhou", name: "\u5468\u660E", note: "\u5236\u9020\u5927\u5BA2\u6237 \xB7 \u7CBE\u5BC6\u90E8\u4EF6", on: true },
+    { id: "chen", name: "\u9648\u96E8\u6850", note: "\u610F\u5411 L7 \xB7 \u8FD1\u671F\u8BD5\u9A7E", on: true },
+    { id: "wang", name: "\u738B\u603B", note: "\u5236\u9020\u5927\u5BA2\u6237 \xB7 \u7231\u6D77\u9493", on: true },
+    { id: "lin", name: "\u6797\u758F\u5F71", note: "\u5DF2\u6210\u4EA4\u8001\u5BA2 \xB7 45 \u5929\u672A\u8054", on: false },
+    { id: "zhao", name: "\u8D75\u666F\u660E", note: "\u610F\u5411\u4E03\u5EA7 \xB7 \u7B49\u8BD5\u9A7E\u65F6\u95F4", on: false }
+  ];
+  var range = (start, size) => Array.from({ length: size }, (_, index) => start + index);
+  var tags = [
+    { id: "intent", name: "\u610F\u5411\u5BA2\u6237", members: range(1, 38) },
+    { id: "factory", name: "\u5236\u9020\u5927\u5BA2\u6237", members: range(31, 16) },
+    { id: "existing", name: "\u5DF2\u6210\u4EA4\u8001\u5BA2", members: range(47, 42) },
+    { id: "peer", name: "\u884C\u4E1A\u540C\u884C", members: range(89, 24) }
+  ];
+  var initialTags = ["intent", "factory", "existing"];
+  var leads = [
+    {
+      id: "dy-chen",
+      handle: "@\u9648\u5382\u957F-\u82CF\u5DDE\u7CBE\u5BC6",
+      name: "\u9648\u5382\u957F\uFF08\u82CF\u5DDE\u7CBE\u5BC6\uFF09",
+      note: "\u6296\u97F3\u83B7\u5BA2\u8F6C\u5165 \xB7 \u8D8A\u5357\u5EFA\u5382",
+      intent: "\u9AD8\u610F\u5411",
+      evidence: "\u5728\u300C\u8D8A\u5357\u5EFA\u5382\u7535\u4EF7\u300D\u89C6\u9891\u4E0B\u7559\u8A00\u300C\u660E\u5E74\u6253\u7B97\u642C\u4E24\u6761\u7EBF\u8FC7\u53BB\uFF0C\u7A0E\u52A1\u5BA1\u8BA1\u8C01\u61C2\uFF1F\u300D",
+      keywords: ["\u9648\u5382\u957F", "\u5236\u9020", "\u51FA\u6D77", "\u5EFA\u5382", "\u7535\u4EF7", "\u7A0E\u52A1", "\u8D8A\u5357", "\u6C5F\u6D59\u6CAA", "ERP", "\u82CF\u5DDE"]
+    },
+    {
+      id: "dy-dapeng",
+      handle: "@\u5927\u9E4F\u5E26\u4FE9\u5A03",
+      name: "\u5927\u9E4F\u5E26\u4FE9\u5A03",
+      note: "\u6296\u97F3\u83B7\u5BA2\u8F6C\u5165 \xB7 \u5BB6\u7528\u4E03\u5EA7",
+      intent: "\u9AD8\u610F\u5411",
+      evidence: "\u5728\u4E03\u5EA7\u8F66\u6D4B\u8BC4\u4E0B\u95EE\u300C\u4E8C\u6392\u88C5\u4FE9\u5B89\u5168\u5EA7\u6905\uFF0C\u540E\u5907\u7BB1\u8FD8\u80FD\u585E\u9732\u8425\u8F66\u4E0D\uFF1F\u300D",
+      keywords: ["\u5927\u9E4F", "\u4E03\u5EA7", "\u9732\u8425\u8F66", "\u5B89\u5168\u5EA7\u6905", "\u5BB6\u7528", "\u5E26\u5A03"]
+    },
+    {
+      id: "dy-li",
+      handle: "@\u8001\u674E\u505A\u6C7D\u914D",
+      name: "\u8001\u674E\u505A\u6C7D\u914D",
+      note: "\u6296\u97F3\u83B7\u5BA2\u8F6C\u5165 \xB7 \u51FA\u6D77\u964D\u672C",
+      intent: "\u4E2D\u610F\u5411",
+      evidence: "\u8FDE\u7740\u7ED9 3 \u6761\u51FA\u6D77\u964D\u672C\u89C6\u9891\u70B9\u8D5E\u5E76\u6C42\u6D4B\u7B97\u8868",
+      keywords: ["\u8001\u674E", "\u6C7D\u914D", "\u51FA\u6D77", "\u964D\u672C", "\u6D4B\u7B97\u8868", "\u5236\u9020"]
+    }
+  ];
+  var initialGoals = [
+    {
+      id: "g-zhou",
+      title: "12\u670815\u65E5\u524D\u7EA6\u5230\u5468\u660E\u9762\u8C08\u4E1C\u5357\u4E9A\u65B9\u6848",
+      source: "\u5173\u8054\u517B\u5BA2 \xB7 \u91CD\u70B9\u5BA2\u6237",
+      status: "active",
+      progressText: "\u9636\u6BB5 2/3 \xB7 \u521A\u53D1\u73B0\u5207\u5165\u70B9",
+      progressPct: 68,
+      cadence: "\u6709\u52A8\u6001\u5B9E\u65F6\u76EF \xB7 \u6BCF\u5468\u4E00\u590D\u76D8",
+      nextAction: "\u4ED6\u521A\u8F6C\u4E86\u8D8A\u5357\u7535\u4EF7\u6DA8 18% \u957F\u6587\uFF0C\u5EFA\u8BAE\u4ECA\u5929\u8D81\u70ED\u8BC4\u8BBA\u7834\u51B0",
+      keywords: ["\u5468\u660E", "\u4E1C\u5357\u4E9A"],
+      history: [{ role: "ai", text: "\u8FD9\u4E2A\u76EE\u6807\u6211\u4E00\u76F4\u5728\u76EF\u3002\u4ECA\u5929\u521A\u6293\u5230\u5468\u660E\u8F6C\u4E86\u7BC7\u4E1C\u5357\u4E9A\u5EFA\u5382\u6210\u672C\u957F\u6587\uFF0C\u6B63\u597D\u649E\u5728\u7535\u4EF7\u548C\u7A0E\u52A1\u5BA1\u8BA1\u4E0A\uFF0C\u8981\u4E0D\u8981\u6309\u8FD9\u4E2A\u5207\u53E3\u63A8\u8FDB\uFF1F" }]
+    },
+    {
+      id: "g-douyin",
+      title: "\u6BCF\u5468\u5728\u6296\u97F3\u635E 15 \u6761\u6C5F\u6D59\u6CAA\u5236\u9020\u9AD8\u610F\u5411\u7EBF\u7D22",
+      source: "\u5173\u8054\u83B7\u5BA2 \xB7 \u6296\u97F3\u5DE1\u903B",
+      status: "active",
+      progressText: "\u672C\u5468\u5DF2\u635E 11/15 \u6761",
+      progressPct: 73,
+      cadence: "\u6BCF\u5929 10:00 / 16:00 \u5DE1\u903B\u4E24\u6B21",
+      nextAction: "\u5DF2\u5C4F\u853D 19 \u6761\u540C\u884C\u5F15\u6D41\uFF0C\u91CD\u70B9\u626B\u300C\u51FA\u6D77/\u7535\u4EF7/ERP\u300D\u8BC4\u8BBA\u533A",
+      keywords: ["\u6C5F\u6D59\u6CAA", "\u5236\u9020"],
+      history: [{ role: "ai", text: "\u672C\u5468\u635E\u5230 11 \u6761\u771F\u5B9E\u8001\u677F\u8BC4\u8BBA\uFF0C\u300C@\u9648\u5382\u957F-\u82CF\u5DDE\u7CBE\u5BC6\u300D\u610F\u5411\u6700\u9AD8\u3002\u60F3\u8C03\u6574\u5173\u952E\u8BCD\u6216\u5730\u533A\u76F4\u63A5\u8DDF\u6211\u8BF4\u5C31\u884C\u3002" }]
+    },
+    {
+      id: "g-lin",
+      title: "\u628A 10 \u4F4D 30 \u5929\u672A\u8054\u8001\u5BA2\u8F7B\u5DE7\u6696\u4E00\u904D",
+      source: "\u5173\u8054\u517B\u5BA2 \xB7 \u8001\u5BA2\u4FDD\u6D3B",
+      status: "active",
+      progressText: "\u5DF2\u5B8C\u6210 4/10 \u4F4D",
+      progressPct: 40,
+      cadence: "\u6BCF\u5468\u4E09\u3001\u5468\u4E94\u65E9\u62A5\u5404\u63A8 1 \u4F4D",
+      nextAction: "\u4E0B\u4E00\u4F4D\u8F6E\u5230\u6797\u758F\u5F71\uFF0845\u5929\u672A\u8054\uFF09\uFF0C\u6628\u665A\u521A\u53D1\u5A03\u671F\u672B\u611F\u53F9",
+      keywords: ["\u8001\u5BA2"],
+      history: [{ role: "ai", text: "\u5DF2\u7ECF\u5E2E\u4F60\u81EA\u7136\u4E92\u52A8\u4E86 4 \u4F4D\u8001\u5BA2\u3002\u6797\u758F\u5F71\u6628\u665A\u53D1\u4E86\u5B69\u5B50\u5347\u5B66\u52A8\u6001\uFF0C\u9002\u5408\u4F5C\u4E3A\u7B2C 5 \u4F4D\u3002" }]
+    }
+  ];
+  var voices = (first, second, third) => [
+    { tag: "\u4E13\u4E1A\u5171\u9E23", text: first },
+    { tag: "\u8F7B\u677E\u9012\u8BDD", text: second },
+    { tag: "\u987A\u52BF\u7EA6\u804A", text: third }
+  ];
+  var drafts = {
+    zhou: {
+      tab: "yangke",
+      channel: "\u670B\u53CB\u5708\u8BC4\u8BBA",
+      target: "\u5468\u660E",
+      targetId: "zhou",
+      intro: "\u7ED3\u5408\u5468\u660E\u8F6C\u7684\u300A\u4E1C\u5357\u4E9A\u5EFA\u5382\u9690\u6027\u6210\u672C\u590D\u76D8\u300B\uFF08**\u8D8A\u5357\u7535\u4EF7\u6DA8 18%**\u3001**\u672C\u5730 ERP \u7A0E\u52A1\u5BA1\u8BA1**\uFF09\uFF0C\u62DF\u4E86 3 \u6761\u8BC4\u8BBA\uFF1A",
+      choices: voices(
+        "\u5468\u603B\u6293\u5F97\u5F88\u51C6\uFF0C\u4ECA\u5E74\u597D\u51E0\u5BB6\u53BB\u8D8A\u5357\u7684\u5382\u5B50\u90FD\u662F\u7B97\u6F0F\u4E86\u7535\u4EF7\u6D6E\u5347\u548C\u672C\u5730\u7A0E\u52A1\u5BA1\u8BA1\u8FD9\u5757\u9690\u6027\u8D26\u3002",
+        "\u8FD9\u7BC7\u5199\u5F97\u592A\u5B9E\u5728\u4E86\uFF0C\u4E0A\u6B21\u542C\u60A8\u63D0\u660E\u5E74\u4E1C\u5357\u4E9A\u5E03\u5C40\uFF0C\u7535\u4EF7\u548C\u7A0E\u52A1\u90A3\u5757\u786E\u5B9E\u5F97\u63D0\u524D\u7559\u4F59\u91CF\u3002",
+        "\u5E72\u8D27\u5F88\u786C\uFF0C\u5468\u603B\u6709\u7A7A\u559D\u676F\u5496\u5561\u5417\uFF1F\u5E26\u4E00\u4EFD\u8D8A\u5357\u6210\u672C\u6D4B\u7B97\u7ED9\u60A8\u53C2\u8003\u3002"
+      ),
+      casual: ["\u5468\u603B\uFF0C\u8FD9\u4FE9\u5751\u90FD\u633A\u5B9E\u5728\uFF0C\u7535\u4EF7\u548C\u7A0E\u52A1\u5F97\u4E00\u8D77\u7B97\u3002", "\u8FD9\u7BC7\u8FD8\u771F\u628A\u8D26\u8BF4\u900F\u4E86\uFF0C\u7535\u4EF7\u591A\u7559\u70B9\u4F59\u91CF\u5FC3\u91CC\u8E0F\u5B9E\u3002", "\u5468\u603B\u6709\u7A7A\u559D\u676F\u5496\u5561\uFF1F\u54B1\u987A\u624B\u628A\u8FD9\u7B14\u8D26\u63B0\u5F00\u804A\u804A\u3002"],
+      short: ["\u5468\u603B\uFF0C\u7535\u4EF7\u548C\u7A0E\u52A1\u8FD9\u4E24\u7B14\u5F97\u4E00\u8D77\u7B97\u3002", "\u8FD9\u7BC7\u628A\u9690\u6027\u6210\u672C\u8BB2\u900F\u4E86\u3002", "\u5468\u603B\uFF0C\u6709\u7A7A\u4E00\u8D77\u804A\u804A\u7535\u4EF7\u6D4B\u7B97\uFF1F"]
+    },
+    chen: {
+      tab: "yangke",
+      channel: "\u670B\u53CB\u5708\u8BC4\u8BBA",
+      target: "\u9648\u96E8\u6850",
+      targetId: "chen",
+      intro: "\u7ED9 **\u9648\u96E8\u6850** \u7684\u5317\u7EBF\u81EA\u9A7E\u8865\u7535\u670B\u53CB\u5708\u62DF\u4E86 3 \u6761\u8BC4\u8BBA\uFF1A",
+      choices: voices(
+        "\u5F80\u5317\u8FC7\u4E86\u670D\u52A1\u533A\u4E0B\u9AD8\u901F 3 \u516C\u91CC\u6709\u4E2A\u8D85\u5145\u7AD9\uFF0C\u65C1\u8FB9\u521A\u597D\u6709\u5496\u5561\u5385\uFF0C\u6211\u628A\u5B9A\u4F4D\u53D1\u4F60\uFF1F",
+        "\u5317\u7EBF\u6709\u51E0\u4E2A\u5E26\u6BCD\u5A74\u5BA4\u7684\u5FEB\u5145\u70B9\u7279\u7701\u5FC3\uFF0C\u51FA\u53D1\u524D\u6211\u7529\u4F60\u6E05\u5355\u3002",
+        "\u5E26\u5A03\u8DD1\u957F\u9014\u6700\u6015\u7B49\u5145\u7535\uFF0C\u54EA\u51E0\u4E2A\u7AD9\u4E0D\u7528\u6392\u961F\uFF0C\u6211\u6574\u7406\u597D\u53D1\u4F60\uFF1F"
+      ),
+      casual: ["\u5F80\u5317\u90A3\u4E2A\u8D85\u5145\u7AD9\u633A\u65B9\u4FBF\uFF0C\u53D1\u4F60\u5B9A\u4F4D\uFF1F", "\u5E26\u5A03\u8D70\u5317\u7EBF\uFF0C\u6211\u7ED9\u4F60\u7529\u51E0\u4E2A\u597D\u7528\u7684\u5145\u7535\u70B9\u3002", "\u5230\u65F6\u5019\u522B\u8017\u5728\u6392\u961F\u4E0A\uFF0C\u6211\u5148\u7ED9\u4F60\u5907\u4E2A\u7AD9\u70B9\u6E05\u5355\u3002"],
+      short: ["\u8981\u5317\u7EBF\u8D85\u5145\u5B9A\u4F4D\u5417\uFF1F", "\u6211\u6709\u51E0\u4E2A\u5E26\u6BCD\u5A74\u5BA4\u7684\u5FEB\u5145\u70B9\u3002", "\u51FA\u53D1\u524D\u53D1\u4F60\u4E00\u4EFD\u8865\u7535\u6E05\u5355\uFF1F"]
+    },
+    wang: {
+      tab: "yangke",
+      channel: "\u670B\u53CB\u5708\u8BC4\u8BBA",
+      target: "\u738B\u603B",
+      targetId: "wang",
+      intro: "\u7ED9 **\u738B\u603B** \u7684\u6D77\u9493\u201C\u7A7A\u519B\u201D\u52A8\u6001\u62DF\u4E86 3 \u53E5\u3002\u4ECA\u5929\u5149\u804A\u9C7C\uFF0C\u4E0D\u804A\u5DE5\u4F5C\uFF1A",
+      choices: voices(
+        "\u738B\u603B\u8FD9\u53EB\u91CD\u5728\u53C2\u4E0E\uFF0C\u9C7C\u62A4\u8F7B\u4E00\u70B9\u56DE\u5BB6\u8DEF\u4E0A\u7701\u6CB9\u54C8\u54C8\u3002",
+        "\u4ECA\u5929\u7684\u9C7C\u90FD\u5F88\u61C2\u907F\u9669\uFF0C\u738B\u603B\u4E0B\u6B21\u5E26\u6211\u6CBE\u6CBE\u4ED9\u6C14\uFF5E",
+        "\u7167\u7247\u6784\u56FE\u6EE1\u5206\uFF0C\u5C31\u662F\u6876\u91CC\u6709\u70B9\u8FC7\u4E8E\u73AF\u4FDD\u4E86\u54C8\u54C8\uFF01"
+      ),
+      casual: ["\u6876\u5F88\u5E72\u51C0\uFF0C\u4E3B\u6253\u4E00\u4E2A\u73AF\u4FDD\u54C8\u54C8\u3002", "\u738B\u603B\uFF0C\u9C7C\u4ECA\u5929\u96C6\u4F53\u4F11\u5047\u5427\uFF1F", "\u4E0B\u56DE\u5E26\u6211\uFF0C\u6211\u8D1F\u8D23\u63D0\u7A7A\u6876\u3002"],
+      short: ["\u56DE\u7A0B\u7701\u6CB9\u4E86\u54C8\u54C8\u3002", "\u4ECA\u5929\u7684\u9C7C\u61C2\u907F\u9669\u3002", "\u4E0B\u56DE\u5E26\u6211\u63D0\u6876\uFF01"]
+    },
+    lin: {
+      tab: "yangke",
+      channel: "\u670B\u53CB\u5708\u8BC4\u8BBA",
+      target: "\u6797\u758F\u5F71",
+      targetId: "lin",
+      intro: "\u7ED9 **\u6797\u758F\u5F71** \u7684\u671F\u672B\u52A8\u6001\u62DF\u4E86 3 \u53E5\u6696\u573A\u8BDD\uFF1A",
+      choices: voices("\u770B\u5F97\u51FA\u5B69\u5B50\u8FD9\u5B66\u671F\u633A\u52AA\u529B\uFF0C\u671F\u672B\u5FD9\u5B8C\u7EC8\u4E8E\u53EF\u4EE5\u5598\u53E3\u6C14\u4E86\u3002", "\u5BB6\u957F\u4E5F\u5F97\u9881\u4E2A\u671F\u672B\u575A\u6301\u5956\u54C8\u54C8\u3002", "\u5FD9\u5B8C\u8FD9\u9635\u4E00\u8D77\u559D\u676F\u5496\u5561\uFF0C\u804A\u804A\u4F60\u4EEC\u5BB6\u671F\u672B\u8DA3\u4E8B\uFF1F"),
+      casual: ["\u5A03\u771F\u7ED9\u529B\uFF0C\u7EC8\u4E8E\u80FD\u677E\u53E3\u6C14\u5566\u3002", "\u671F\u672B\u8FC7\u5173\uFF0C\u5BB6\u957F\u4E5F\u8BE5\u653E\u4E2A\u5047\uFF01", "\u56DE\u5934\u559D\u676F\u5496\u5561\u542C\u4F60\u8BB2\u8BB2\u8FD9\u9635\u7684\u8DA3\u4E8B\u3002"],
+      short: ["\u5B69\u5B50\u771F\u68D2\uFF01", "\u5BB6\u957F\u4E5F\u8F9B\u82E6\u5566\u3002", "\u5FD9\u5B8C\u7EA6\u5496\u5561\uFF1F"]
+    },
+    zhao: {
+      tab: "yangke",
+      channel: "\u5FAE\u4FE1\u79C1\u4FE1",
+      target: "\u8D75\u666F\u660E",
+      intro: "\u7ED9 **\u8D75\u666F\u660E** \u62DF\u4E86 3 \u53E5\u7EA6\u65F6\u95F4\u7684\u79C1\u4FE1\uFF1A",
+      choices: voices(
+        "\u8D75\u603B\uFF0C\u5468\u65E5\u4E0B\u5348\u60A8\u51E0\u70B9\u65B9\u4FBF\uFF1F\u6211\u628A\u4E03\u5EA7\u90A3\u53F0\u5F00\u5230\u60A8\u9644\u8FD1\uFF0C\u60A8\u4EB2\u624B\u62C9\u4E00\u4E0B\u540E\u8F66\u95E8\u6700\u76F4\u89C2\u3002",
+        "\u8D75\u603B\u6211\u5468\u65E5\u4E5F\u5728\u57CE\u91CC\uFF0C\u987A\u8DEF\u628A\u8F66\u5F00\u8FC7\u53BB\u7ED9\u60A8\u770B\u770B\u540E\u8F66\u95E8\u5F00\u53E3\uFF1F\u5341\u5206\u949F\u4E0D\u803D\u8BEF\u60A8\u4E8B\u3002",
+        "\u8D75\u603B\u5468\u65E5\u5B89\u6392\u597D\u4E86\u5417\uFF1F\u4E4B\u524D\u60A8\u5FF5\u53E8\u60F3\u91CF\u4E00\u4E0B\u540E\u8F66\u95E8\uFF0C\u6709\u7A7A\u968F\u65F6\u62DB\u547C\u6211\u3002"
+      ),
+      casual: ["\u8D75\u603B\u5468\u65E5\u51E0\u70B9\u65B9\u4FBF\uFF1F\u6211\u628A\u8F66\u5F00\u8FC7\u53BB\u3002", "\u5468\u65E5\u6211\u987A\u8DEF\u5F00\u8F66\u8FC7\u6765\uFF0C\u60A8\u62C9\u4E00\u4E0B\u540E\u8F66\u95E8\u8BD5\u8BD5\uFF1F", "\u8D75\u603B\u54EA\u4F1A\u513F\u6709\u7A7A\uFF0C\u558A\u6211\u5C31\u884C\u3002"],
+      short: ["\u8D75\u603B\uFF0C\u5468\u65E5\u51E0\u70B9\u770B\u8F66\u65B9\u4FBF\uFF1F", "\u5468\u65E5\u6211\u628A\u8BD5\u9A7E\u8F66\u5F00\u8FC7\u53BB\uFF1F", "\u60A8\u8BF4\u4E2A\u65F6\u95F4\uFF0C\u6211\u5E26\u8F66\u8FC7\u6765\u3002"]
+    },
+    "dy-chen": {
+      tab: "huoke",
+      channel: "\u6296\u97F3\u79C1\u4FE1",
+      target: leads[0].handle,
+      intro: "\u7ED9 **@\u9648\u5382\u957F-\u82CF\u5DDE\u7CBE\u5BC6** \u62DF\u4E86 3 \u6761\u6296\u97F3\u7834\u51B0\u79C1\u4FE1\uFF0C\u56F4\u7ED5\u4ED6\u95EE\u7684\u8D8A\u5357\u7535\u4EF7\u548C\u7A0E\u52A1\u5BA1\u8BA1\uFF1A",
+      choices: voices(
+        "\u9648\u5382\u957F\u60A8\u597D\uFF0C\u521A\u770B\u5230\u60A8\u95EE\u8D8A\u5357\u642C\u7EBF\u7535\u4EF7\u548C\u7A0E\u52A1\u5BA1\u8BA1\u3002\u6211\u6709\u4E00\u4EFD\u6D4B\u7B97\u6E05\u5355\uFF0C\u65B9\u4FBF\u53D1\u60A8\u53C2\u8003\u5417\uFF1F",
+        "\u9648\u5382\u957F\u4E5F\u5728\u770B\u8D8A\u5357\u642C\u7EBF\u5440\uFF1F\u90A3\u8FB9\u7535\u4EF7\u548C\u672C\u5730 ERP \u5BA1\u8BA1\u786E\u5B9E\u8981\u7B97\u7EC6\u4E00\u70B9\uFF0C\u54B1\u4EEC\u4EA4\u6D41\u4E0B\uFF1F",
+        "\u9648\u603B\u597D\uFF0C\u770B\u5230\u60A8\u95EE\u4E1C\u5357\u4E9A\u5EFA\u5382\u7A0E\u52A1\uFF0C\u65B9\u4FBF\u52A0\u4E2A\u5FAE\u4FE1\u53D1\u60A8\u4E00\u4EFD\u6D4B\u7B97\u8868\uFF1F"
+      ),
+      casual: ["\u9648\u5382\u957F\uFF0C\u770B\u5230\u60A8\u5728\u7B97\u8D8A\u5357\u642C\u7EBF\u90A3\u7B14\u8D26\uFF0C\u6E05\u5355\u53D1\u60A8\u770B\u770B\uFF1F", "\u7535\u8D39\u548C\u7A0E\u52A1\u521A\u597D\u6211\u4E5F\u5728\u7814\u7A76\uFF0C\u54B1\u4EA4\u6D41\u4E24\u53E5\uFF1F", "\u65B9\u4FBF\u52A0\u4E2A\u5FAE\u4FE1\u4E0D\uFF1F\u53D1\u60A8\u4EFD\u8D8A\u5357\u6210\u672C\u8868\u3002"],
+      short: ["\u6709\u4EFD\u8D8A\u5357\u642C\u7EBF\u6E05\u5355\uFF0C\u53D1\u60A8\uFF1F", "\u8D8A\u5357\u7535\u4EF7\u548C\u7A0E\u52A1\u8FD9\u5757\u80FD\u4EA4\u6D41\u4E0B\u5417\uFF1F", "\u65B9\u4FBF\u52A0\u5FAE\u4FE1\u770B\u4E2A\u6D4B\u7B97\u8868\u5417\uFF1F"]
+    },
+    "dy-dapeng": {
+      tab: "huoke",
+      channel: "\u6296\u97F3\u8BC4\u8BBA\u56DE\u590D",
+      target: leads[1].handle,
+      intro: "\u7ED9 **@\u5927\u9E4F\u5E26\u4FE9\u5A03** \u62DF\u4E86 3 \u6761\u8BC4\u8BBA\u56DE\u590D\uFF0C\u5148\u804A\u4ED6\u95EE\u7684\u4E03\u5EA7\u88C5\u8F7D\uFF1A",
+      choices: voices(
+        "\u4E8C\u6392\u88C5\u4FE9\u5B89\u5168\u5EA7\u6905\u4EE5\u540E\uFF0C\u4E09\u6392\u6298\u4E00\u534A\u6700\u5BB9\u6613\u585E\u9732\u8425\u8F66\u3002\u6700\u597D\u6309\u60A8\u81EA\u5BB6\u63A8\u8F66\u5C3A\u5BF8\u8BD5\u4E00\u4E0B\u3002",
+        "\u5E26\u4FE9\u5A03\u51FA\u95E8\uFF0C\u9732\u8425\u8F66\u7EDD\u5BF9\u521A\u9700\u54C8\u54C8\u3002\u6211\u7ED9\u4F60\u627E\u4E2A\u5B9E\u88C5\u5C3A\u5BF8\uFF1F",
+        "\u5982\u679C\u65B9\u4FBF\u79C1\u4FE1\u4E00\u4E0B\u9732\u8425\u8F66\u5C3A\u5BF8\uFF0C\u6211\u5E2E\u4F60\u5BF9\u4E0B\u540E\u5907\u7BB1\u5F00\u53E3\u3002"
+      ),
+      casual: ["\u4E09\u6392\u6298\u534A\u66F4\u597D\u585E\uFF0C\u5148\u62FF\u63A8\u8F66\u91CF\u4E00\u4E0B\u3002", "\u5976\u7238\u61C2\u5976\u7238\u54C8\u54C8\uFF0C\u5E2E\u4F60\u627E\u4E2A\u5B9E\u88C5\u56FE\uFF1F", "\u7529\u6211\u4E2A\u8F66\u8F66\u5C3A\u5BF8\uFF0C\u6211\u5E2E\u4F60\u5BF9\u5BF9\u3002"],
+      short: ["\u4E09\u6392\u6298\u534A\u66F4\u597D\u653E\u3002", "\u8981\u770B\u5B9E\u88C5\u5C3A\u5BF8\u5417\uFF1F", "\u53D1\u4E2A\u63A8\u8F66\u5C3A\u5BF8\u6211\u5E2E\u4F60\u5BF9\u3002"]
+    },
+    "dy-li": {
+      tab: "huoke",
+      channel: "\u6296\u97F3\u79C1\u4FE1",
+      target: leads[2].handle,
+      intro: "\u6309 **@\u8001\u674E\u505A\u6C7D\u914D** \u5728\u627E\u51FA\u6D77\u6D4B\u7B97\u8868\u7684\u7EBF\u7D22\uFF0C\u62DF\u4E86 3 \u6761\u79C1\u4FE1\uFF1A",
+      choices: voices(
+        "\u674E\u603B\uFF0C\u60A8\u5728\u627E\u51FA\u6D77\u6210\u672C\u6D4B\u7B97\u8868\u5417\uFF1F\u6211\u8FD9\u513F\u6B63\u597D\u6709\u4E00\u4EFD\u7A7A\u8868\uFF0C\u60A8\u53EF\u4EE5\u5148\u6309\u5B9E\u9645\u7535\u8D39\u548C\u7269\u6D41\u586B\u4E00\u4E0B\u3002",
+        "\u674E\u603B\u4E5F\u5728\u5543\u51FA\u6D77\u6210\u672C\u8FD9\u5757\u5440\uFF0C\u6211\u628A\u624B\u4E0A\u7684\u7A7A\u8868\u53D1\u60A8\u4E00\u4EFD\uFF1F",
+        "\u8981\u662F\u60A8\u613F\u610F\u804A\u804A\u51C6\u5907\u53BB\u54EA\u4E2A\u5E02\u573A\uFF0C\u6211\u53EF\u4EE5\u5E2E\u60A8\u770B\u770B\u6D4B\u7B97\u65F6\u8981\u7559\u54EA\u51E0\u7B14\u3002"
+      ),
+      casual: ["\u674E\u603B\uFF0C\u6D4B\u7B97\u8868\u6211\u8FD9\u513F\u6709\uFF0C\u53D1\u60A8\u4E00\u4EFD\uFF1F", "\u51FA\u6D77\u8FD9\u7B14\u8D26\u786E\u5B9E\u96BE\u7B97\uFF0C\u7ED9\u60A8\u4E2A\u7A7A\u8868\u8BD5\u8BD5\uFF1F", "\u60A8\u5728\u770B\u54EA\u513F\uFF1F\u6211\u5E2E\u60A8\u634B\u634B\u6210\u672C\u9879\u3002"],
+      short: ["\u674E\u603B\uFF0C\u6D4B\u7B97\u7A7A\u8868\u53D1\u60A8\uFF1F", "\u8FD9\u4EFD\u8868\u80FD\u8BD5\u7B97\u51FA\u6D77\u6210\u672C\u3002", "\u60A8\u60F3\u5148\u7B97\u54EA\u4E2A\u5E02\u573A\uFF1F"]
+    }
+  };
+
+  // src/demo.ts
+  var storageKey = "soker-muse-preview-v1";
+  function loadPreferences() {
+    const defaults = {
+      wxConnected: true,
+      pushBound: true,
+      douyinAuthed: true,
+      reportTime: "08:30",
+      monitoringPaused: false,
+      tagIds: [...initialTags],
+      customers: structuredClone(customers),
+      goals: structuredClone(initialGoals),
+      persona: "\u6C5F\u6D59\u6CAA\u5236\u9020\u4E1A\u8001\u677F \xB7 \u51FA\u6D77/\u7535\u4EF7/ERP \xB7 \u4E03\u5EA7\u8F66\u5BB6\u7528",
+      liked: [],
+      sent: []
+    };
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved) return { ...defaults, ...JSON.parse(saved) };
+    } catch {
+    }
+    return defaults;
+  }
+  function savePreferences(preferences2) {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(preferences2));
+    } catch {
+    }
+  }
+  function scopeCount(preferences2, tagIds = preferences2.tagIds) {
+    const tagged = new Set(tags.filter((tag) => tagIds.includes(tag.id)).flatMap((tag) => tag.members));
+    return tagged.size + preferences2.customers.filter((customer) => customer.transferred).length;
+  }
+  function priority(preferences2, phrases, persona = false) {
+    const active = preferences2.goals.filter((goal) => goal.status === "active");
+    const matched = active.filter((goal) => phrases.some((phrase) => goal.keywords.some((keyword) => keyword.includes(phrase))));
+    const explicit = matched.filter((goal) => !initialGoals.some((initial) => initial.id === goal.id));
+    const profile = persona ? phrases.filter((phrase) => preferences2.persona.includes(phrase)).length : 0;
+    return explicit.length * 12 + matched.length + profile;
+  }
+  function rankedLeads(preferences2) {
+    return [...leads].sort((left, right) => priority(preferences2, right.keywords, true) - priority(preferences2, left.keywords, true));
+  }
+  function acquisitionCopy(preferences2, firstRun = false) {
+    const ranked = rankedLeads(preferences2);
+    const hits = ranked.filter((lead) => lead.keywords.some((keyword) => preferences2.persona.includes(keyword)));
+    const explicit = ranked.filter((lead) => priority(preferences2, lead.keywords) >= 12);
+    const shown = hits.length || explicit.length ? ranked.filter((lead) => hits.includes(lead) || explicit.includes(lead)) : ranked;
+    const starter = firstRun ? "\u8FDE\u4E0A\u5566\uFF01" : "";
+    const profileContext = hits.length || explicit.length ? "" : "\u8FD9\u8F6E\u6837\u4F8B\u91CC\u6CA1\u6709\u7B26\u5408\u65B0\u753B\u50CF\u7684\u7EBF\u7D22\u3002\u5148\u628A\u5DF2\u6709\u6837\u4F8B\u653E\u8FD9\u513F\uFF0C\u65B9\u4FBF\u4F60\u53C2\u8003\u3002\n\n";
+    return {
+      text: `${starter}${profileContext}\u521A\u5728\u6296\u97F3\u8BC4\u8BBA\u533A\u66FF\u4F60\u8F6C\u4E86\u4E00\u5708\uFF0C\u635E\u51FA **${shown.length} \u6761\u6D3B\u7EBF\u7D22**\uFF08\u987A\u624B\u628A 19 \u6761\u540C\u884C\u5F15\u6D41\u548C\u51D1\u70ED\u95F9\u7684\u5237\u6389\u4E86\uFF09\uFF1A
+
+${shown.map((lead) => `- **${lead.handle}**\uFF08${lead.intent}\uFF09${lead.evidence}`).join("\n")}
+
+\u8981\u6211\u5148\u7ED9 **${shown[0].handle}** \u62DF\u53E5\u8BDD\u7834\u51B0\u5417\uFF1F**\u5148\u53D1\u4F60\u8FC7\u76EE\uFF0C\u4F60\u70B9\u5934\u6211\u624D\u53D1**\u3002\u52A0\u4E0A\u5FAE\u4FE1\u4E86\u4E5F\u544A\u8BC9\u6211\u4E00\u58F0\uFF0C\u6211\u5E2E\u4F60\u8F6C\u53BB\u300C\u517B\u5BA2\u300D\u91CC\u76EF\u7740\u3002`,
+      trace: {
+        summary: `\u5DF2\u626B\u8BC4\u8BBA\u533A \xB7 \u8DF3\u8FC7 19 \u6761\u5F15\u6D41 \xB7 \u7559\u4E0B ${shown.length} \u6761\u7EBF\u7D22`,
+        steps: ["\u6309\u627E\u5BA2\u753B\u50CF\u548C\u6D3B\u8DC3\u76EE\u6807\u7B5B\u9009\u76F8\u5173\u8BC4\u8BBA", "\u8DF3\u8FC7\u540C\u884C\u5F15\u6D41\u4E0E\u4F4E\u610F\u5411\u56F4\u89C2", "\u6309\u5F53\u524D\u76EE\u6807\u548C\u539F\u8BDD\u4E2D\u7684\u9700\u6C42\u5F3A\u5EA6\u6392\u5E8F"]
+      }
+    };
+  }
+  var richItems = [
+    { keywords: ["\u5468\u660E", "\u4E1C\u5357\u4E9A", "\u8D8A\u5357", "\u51FA\u6D77", "\u5236\u9020"], text: "**\u5468\u660E\u8F6C\u4E86\u51FA\u6D77\u957F\u6587**\uFF1A\u914D\u6587\u6101\u660E\u5E74\u4E1C\u5357\u4E9A\u5EFA\u5382\u9690\u6027\u8D26\uFF0C\u6211\u66FF\u4F60\u628A\u6B63\u6587\u5543\u5B8C\u4E86\uFF0C\u6838\u5FC3\u5361\u5728 **\u8D8A\u5357\u7535\u4EF7\u6DA8 18%** \u548C **\u672C\u5730 ERP \u7A0E\u52A1\u5BA1\u8BA1**" },
+    { keywords: ["\u9648\u96E8\u6850", "\u81EA\u9A7E", "\u6C7D\u8F66", "\u8865\u7535", "\u4E03\u5EA7"], text: "**\u9648\u96E8\u6850\u95EE\u8865\u7535**\uFF1A\u4E0B\u5468\u5E26\u5A03\u81EA\u9A7E\u5F80\u5317\uFF0C\u95EE\u54EA\u6BB5\u4E0B\u9AD8\u901F\u597D\u8865\u7535\u3002\u8FD9\u65F6\u5019\u9012\u4E2A\u5B9A\u4F4D\u6B63\u5408\u9002" }
+  ];
+  function reportCopy(scene2, preferences2) {
+    const count = scopeCount(preferences2);
+    if (scene2 === "quiet") {
+      return { text: `\u65E9\uFF0C\u6628\u665A\u5173\u6CE8\u7684 **${count} \u4F4D** \u5BA2\u6237\u91CC\u6CA1\u5565\u6B63\u7ECF\u5546\u673A\uFF084 \u6761\u786C\u5E7F\u6211\u76F4\u63A5\u8DF3\u8FC7\u4E86\uFF09\uFF0C\u4E0D\u8FC7\u6311\u51FA\u4E24\u4E2A\u633A\u6709\u610F\u601D\u7684\u5C0F\u5F69\u86CB\uFF1A
+
+- **\u738B\u603B\u53C8\u53BB\u6D77\u9493\u201C\u7A7A\u519B\u201D\u4E86**\uFF1A\u914D\u6587\u5634\u786C\u8BF4\u300C\u4ECA\u5929\u9C7C\u53E3\u4E0D\u9519\uFF0C\u5C31\u662F\u98CE\u592A\u5927\u300D\uFF0C\u653E\u5927\u770B\u4ED6\u6876\u91CC\u5E72\u5E72\u51C0\u51C0\u7684\u3002\u8001\u5BA2\u4E4B\u95F4\u5F00\u53E5\u8FD9\u79CD\u73A9\u7B11\uFF0C\u6BD4\u53D1\u5341\u6761\u8282\u65E5\u7FA4\u53D1\u7BA1\u7528
+- **\u4ECA\u65E9\u51B7\u7A7A\u6C14\u5237\u5C4F**\uFF1A\u5708\u91CC\u5DF2\u7ECF\u6709 **3 \u4F4D\u5BA2\u6237** \u5728\u8F6C\u964D\u6E29\u6BB5\u5B50\u548C\u5410\u69FD\u65E9\u8D77\u96BE\uFF0C\u4ECA\u5929\u8DDF\u4EBA\u642D\u8BDD\u987A\u5634\u804A\u4E24\u53E5\u5929\u6C14\uFF0C\u6BD4\u76F4\u63A5\u95EE\u300C\u6700\u8FD1\u5FD9\u4E0D\u5FD9\u300D\u81EA\u7136\u591A\u4E86
+
+\u4ECA\u5929\u4E0D\u7528\u7EF7\u7740\u5237\u670B\u53CB\u5708\u3002\u8981\u4E0D\u8981\u6211\u7ED9\u738B\u603B\u70B9\u4E2A\u8D5E\uFF0C\u6216\u8005\u5148\u62DF\u4E09\u53E5\u73A9\u7B11\u8BDD\u4F60\u770B\u770B\uFF1F` };
+    }
+    if (scene2 === "day4") {
+      const items = [
+        { keywords: ["\u5468\u660E", "\u7535\u4EF7", "\u5236\u9020", "\u51FA\u6D77"], text: "**\u5236\u9020\u5927\u5BA2\u6237 \xB7 \u5468\u660E**\uFF1A\u8FDE\u7740 3 \u5929\u70B9\u8D5E\u4E1C\u5357\u4E9A\u7535\u4EF7\u548C\u7A0E\u52A1\u5BA1\u8BA1\u7684\u89C6\u9891\u53F7\uFF0C\u53EF\u4EE5\u7528\u73B0\u6210\u7684\u8D8A\u5357\u6210\u672C\u6D4B\u7B97\u8868\u5F00\u573A" },
+        { keywords: ["\u6797\u758F\u5F71", "\u8001\u5BA2", "\u671F\u672B"], text: "**\u5DF2\u6210\u4EA4\u8001\u5BA2 \xB7 \u6797\u758F\u5F71**\uFF1A45 \u5929\u6CA1\u8054\u7CFB\uFF0C\u6628\u665A\u53D1\u4E86\u53E5\u5A03\u671F\u672B\u5347\u5B66\u7684\u611F\u53F9\u3002\u987A\u7740\u5B69\u5B50\u7684\u8FD1\u51B5\u8F7B\u5DE7\u5938\u4E00\u53E5\u5C31\u80FD\u6696\u573A" }
+      ].sort((a, b) => priority(preferences2, b.keywords) - priority(preferences2, a.keywords));
+      return {
+        text: `\u8FDE\u7740 3 \u5929\u5927\u4F19\u513F\u670B\u53CB\u5708\u90FD\u9759\u6084\u6084\u7684\uFF0C\u50CF\u7EA6\u597D\u4E86\u4E00\u8D77\u6F5C\u6C34\u4E00\u6837\u3002\u6211\u628A\u8FD9 4 \u5929\u5927\u5BB6 **\u6697\u6233\u6233\u5728\u5173\u6CE8\u7684\u4E8B** \u62E2\u4E86\u4E00\u4E0B\uFF1A
+
+${items.map((item) => "- " + item.text).join("\n")}
+
+\u80CC\u666F\u548C\u5207\u5165\u70B9\u90FD\u5907\u597D\u4E86\uFF0C\u4ECA\u5929\u5148\u53BB\u8DDF\u54EA\u4E00\u4F4D\u642D\u8BDD\uFF1F`,
+        trace: { summary: "\u5BF9\u7167 4 \u5929\u52A8\u6001 \xB7 \u6309\u5BA2\u6237\u5206\u7EC4\u63D0\u53D6 2 \u4E2A\u5207\u5165\u70B9", steps: ["\u6838\u5BF9\u8FDE\u7EED 3 \u5929\u6CA1\u6709\u5373\u65F6\u5546\u673A", "\u5408\u5E76\u91CD\u590D\u7684\u4E92\u52A8\u4FE1\u53F7", "\u627E\u6BCF\u7EC4\u80FD\u81EA\u7136\u63A5\u4E0A\u7684\u8BDD\u9898"] }
+      };
+    }
+    if (scene2 === "vip") {
+      const goal = preferences2.goals.find((item) => item.status === "active" && item.keywords.some((keyword) => keyword.includes("\u5468\u660E")));
+      const relevant = goal ? `\u8FD9\u6B63\u597D\u649E\u5728\u4F60\u300C${goal.title}\u300D\u7684\u76EE\u6807\u4E0A` : "\u8FD9\u4E24\u7B14\u6210\u672C\u6B63\u597D\u662F\u6211\u4EEC\u64C5\u957F\u5E2E\u5FD9\u62C6\u7684";
+      return { text: `\u53EE\uFF0C\u91CD\u70B9\u5BA2\u6237 **\u5468\u660E** \u521A\u53D1\u670B\u53CB\u5708\u4E86\uFF0C\u8F6C\u4E86\u7BC7\u300A\u4E1C\u5357\u4E9A\u5EFA\u5382\u9690\u6027\u6210\u672C\u590D\u76D8\u300B\uFF0C\u914D\u6587\u4E00\u53E5\u300C\u660E\u5E74\u9884\u7B97\u8981\u91CD\u7B97\u4E86\u300D\u3002
+
+\u6211\u628A\u6B63\u6587\u901F\u8BFB\u5B8C\u4E86\uFF0C\u771F\u6B63\u5361\u4ED6\u7684\u5C31\u662F **\u8D8A\u5357\u7535\u4EF7\u6DA8 18%** \u548C **\u672C\u5730 ERP \u7A0E\u52A1\u5BA1\u8BA1**\u3002
+
+${relevant}\uFF0C\u8981\u6211\u5148\u62DF\u4E09\u6761\u8BC4\u8BBA\u7ED9\u4F60\u770B\u5417\uFF1F` };
+    }
+    const ranked = [...richItems].sort((a, b) => priority(preferences2, b.keywords) - priority(preferences2, a.keywords));
+    const latest = preferences2.sent.at(-1)?.target;
+    const followup = latest ? `
+
+\u4E0A\u6B21\u804A\u8FC7\u7684 **${latest}** \u6211\u4E5F\u8BB0\u7740\uFF0C\u7B49\u6709\u4E86\u65B0\u56DE\u590D\u518D\u544A\u8BC9\u4F60\u3002` : "";
+    return {
+      trace: {
+        summary: `\u5DF2\u626B\u5B8C ${count} \u4F4D\u5BA2\u6237\u52A8\u6001 \xB7 \u5543\u5B8C 1 \u7BC7\u957F\u6587 \xB7 \u8DF3\u8FC7 5 \u6761\u786C\u5E7F`,
+        steps: [
+          `\u626B\u63CF ${count} \u4F4D\u5173\u6CE8\u5BA2\u6237\u7684\u8FD1\u671F\u52A8\u6001\uFF0C\u8FC7\u6EE4\u6389 5 \u6761\u516C\u53F8\u786C\u5E7F`,
+          "\u8BFB\u5B8C\u5468\u660E\u8F6C\u53D1\u7684\u51FA\u6D77\u957F\u6587\uFF0C\u63D0\u70BC\u7535\u4EF7\u4E0E\u7A0E\u52A1\u5BA1\u8BA1\u5361\u70B9",
+          "\u4F18\u5148\u4FDD\u7559\u56DE\u590D\u8FC7\u4F60\u7684\u4EBA\uFF0C\u518D\u6309\u76EE\u6807\u7B5B\u9009\u80FD\u81EA\u7136\u4E92\u52A8\u7684\u52A8\u6001"
+        ]
+      },
+      text: `\u65E9\uFF0C\u5468\u516D\uFF0811\u670828\u65E5\uFF09\u670B\u53CB\u5708\u66FF\u4F60\u626B\u5B8C\u5566\uFF0C\u6709 3 \u4EF6\u771F\u4E8B\u503C\u5F97\u52A8\u4E00\u52A8\uFF1A
+
+- **\u8D75\u666F\u660E\u56DE\u4E86\u4F60**\uFF1A\u8BF4\u5468\u65E5\u5728\u57CE\u91CC\uFF0C\u5FF5\u53E8\u7740\u60F3\u91CF\u91CF\u540E\u8F66\u95E8\u80FD\u5F00\u591A\u5927\uFF08\u8FD9\u57FA\u672C\u5C31\u662F\u628A\u95E8\u655E\u5F00\u7B49\u4F60\u7EA6\u4E86\uFF09
+${ranked.map((item) => "- " + item.text).join("\n")}
+
+\u987A\u5E26\u4E00\u4E50\uFF1A\u6628\u665A 5 \u6761\u786C\u5E7F\u76F4\u63A5\u8DF3\u8FC7\u3002\u5012\u662F **\u738B\u603B** \u53C8\u53BB\u6D77\u9493\u201C\u7A7A\u519B\u201D\u4E86\u8FD8\u5634\u786C\u8BF4\u98CE\u5927\uFF0C\u7A7A\u4E86\u4E5F\u80FD\u987A\u5634\u9017\u4ED6\u4E00\u53E5\u3002${followup}
+
+\u8981\u4E0D\u8981\u987A\u624B\u7ED9\u8FD9\u51E0\u4F4D\u70B9\u4E2A\u8D5E\uFF0C\u6216\u8005\u5148\u5E2E\u8C01\u62DF\u53E5\u8BC4\u8BBA/\u79C1\u4FE1\u770B\u770B\uFF1F**\u653E\u5FC3\uFF0C\u8BC4\u8BBA\u6211\u90FD\u5148\u53D1\u4F60\u8FC7\u76EE\uFF0C\u4F60\u70B9\u5934\u6211\u624D\u53D1**\uFF0C\u76F4\u63A5\u56DE\u6211\u4E00\u53E5\u5C31\u884C\u3002`
+    };
+  }
+  var reportTargets = {
+    rich: ["zhou", "chen", "wang"],
+    quiet: ["wang"],
+    day4: ["zhou", "lin"],
+    vip: ["zhou"]
+  };
+  var article = {
+    text: `\u300A\u4E1C\u5357\u4E9A\u5EFA\u5382\u9690\u6027\u6210\u672C\u590D\u76D8\u300B\u91CC\uFF0C\u771F\u6B63\u8981\u4E00\u8D77\u7B97\u7684\u662F\u4E24\u7B14\u8D26\uFF1A
+
+- **\u7535\u8D39**\uFF1A\u6837\u4F8B\u5382\u9884\u4F30\u6309\u539F\u6765\u7684\u5DE5\u4E1A\u7535\u4EF7\u505A\uFF0C\u5B9E\u9645\u7ED3\u7B97\u4E0A\u6DA8 **18%**\u3002\u505A\u6D4B\u7B97\u65F6\u9002\u5408\u5355\u5217\u9AD8\u5CF0\u7528\u7535\u4E0E\u6DA8\u4EF7\u60C5\u666F\u3002
+- **\u7A0E\u52A1\u5BA1\u8BA1**\uFF1A\u672C\u5730 ERP \u7684\u51FA\u5165\u5E93\u6D41\u6C34\u9700\u8981\u548C\u53D1\u7968\u3001\u62A5\u7A0E\u8BB0\u5F55\u5BF9\u5F97\u4E0A\u3002\u4ECE\u4E0A\u7EBF\u524D\u5C31\u628A\u5B57\u6BB5\u548C\u51ED\u8BC1\u5BF9\u9F50\uFF0C\u6BD4\u8865\u8D26\u66F4\u7701\u4E8B\u3002
+
+\u8DDF\u5468\u660E\u5F00\u53E3\uFF0C\u53EF\u4EE5\u5148\u95EE\u4ED6\u73B0\u5728\u5728\u7B97\u54EA\u4E00\u6761\u7EBF\uFF0C\u987A\u624B\u9012\u4E00\u4EFD\u7535\u8D39\u548C\u7A0E\u52A1\u5206\u5217\u7684\u6D4B\u7B97\u6846\u67B6\u3002`,
+    trace: { summary: "\u8BFB\u5B8C 1 \u7BC7\u957F\u6587 \xB7 \u63D0\u53D6 2 \u4E2A\u53EF\u804A\u7684\u6210\u672C\u5361\u70B9", steps: ["\u6838\u5BF9\u7535\u4EF7\u53D8\u52A8\u662F\u6837\u4F8B\u5382\u6570\u636E", "\u627E\u51FA\u7A0E\u52A1\u5BA1\u8BA1\u5BF9 ERP \u7684\u5177\u4F53\u8981\u6C42", "\u628A\u4E24\u9879\u6210\u672C\u8F6C\u4E3A\u53EF\u95EE\u7684\u95EE\u9898"] }
+  };
+
+  // src/icons.ts
+  var paths = {
+    wifi: '<path d="M12 20h.01M2 8.82a15 15 0 0 1 20 0M5 12.86a10 10 0 0 1 14 0M8.5 16.43a5 5 0 0 1 7 0"/>',
+    battery: '<rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2M6 11v2m3-2v2m3-2v2m3-2v2"/>',
+    sparkles: '<path d="M9.94 14.34 9 17l-.94-2.66a2 2 0 0 0-1.22-1.22L4 12l2.84-1.12a2 2 0 0 0 1.22-1.22L9 7l.94 2.66a2 2 0 0 0 1.22 1.22L14 12l-2.84 1.12a2 2 0 0 0-1.22 1.22ZM18 3v6m-3-3h6m-3 8v6m-3-3h6"/>',
+    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/><circle cx="9" cy="7" r="4"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    mic: '<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3"/>',
+    compass: '<circle cx="12" cy="12" r="10"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z"/>',
+    message: '<path d="M7.9 19.2 3 21l1.8-4.9A9 9 0 1 1 7.9 19.2Z"/>',
+    target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+    close: '<path d="m6 6 12 12M18 6 6 18"/>'
+  };
+  function useIcons(root) {
+    for (const node of root.querySelectorAll("[data-icon]")) {
+      const icon = node.dataset.icon;
+      node.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[icon]}</svg>`;
+      node.setAttribute("aria-hidden", "true");
+    }
+  }
+
+  // src/mood.ts
+  var expressions = {
+    normal: { css: "watching", label: "\u65E5\u5E38\u5FAE\u7B11", icon: "\u{1F60A}", status: "\u4E00\u5207\u5B89\u7A33", hint: "\u65E5\u5E38\u5DE1\u822A\u4E0E\u5F85\u673A" },
+    magnifier: { css: "magnifier", label: "\u4E3E\u653E\u5927\u955C", icon: "\u{1F50D}", status: "\u4E3E\u7740\u653E\u5927\u955C\u67E5\u8D44\u6599\u2026", hint: "\u67E5\u8D44\u6599\u3001\u8BFB\u957F\u6587\u3001\u5DE1\u903B" },
+    laugh: { css: "laugh", label: "\u54C8\u54C8\u5927\u7B11", icon: "\u{1F606}", status: "\u54C8\u54C8\u54C8\u592A\u9017\u4E86\uFF01", hint: "\u54C8\u54C8\u3001\u9017\u4E00\u4E0B" },
+    facepalm: { css: "facepalm", label: "\u6342\u8138\u5BB3\u7F9E", icon: "\u{1F648}", status: "\u54CE\u5440\uFF0C\u6211\u6765\u6551\u573A", hint: "\u5C34\u5C2C\u3001\u540C\u6B65\u4E2D\u65AD" },
+    starry: { css: "alert", label: "\u661F\u661F\u773C", icon: "\u{1F929}", status: "\u54C7\u585E\uFF0C\u6709\u5927\u673A\u4F1A\uFF01", hint: "\u62FF\u4E0B\u3001\u91CD\u70B9\u63D0\u9192" },
+    celebrate: { css: "celebrate", label: "\u772F\u773C\u5E86\u795D", icon: "\u2728", status: "\u641E\u5B9A\u5566 \u2713", hint: "\u5B8C\u6210\u70B9\u8D5E\u3001\u53D1\u9001\u6216\u76EE\u6807" },
+    curious: { css: "curious", label: "\u6B6A\u5934\u7591\u60D1", icon: "\u{1F914}", status: "\u8BA9\u6211\u60F3\u60F3\u8FD9\u4E2A\u95EE\u9898\u2026", hint: "\u4E3A\u4EC0\u4E48\u3001\u600E\u4E48\u56DE\u4E8B" },
+    sweat: { css: "sweat", label: "\u64E6\u6C57\u5B89\u6170", icon: "\u{1F605}", status: "\u8F9B\u82E6\u5566\uFF0C\u7410\u4E8B\u4EA4\u7ED9\u6211", hint: "\u592A\u7D2F\u3001\u5934\u75BC\u3001\u7126\u8651" }
+  };
+  function moodFor(text) {
+    if (/哈哈|笑死|好玩|逗一下|开玩笑/.test(text)) return "laugh";
+    if (/尴尬|太尬|搞砸|捂脸|丢人/.test(text)) return "facepalm";
+    if (/拿下|成交了|约到了|太棒/.test(text)) return "starry";
+    if (/好累|太累|太忙|头疼|难搞|焦虑/.test(text)) return "sweat";
+    if (/为什么|怎么回事|[？?]/.test(text)) return "curious";
+    if (/查资料|分析|看看|扫一圈/.test(text)) return "magnifier";
+  }
+
+  // src/prompt.ts
+  var DRAFT_CONFIRMATION = "\u4F60\u56DE\u6211 **\u300C\u53D1\u7B2C 1 \u53E5\u300D** \u6216 **\u300C\u7B2C 2 \u53E5\u518D\u968F\u610F\u70B9\u300D** \u5C31\u884C\u3002\u4F60\u70B9\u5934\u6211\u518D\u66FF\u4F60\u53D1\u51FA\u53BB";
+  function isRecord(value) {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+  }
+  function readModelOutput(value, mode) {
+    if (!isRecord(value) || typeof value.text !== "string" || !value.text.trim()) {
+      throw new Error("\u6A21\u578B\u56DE\u590D\u7F3A\u5C11\u6B63\u6587");
+    }
+    const reply2 = { text: value.text };
+    if (mode !== "short" && isRecord(value.trace) && typeof value.trace.summary === "string" && Array.isArray(value.trace.steps) && value.trace.steps.every((step) => typeof step === "string")) {
+      reply2.trace = { summary: value.trace.summary, steps: value.trace.steps };
+    }
+    if (mode === "draft") {
+      const choices = value.choices;
+      if (!Array.isArray(choices) || choices.length !== 3 || !choices.every(
+        (choice) => isRecord(choice) && typeof choice.tag === "string" && choice.tag.trim() && typeof choice.text === "string" && choice.text.trim()
+      ) || new Set(choices.map((choice) => choice.text.trim())).size !== 3) {
+        throw new Error("\u6A21\u578B\u987B\u63D0\u4F9B\u4E09\u6761\u4E0D\u540C\u7684\u8349\u7A3F");
+      }
+      const [first, second, third] = choices.map(({ tag, text }) => ({ tag, text }));
+      reply2.choices = [first, second, third];
+    }
+    return reply2;
+  }
+
+  // src/stages.ts
+  var stageArt = {
+    like: `<div class="stage-art" aria-hidden="true">
+            <div class="like-track"></div>
+            <div class="like-fill"></div>
+            <!-- Target heart flag at right end -->
+            <div class="like-heart">\u2764\uFE0F</div>
+            <!-- Running Soker pushing \u{1F44D} -->
+            <div class="like-runner">
+              <svg viewBox="0 0 88 46" >
+                <circle class="anim-dust-1" cx="10" cy="39" r="2.6" fill="#D4D4D8"/>
+                <circle class="anim-dust-2" cx="4" cy="36" r="1.8" fill="#E4E4E7"/>
+                <g class="anim-run-bob">
+                  <!-- Legs -->
+                  <line class="anim-leg-l" x1="25" y1="33" x2="22" y2="43" stroke="#8C7B6B" stroke-width="3" stroke-linecap="round"/>
+                  <line class="anim-leg-r" x1="33" y1="33" x2="36" y2="43" stroke="#8C7B6B" stroke-width="3" stroke-linecap="round"/>
+                  <!-- Plush body leaning forward -->
+                  <path d="M16 34 C16 14, 21 6, 30 6 C39 6, 43 14, 43 34 Z" fill="#D9CBBF"/>
+                  <ellipse cx="32" cy="19" rx="7.5" ry="6" fill="#FFF3E6"/>
+                  <circle cx="30" cy="18.5" r="1.2" fill="#231F20"/>
+                  <circle cx="35.5" cy="18.5" r="1.2" fill="#231F20"/>
+                  <ellipse cx="37.5" cy="20.5" rx="1.6" ry="0.9" fill="#F2A69A" opacity="0.65"/>
+                  <!-- Pushing arm -->
+                  <line x1="40" y1="24" x2="50" y2="23" stroke="#BBA998" stroke-width="3.2" stroke-linecap="round"/>
+                </g>
+                <!-- Big Like bubble being pushed -->
+                <g transform="translate(50, 9)">
+                  <rect x="0" y="0" width="28" height="26" rx="9" fill="#FFFFFF" stroke="#E5E5E7" stroke-width="1"/>
+                  <text x="14" y="18" text-anchor="middle" font-size="14">\u{1F44D}</text>
+                </g>
+              </svg>
+            </div>
+          </div>`,
+    comment: `<div class="stage-art" aria-hidden="true">
+            <svg viewBox="0 0 240 50" >
+              <path d="M46 32 Q125 6 205 26" fill="none" stroke="#D4D4D8" stroke-width="1.5" stroke-dasharray="4 4"/>
+              <!-- Soker tossing -->
+              <g transform="translate(8, 6)">
+                <path d="M6 38 C6 17, 11 9, 20 9 C29 9, 34 17, 34 38 Z" fill="#D9CBBF"/>
+                <ellipse cx="21" cy="22" rx="7.5" ry="6" fill="#FFF3E6"/>
+                <circle cx="19" cy="21.5" r="1.2" fill="#231F20"/><circle cx="24.5" cy="21.5" r="1.2" fill="#231F20"/>
+                <path d="M20 24 Q22 25.6 24 24" fill="none" stroke="#5C4A3E" stroke-width="1.1" stroke-linecap="round"/>
+              </g>
+              <!-- Flying paper plane -->
+              <g transform="translate(46, 22)"><g class="anim-plane">
+                <path d="M0 7 L18 0 L12 13 L8 8 Z" fill="#111111"/>
+              </g>
+              </g>
+              <!-- Destination comment bubble -->
+              <g transform="translate(202, 16)">
+                <rect x="0" y="0" width="26" height="20" rx="7" fill="#FFFFFF" stroke="#E5E5E7"/>
+                <line x1="6" y1="8" x2="20" y2="8" stroke="#111111" stroke-width="1.8" stroke-linecap="round"/>
+                <line x1="6" y1="13" x2="15" y2="13" stroke="#A1A1AA" stroke-width="1.8" stroke-linecap="round"/>
+              </g>
+            </svg>
+          </div>`,
+    think: `<div class="stage-art" aria-hidden="true">
+            <svg viewBox="0 0 180 50" >
+              <g transform="translate(6, 5)">
+                <path d="M6 40 C6 18, 11 10, 20 10 C29 10, 34 18, 34 40 Z" fill="#D9CBBF"/>
+                <ellipse cx="20" cy="23" rx="7.5" ry="6" fill="#FFF3E6"/>
+                <circle cx="17.5" cy="22.5" r="1.2" fill="#231F20"/><circle cx="22.5" cy="22.5" r="1.2" fill="#231F20"/>
+                <circle class="anim-td-1" cx="35" cy="9" r="2" fill="#A1A1AA"/>
+                <circle class="anim-td-2" cx="41" cy="5" r="2.4" fill="#71717A"/>
+                <circle class="anim-td-3" cx="48" cy="3" r="2.8" fill="#111111"/>
+              </g>
+              <!-- Article page -->
+              <rect x="64" y="9" width="82" height="34" rx="7" fill="#FFFFFF" stroke="#E5E5E7"/>
+              <line x1="74" y1="18" x2="134" y2="18" stroke="#D4D4D8" stroke-width="2.2" stroke-linecap="round"/>
+              <line x1="74" y1="26" x2="124" y2="26" stroke="#111111" stroke-width="2.2" stroke-linecap="round"/>
+              <line x1="74" y1="34" x2="112" y2="34" stroke="#D4D4D8" stroke-width="2.2" stroke-linecap="round"/>
+              <!-- Sweeping magnifying glass -->
+              <g transform="translate(86, 15)"><g class="anim-glass">
+                <circle cx="10" cy="10" r="8" fill="rgba(255,255,255,0.65)" stroke="#111111" stroke-width="2.2"/>
+                <line x1="16" y1="16" x2="22" y2="22" stroke="#111111" stroke-width="2.5" stroke-linecap="round"/>
+              </g></g>
+            </svg>
+          </div>`,
+    douyin: `<div class="stage-art" aria-hidden="true">
+            <svg viewBox="0 0 210 50" >
+              <g transform="translate(8, 5)">
+                <path d="M6 40 C6 18, 11 10, 20 10 C29 10, 34 18, 34 40 Z" fill="#D9CBBF"/>
+                <ellipse cx="21" cy="23" rx="7.5" ry="6" fill="#FFF3E6"/>
+                <circle cx="19" cy="22.5" r="1.2" fill="#231F20"/><circle cx="24.5" cy="22.5" r="1.2" fill="#231F20"/>
+              </g>
+              <g transform="translate(42, 24)"><g class="anim-beam">
+                <path d="M0 0 L72 -18 L72 18 Z" fill="rgba(245,158,11,0.16)"/>
+              </g>
+              </g>
+              <rect x="116" y="8" width="76" height="10" rx="5" fill="#FFFFFF"/>
+              <rect x="116" y="21" width="60" height="10" rx="5" fill="#FFFFFF"/>
+              <rect x="116" y="34" width="68" height="10" rx="5" fill="#FFFFFF"/>
+              <text class="anim-star" x="180" y="16" font-size="11">\u2728</text>
+              <text class="anim-star" x="166" y="42" font-size="11">\u2B50</text>
+            </svg>
+          </div>`,
+    sync: `<div class="stage-art" aria-hidden="true">
+            <svg viewBox="0 0 210 50" >
+              <g class="sync-carrier"><g class="anim-waddle">
+                <path d="M6 39 C6 18, 11 10, 20 10 C29 10, 34 18, 34 39 Z" fill="#D9CBBF"/>
+                <ellipse cx="21" cy="22" rx="7.5" ry="6" fill="#FFF3E6"/>
+                <circle cx="19" cy="21.5" r="1.2" fill="#231F20"/><circle cx="24.5" cy="21.5" r="1.2" fill="#231F20"/>
+                <rect x="30" y="18" width="16" height="14" rx="4" fill="#FFFFFF" stroke="#111111" stroke-width="1.4"/>
+                <line x1="34" y1="24" x2="42" y2="24" stroke="#111111" stroke-width="1.5" stroke-linecap="round"/>
+              </g>
+              </g>
+              <rect x="166" y="14" width="32" height="28" rx="7" fill="#FFFFFF" stroke="#E5E5E7"/>
+              <text x="182" y="32" text-anchor="middle" font-size="12">\u{1F5C2}\uFE0F</text>
+            </svg>
+          </div>`
+  };
+
+  // src/render.ts
+  var escaped = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  var escapeHtml = (text) => text.replace(/[&<>"']/g, (character) => escaped[character]);
+  function inlineMarkdown(text) {
+    return escapeHtml(text).replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+  }
+  function markdown(text) {
+    return text.trim().split(/\n\s*\n/).map((block) => {
+      const lines = block.split("\n");
+      if (lines.every((line) => /^\s*[-*] /.test(line))) {
+        return `<ul>${lines.map((line) => `<li>${inlineMarkdown(line.replace(/^\s*[-*] /, ""))}</li>`).join("")}</ul>`;
+      }
+      return `<p>${inlineMarkdown(lines.join(" "))}</p>`;
+    }).join("");
+  }
+  function action(label, name, id2 = "", className = "pill-button", disabled = false) {
+    return `<button type="button" class="${className} tactile" data-action="${name}" data-id="${escapeHtml(id2)}"${disabled ? " disabled" : ""}>${escapeHtml(label)}</button>`;
+  }
+  function innerButton(label, name, id2, sub, done = false) {
+    return `
+    <button type="button" class="inner-action-btn tactile" data-action="${name}" data-id="${escapeHtml(id2)}"${done ? " disabled" : ""}>
+      <span>${escapeHtml(label)}${sub ? `<small>${escapeHtml(sub)}</small>` : ""}</span>${done ? "" : '<span aria-hidden="true">\u2192</span>'}
+    </button>`;
+  }
+  function sampleQr(push, version) {
+    const finder = (x, y) => `
+    <rect x="${x}" y="${y}" width="26" height="26" rx="4" fill="none" stroke="currentColor" stroke-width="5"/>
+    <rect x="${x + 8}" y="${y + 8}" width="10" height="10" rx="1.5" fill="currentColor"/>`;
+    const variation = version % 4;
+    const blocks = push ? [[44, 10, 8, 8], [52, 22, 10, 8], [40, 40, 20, 20], [68, 44, 10, 8], [82, 52, 10, 10], [42, 70, 12, 8], [68, 72, 18, 18]] : [[42, 12, 8, 8], [54, 24, 8, 8], [42, 42, 16, 16], [66, 42, 8, 8], [42, 68, 10, 10], [72, 72, 18, 18]];
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="\u6F14\u793A\u7528\u4E8C\u7EF4\u7801">
+    ${finder(6, 6)}${finder(68, 6)}${finder(6, 68)}
+    ${blocks.map(([x, y, width, height]) => `<rect x="${x + variation}" y="${y}" width="${width}" height="${height}" rx="1" fill="currentColor"/>`).join("")}
+    ${push ? '<circle cx="47" cy="49" r="1.8" fill="white"/><circle cx="53" cy="49" r="1.8" fill="white"/>' : ""}
+  </svg>`;
+  }
+  function qr(message, seconds, version) {
+    const push = message.role === "ai_push_qr";
+    const { id: id2, status } = message;
+    const active = status === "active";
+    const title = {
+      loading: "\u751F\u6210\u4E8C\u7EF4\u7801\u4E2D\u2026",
+      scanned: "\u2713 \u626B\u7801\u5DF2\u786E\u8BA4",
+      active: push ? "\u5FAE\u4FE1\u6D88\u606F\u63A8\u9001\u4E8C\u7EF4\u7801" : "\u5FAE\u4FE1\u767B\u5F55\u4E8C\u7EF4\u7801",
+      expired: "\u4E8C\u7EF4\u7801\u5DF2\u8FC7\u671F",
+      bound: "\u2713 \u5FAE\u4FE1\u6D88\u606F\u63A8\u9001\u5DF2\u7ED1\u5B9A",
+      skipped: "\u5DF2\u8DF3\u8FC7\u5FAE\u4FE1\u63A8\u9001\u7ED1\u5B9A"
+    }[status];
+    const overlaid = {
+      loading: "\u4E91\u7AEF\u51C6\u5907\u4E2D\u2026",
+      scanned: "\u8BF7\u5728\u5FAE\u4FE1\u4E2D\u786E\u8BA4\u767B\u5F55",
+      active: "",
+      expired: action("\u91CD\u65B0\u83B7\u53D6\u4E8C\u7EF4\u7801", "qr-retry", id2),
+      bound: "\u2713 \u5DF2\u8FDE\u63A5\u5FAE\u4FE1\u63A8\u9001\u52A9\u624B",
+      skipped: "\u5DF2\u6682\u4E0D\u7ED1\u5B9A"
+    }[status];
+    return `
+    <div>${markdown(message.text)}</div>
+    <div class="inner-surface scan-surface">
+      <div class="split scan-heading">
+        <span>${title}</span>
+        ${active ? `<span class="countdown" data-countdown="${id2}">\u6709\u6548\u671F ${formatSeconds(seconds)}</span>` : ""}
+      </div>
+      <div class="scan-visual${active ? "" : " dim"}">
+        ${sampleQr(push, version)}
+        ${overlaid ? `<div class="scan-overlay">${overlaid}</div>` : ""}
+      </div>
+      ${active ? `
+        <div class="split scan-actions">
+          ${action(push ? "\u4FDD\u5B58\u4E8C\u7EF4\u7801" : "\u8F6C\u53D1\u4E8C\u7EF4\u7801", "qr-save", id2, "link-button")}
+          ${push ? action("\u6682\u4E0D\u7ED1\u5B9A", "push-skip", id2, "link-button") : ""}
+          ${action("\u6A21\u62DF\uFF1A\u5DF2\u626B\u7801", push ? "push-bound" : "qr-scan", id2)}
+        </div>
+        ${action(push ? "\u6A21\u62DF 2 \u5206\u949F\u8FC7\u671F" : "\u6A21\u62DF 3 \u5206\u949F\u8FC7\u671F", "qr-expire", id2, "link-button simulate-expiry")}` : ""}
+    </div>`;
+  }
+  function formatSeconds(seconds) {
+    return `${Math.floor(seconds / 60).toString().padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`;
+  }
+  function progress(percent, label) {
+    return `<div class="progress-track" style="--progress:${percent / 100}" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><div class="progress-fill"></div></div>`;
+  }
+  function waiting(message, nested = false) {
+    return `
+    <div class="${nested ? "sync-wait" : "muse-bubble waiting"}" data-wait="${message.id}" data-kind="${message.kind}">
+      ${stageArt[message.kind]}
+      ${progress(message.pct, "\u4EFB\u52A1\u8FDB\u5EA6")}
+      ${message.allSteps ? `
+        <ul class="wait-steps">
+          ${message.allSteps.map((step) => `<li><span aria-hidden="true">\u25CB</span><span>${escapeHtml(step.text)}</span></li>`).join("")}
+        </ul>` : `
+        <div class="wait-caption"><span>${escapeHtml(message.caption)}</span><span>${message.pct}%</span></div>`}
+    </div>`;
+  }
+  function updateWaiting(root, message) {
+    const element2 = root.querySelector(`[data-wait="${message.id}"]`);
+    if (!element2) return;
+    element2.style.setProperty("--progress", String(message.pct / 100));
+    const track = element2.querySelector(".progress-track");
+    track.style.setProperty("--progress", String(message.pct / 100));
+    track.setAttribute("aria-valuenow", String(message.pct));
+    const caption = element2.querySelector(".wait-caption");
+    if (caption) {
+      caption.children[0].textContent = message.caption;
+      caption.children[1].textContent = `${message.pct}%`;
+    }
+    const stepIndex = message.stepIdx ?? 0;
+    element2.querySelectorAll(".wait-steps li").forEach((line, index) => {
+      const status = index < stepIndex ? "done" : index === stepIndex ? "current" : "pending";
+      if (line.dataset.status === status) return;
+      line.dataset.status = status;
+      line.children[0].textContent = status === "done" ? "\u2713" : status === "current" ? "\u25CF" : "\u25CB";
+      line.setAttribute("aria-label", `${{ done: "\u5DF2\u5B8C\u6210", current: "\u8FDB\u884C\u4E2D", pending: "\u5F85\u6267\u884C" }[status]}\uFF0C${line.children[1].textContent}`);
+    });
+  }
+  function renderMessage(message, context) {
+    const { id: id2 } = message;
+    switch (message.role) {
+      case "time":
+        return escapeHtml(message.text);
+      case "user":
+        return `<div class="user-bubble">${escapeHtml(message.text)}</div>`;
+      case "ai": {
+        const trace = message.trace ? `
+        <details class="trace"${message.traceOpen ? " open" : ""}>
+          <summary>${escapeHtml(message.trace.summary)}</summary>
+          <ol>${message.trace.steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol>
+        </details>` : "";
+        return `<div class="muse-bubble">${trace}<div class="md-body">${markdown(message.text)}</div></div>`;
+      }
+      case "ai_waiting":
+        return waiting(message);
+      case "ai_actions": {
+        return `<div class="muse-bubble setup"><div class="md-body">${markdown(message.text)}</div>
+        <div class="inner-actions">${message.buttons.map((button) => innerButton(
+          button.done ? `\u2713 ${button.doneText}` : button.label,
+          "setup-button",
+          `${id2}:${button.id}`,
+          button.done ? void 0 : button.sub,
+          button.done
+        )).join("")}</div></div>`;
+      }
+      case "ai_qr":
+      case "ai_push_qr":
+        return `<div class="muse-bubble setup full md-body">${qr(message, context.qrSeconds, context.qrVersion)}</div>`;
+      case "ai_account":
+        return `<div class="muse-bubble setup full"><div class="md-body">${markdown(message.text)}</div>
+        <div class="inner-surface account">
+          <div class="account-info">
+            <div class="account-initial" aria-hidden="true">\u5F20</div>
+            <div><strong>${escapeHtml(message.name)}</strong><div class="account-id">${escapeHtml(message.wxid)}</div></div>
+          </div>
+          ${message.confirmed ? '<span class="confirmed">\u2713 \u5DF2\u786E\u8BA4\u4F7F\u7528\u6B64\u5FAE\u4FE1\u8D26\u53F7</span>' : `<div class="split">${action("\u5C31\u662F\u8FD9\u4E2A\u53F7\uFF0C\u7EE7\u7EED", "account-confirm", id2)}${action("\u6362\u53F7", "account-switch", id2, "pill-button secondary")}</div>
+              ${action("\u6A21\u62DF\u6807\u7B7E\u540C\u6B65\u8D85\u65F6", "account-fail", id2, "link-button simulate-expiry")}`}
+        </div>
+      </div>`;
+      case "ai_sync_scope": {
+        if (context.sync && context.syncId === id2) {
+          return `<div class="muse-bubble waiting">${waiting(context.sync, true)}</div>`;
+        }
+        const complete = message.step === 3 && !message.failed;
+        return `<div class="muse-bubble setup full">
+        <div class="inner-surface sync-results">
+          <div class="split"><span>\u8FDE\u63A5\u5FAE\u4FE1</span><span class="confirmed">\u2713 \u5DF2\u8FDE\u4E0A</span></div>
+          <div class="split"><span>\u8BFB\u53D6\u8054\u7CFB\u4EBA\uFF08120 \u4F4D\uFF09</span><span class="confirmed">\u2713 \u5DF2\u5B8C\u6210</span></div>
+          <div class="split"><span>\u8BFB\u53D6\u5FAE\u4FE1\u6807\u7B7E\uFF084 \u7EC4\uFF09</span><span class="${message.failed ? "error" : "confirmed"}">${message.failed ? "\u8BFB\u53D6\u8D85\u65F6" : "\u2713 \u5DF2\u5B8C\u6210"}</span></div>
+        </div>
+        ${message.failed ? `<div>\u5FAE\u4FE1\u8FD8\u8FDE\u7740\uFF0C\u521A\u624D\u62C9\u53D6\u6807\u7B7E\u8D85\u65F6\u4E86\u3002\u91CD\u8BD5\u8BFB\u4E00\u6B21\u6807\u7B7E\u5C31\u884C\u3002</div>${innerButton("\u91CD\u8BD5\u540C\u6B65\u6807\u7B7E", "sync-retry", id2)}` : ""}
+        ${complete ? `<div class="md-body">\u540C\u6B65\u597D\u4E86\uFF0C\u8BFB\u5230 <strong>4 \u4E2A\u5FAE\u4FE1\u6807\u7B7E</strong>\uFF08120 \u4F4D\u597D\u53CB\uFF09\u3002\u4F60\u60F3\u8BA9\u6211\u5148\u7559\u610F\u54EA\u51E0\u7EC4\uFF1F</div>
+          ${innerButton(
+          message.scopeDone ? "\u2713 \u5DF2\u9009\u597D\u5173\u6CE8\u5206\u7EC4" : "\u6309\u5FAE\u4FE1\u6807\u7B7E\u9009\u5173\u6CE8\u5BA2\u6237",
+          "scope",
+          id2,
+          message.scopeDone ? void 0 : "\u9ED8\u8BA4\u63A8\u8350\uFF1A\u610F\u5411 \xB7 \u5236\u9020\u5927\u5BA2\u6237 \xB7 \u8001\u5BA2\uFF08\u81EA\u52A8\u53BB\u91CD\uFF09",
+          message.scopeDone
+        )}` : ""}
+      </div>`;
+      }
+      case "time_options": {
+        const options = [["08:00", "\u4E0A\u73ED\u8DEF\u4E0A\u5148\u626B\u4E00\u773C"], ["08:30", "\u5230\u516C\u53F8\u524D\u6B63\u597D\u770B\u5230"], ["09:00", "\u5F00\u5DE5\u7B2C\u4E00\u4EF6\u4E8B\u770B"]];
+        return `<div class="muse-bubble setup full">
+        <div class="md-body">${markdown(message.intro)}</div>
+        ${message.chosen ? `<div class="inner-surface confirmed">\u2713 \u5DF2\u8BBE\u4E3A\u6BCF\u5929 ${escapeHtml(message.chosen)}</div>` : `<div class="inner-actions">${options.map(([time, hint]) => `
+            <button type="button" class="inner-action-btn time-option tactile" data-action="pick-time" data-id="${id2}" data-time="${time}">
+              <span><strong>${time}</strong><small>${hint}</small></span><span>\u9009\u8FD9\u4E2A</span>
+            </button>`).join("")}</div>`}
+      </div>`;
+      }
+    }
+  }
+  function renderGoals(goals) {
+    const open = goals.filter((goal) => goal.status !== "done");
+    const done = goals.filter((goal) => goal.status === "done");
+    return `<section class="goal-list" aria-label="\u957F\u671F\u76EE\u6807">
+    <div class="muse-bubble goal-intro">\u8FD9\u91CC\u6302\u7740\u4F60\u4EA4\u4EE3\u6211\u7684 <strong>${open.length} \u4E2A\u957F\u671F\u76EE\u6807</strong>\u3002\u5B83\u4EEC\u4F1A\u76F4\u63A5\u5F71\u54CD\u6211\u6BCF\u5929\u53BB\u6296\u97F3\u635E\u8C01\u3001\u65E9\u62A5\u5148\u63D0\u8C01\u3002\u70B9\u8FDB\u4EFB\u610F\u4E00\u4E2A\u90FD\u80FD\u804A\u4E24\u53E5\u6539\u7B56\u7565\uFF0C\u4E5F\u53EF\u4EE5\u5728\u4E0B\u9762\u76F4\u63A5\u53D1\u4E00\u53E5\u8BDD\u52A0\u65B0\u76EE\u6807\u3002</div>
+    ${open.map((goal) => `
+      <article class="muse-bubble goal-card">
+        <div class="goal-head">
+          <div><div class="goal-source">${escapeHtml(goal.source)}</div><h2 class="goal-title">${escapeHtml(goal.title)}</h2></div>
+          <span class="goal-state">${goal.status === "paused" ? "\u5DF2\u6682\u505C" : "\u8DDF\u8FDB\u4E2D"}</span>
+        </div>
+        <div class="goal-progress">
+          <div class="split"><span>${escapeHtml(goal.progressText)}</span><span>${escapeHtml(goal.cadence)}</span></div>
+          ${progress(goal.progressPct, "\u76EE\u6807\u8FDB\u5EA6")}
+        </div>
+        <div class="inner-surface goal-next"><strong>Soker \u4E0B\u4E00\u6B65</strong>\u3000${escapeHtml(goal.nextAction)}</div>
+        <div class="split goal-actions">
+          ${action("\u5BF9\u8BDD\u8C03\u6574", "goal-chat", goal.id, "link-button")}
+          <div class="goal-secondary">
+            ${action(goal.status === "paused" ? "\u6062\u590D" : "\u6682\u505C", "goal-pause", goal.id, "goal-pause")}
+            ${action("\u2713 \u8FBE\u6210", "goal-done", goal.id, "goal-done")}
+          </div>
+        </div>
+      </article>`).join("")}
+    ${done.length ? `<div class="detail">\u5DF2\u8FBE\u6210\uFF08${done.length}\uFF09</div>${done.map((goal) => `
+      <div class="muse-bubble split goal-completed">
+        <span>${escapeHtml(goal.title)}</span><span class="confirmed">\u2713 \u5DF2\u8FBE\u6210</span>
+        ${action("\u67E5\u770B\u5BF9\u8BDD", "goal-chat", goal.id, "link-button")}
+      </div>`).join("")}` : ""}
+  </section>`;
+  }
+
+  // src/wechat.ts
+  var scanHelp = "\u628A\u4E0B\u9762\u8FD9\u5F20\u7801 **\u53D1\u7ED9\u8EAB\u8FB9\u7684\u540C\u4E8B\u6216\u5BB6\u4EBA**\uFF08\u6216\u53D1\u5230\u7535\u8111\uFF09\uFF0C\u5BF9\u7740\u5BF9\u65B9\u5C4F\u5E55\u7528\u5FAE\u4FE1\u300C\u626B\u4E00\u626B\u300D\u5C31\u884C\u3002";
+  function createActions(id2, text, buttons) {
+    return { id: id2, role: "ai_actions", text, buttons: buttons.map((button, index) => ({ ...button, id: String(index), done: false })) };
+  }
+  function parseTime(text) {
+    const normalized = text.normalize("NFKC");
+    const match = normalized.match(/(?:^|[^\d])(\d{1,2}|二十[一二三]?|十[一二三四五六七八九]?|[一二两三四五六七八九])\s*(点|时|:)\s*(半|[0-9]{1,2}(?!\d))?/);
+    if (!match) return;
+    const map = { \u4E00: 1, \u4E8C: 2, \u4E24: 2, \u4E09: 3, \u56DB: 4, \u4E94: 5, \u516D: 6, \u4E03: 7, \u516B: 8, \u4E5D: 9 };
+    const raw = match[1];
+    const hourNumber = raw.startsWith("\u4E8C\u5341") ? 20 + (map[raw[2]] ?? 0) : raw.startsWith("\u5341") ? 10 + (map[raw[1]] ?? 0) : map[raw] ?? Number(raw);
+    const hour = /下午|晚上|傍晚/.test(normalized) && hourNumber < 12 ? hourNumber + 12 : hourNumber;
+    const minute = match[3] === "\u534A" ? 30 : Number(match[3] ?? 0);
+    if (hour > 23 || minute > 59 || match[2] === ":" && !match[3] || /\d{3}/.test(normalized.slice(match.index))) return;
+    return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+  }
+  var WechatFlow = class {
+    constructor(preferences2, messages, hooks) {
+      this.preferences = preferences2;
+      this.messages = messages;
+      this.hooks = hooks;
+    }
+    phase = "idle";
+    syncId;
+    purpose = "fresh";
+    activeId;
+    qr;
+    version = 0;
+    openTime;
+    get status() {
+      const phase = this.phase;
+      if (phase === "idle") return;
+      if (phase === "sync" && this.messages.some((message) => message.id === this.syncId && message.role === "ai_sync_scope" && message.failed)) return "\u5FAE\u4FE1\u6807\u7B7E\u5F85\u8BFB\u53D6";
+      if (phase === "qr" && this.qr?.message.status === "expired") return "\u767B\u5F55\u7801\u5DF2\u8FC7\u671F";
+      if (phase === "push" && this.qr?.message.status === "expired") return "\u63A8\u9001\u7801\u5DF2\u8FC7\u671F";
+      return {
+        connect: "\u672A\u8FDE\u63A5\u5FAE\u4FE1",
+        qr: "\u7B49\u5F85\u626B\u7801",
+        login: "\u7B49\u5F85\u5FAE\u4FE1\u786E\u8BA4",
+        account: "\u6838\u5BF9\u8D26\u53F7",
+        sync: "\u5FAE\u4FE1\u540C\u6B65\u4E2D",
+        scope: "\u9009\u62E9\u5173\u6CE8\u5206\u7EC4",
+        vip: "\u9009\u62E9\u91CD\u70B9\u5BA2\u6237",
+        time: "\u8BBE\u65E9\u62A5\u65F6\u95F4",
+        push: "\u7ED1\u5B9A\u5FAE\u4FE1\u63A8\u9001"
+      }[phase];
+    }
+    begin(mode) {
+      this.purpose = mode === "reconnect" ? "reconnect" : "fresh";
+      this.preferences.wxConnected = false;
+      this.openTime = void 0;
+      this.qr = void 0;
+      this.syncId = void 0;
+      if (mode !== "reconnect") this.messages.splice(0);
+      this.messages.push({ id: this.hooks.id(), role: "time", text: "\u4ECA\u5929 09:10" });
+      if (mode === "reuse") {
+        this.reviewAccount("\u68C0\u6D4B\u5230\u4F60\u4E4B\u524D\u8FDE\u8FC7\u5FAE\u4FE1\uFF0C\u6838\u5BF9\u4E00\u4E0B\u662F\u4E0D\u662F\u8FD8\u7528\u8FD9\u4E2A\u53F7\uFF1A");
+      } else {
+        this.phase = "connect";
+        const reconnect = mode === "reconnect";
+        const text = reconnect ? `\u5FAE\u4FE1\u521A\u6389\u7EBF\u4E86\u3002\u4E4B\u524D\u7684 **${scopeCount(this.preferences)} \u4F4D\u5173\u6CE8\u5BA2\u6237**\u548C **${this.preferences.reportTime} \u65E9\u62A5**\u90FD\u5728\uFF0C\u626B\u4E2A\u65B0\u7801\u5C31\u80FD\u63A5\u56DE\u53BB\u3002` : `\u4F60\u597D\uFF0C\u6211\u662F **Soker**\uFF0C\u4F60\u7684\u517B\u5BA2\u5C0F\u52A9\u7406\u3002
+
+\u9009\u597D\u5BA2\u6237\u540E\uFF0C\u6211\u6BCF\u5929\u65E9\u4E0A\u5E2E\u4F60\u628A\u670B\u53CB\u5708\u548C\u8F6C\u53D1\u6587\u7AE0\u770B\u4E00\u904D\uFF1A
+
+- **\u6709\u771F\u4E8B\u624D\u627E\u4F60**\uFF1A\u8C01\u56DE\u4F60\u4E86\u3001\u8C01\u8F6C\u4E86\u884C\u4E1A\u957F\u6587\u3001\u8C01\u6709\u7834\u51B0\u65F6\u673A
+- **\u6CA1\u5927\u4E8B\u4E0D\u5570\u55E6**\uFF1A\u5E7F\u544A\u76F4\u63A5\u8DF3\u8FC7\uFF0C\u91CD\u70B9\u5BA2\u6237\u6709\u673A\u4F1A\u7B2C\u4E00\u65F6\u95F4\u63D0\u9192`;
+        this.options(text, [{
+          label: reconnect ? "\u91CD\u65B0\u8FDE\u63A5\u5FAE\u4FE1" : "\u8FDE\u63A5\u5FAE\u4FE1",
+          sub: "\u4E00\u4F1A\u513F\u628A\u7801\u53D1\u7ED9\u8EAB\u8FB9\u4EBA\u6216\u7535\u8111\u626B\u4E00\u4E0B\u5C31\u884C",
+          action: "wx-connect",
+          doneText: "\u5DF2\u5F00\u59CB\u8FDE\u63A5\u5FAE\u4FE1"
+        }]);
+        if (reconnect) this.hooks.mood("facepalm", "\u5FAE\u4FE1\u6389\u7EBF\u5566");
+      }
+      this.hooks.update(true);
+    }
+    handleButton(message, button) {
+      if (message.id !== this.activeId || button.done) return false;
+      switch (button.action) {
+        case "wx-connect":
+          button.done = true;
+          this.hooks.say(this.purpose === "reconnect" ? "\u597D\uFF0C\u91CD\u65B0\u626B\u7801\u8FDE\u63A5" : "\u597D\uFF0C\u8FDE\u63A5\u5FAE\u4FE1");
+          this.issueLogin(true);
+          return true;
+        case "login-confirm":
+          button.done = true;
+          if (this.purpose === "reconnect") this.reconnected();
+          else this.reviewAccount("\u767B\u4E0A\u4E86\uFF0C\u6838\u5BF9\u4E00\u4E0B\u662F\u4E0D\u662F\u4F60\u8981\u7528\u6765\u517B\u5BA2\u7684\u8FD9\u4E2A\u5FAE\u4FE1\u53F7\uFF1A");
+          this.hooks.update(true);
+          return true;
+        case "vip-skip":
+          this.preferences.customers.forEach((customer) => {
+            customer.on = false;
+          });
+          this.finishVip();
+          return true;
+        default:
+          return false;
+      }
+    }
+    options(text, buttons) {
+      const message = createActions(this.hooks.id(), text, buttons);
+      this.activeId = message.id;
+      this.messages.push(message);
+    }
+    reviewAccount(text) {
+      this.phase = "account";
+      this.activeId = this.hooks.id();
+      this.messages.push({
+        id: this.activeId,
+        role: "ai_account",
+        text,
+        name: "\u5F20\u822A \xB7 \u9500\u552E\u987E\u95EE",
+        wxid: "wxid_zhanghang_hz",
+        confirmed: false
+      });
+    }
+    confirmAccount(id2, fail) {
+      const account = this.messages.find((message) => message.id === id2);
+      if (this.phase !== "account" || id2 !== this.activeId || account?.role !== "ai_account" || this.hooks.busy()) return;
+      account.confirmed = true;
+      const sync = { id: this.hooks.id(), role: "ai_sync_scope", step: 1, failed: false, scopeDone: false };
+      this.messages.push(sync);
+      this.runSync(sync, false, fail);
+    }
+    switchAccount(id2) {
+      if (this.phase !== "account" || id2 !== this.activeId) return;
+      const index = this.messages.findIndex((message) => message.id === id2);
+      if (index >= 0) this.messages.splice(index, 1);
+      this.hooks.say("\u6211\u6362\u4E00\u4E2A\u5FAE\u4FE1\u53F7");
+      this.issueLogin(true);
+    }
+    retrySync(id2) {
+      const sync = this.messages.find((message) => message.id === id2);
+      if (id2 !== this.syncId || sync?.role !== "ai_sync_scope" || !sync.failed || this.hooks.busy()) return;
+      this.runSync(sync, true, false);
+    }
+    runSync(sync, retry, fail) {
+      this.phase = "sync";
+      this.syncId = sync.id;
+      sync.failed = false;
+      this.hooks.start({
+        origin: "yangke",
+        kind: "sync",
+        label: retry ? "\u91CD\u8BD5\u6807\u7B7E\u4E2D" : "\u540C\u6B65\u5FAE\u4FE1\u4E2D",
+        duration: retry ? 4900 : 6600,
+        anchor: sync.id,
+        steps: retry ? ["\u6CBF\u7528\u5DF2\u8FDE\u4E0A\u7684\u5FAE\u4FE1", "\u91CD\u65B0\u8BFB\u53D6\u5FAE\u4FE1\u6807\u7B7E", "\u6838\u5BF9\u5206\u7EC4\u4E0E\u597D\u53CB\u6570"] : ["\u6838\u5BF9\u5DF2\u8FDE\u4E0A\u7684\u5FAE\u4FE1", "\u8BFB\u53D6\u8054\u7CFB\u4EBA\uFF08120 \u4F4D\uFF09", "\u8BFB\u53D6\u5FAE\u4FE1\u6807\u7B7E\uFF084 \u7EC4\uFF09"],
+        finish: () => {
+          sync.step = fail ? 2 : 3;
+          sync.failed = fail;
+          this.phase = fail ? "sync" : "scope";
+          if (fail) this.hooks.mood("facepalm", "\u8BFB\u53D6\u6807\u7B7E\u8D85\u65F6");
+        }
+      });
+    }
+    finishScope(id2, selected) {
+      if (!selected.length) return;
+      const sync = this.messages.find((message) => message.id === id2);
+      this.preferences.tagIds = selected;
+      if (sync?.role === "ai_sync_scope" && !sync.failed && sync.step === 3 && !sync.scopeDone && id2 === this.syncId) {
+        sync.scopeDone = true;
+        this.phase = "vip";
+        this.options(`\u5DF2\u8BB0\u4E0B **${scopeCount(this.preferences)} \u4F4D**\u5BA2\u6237\u3002\u6709\u6CA1\u6709\u8C01\u7684\u52A8\u6001\u503C\u5F97\u6211\u7B2C\u4E00\u65F6\u95F4\u63D0\u9192\u4F60\uFF1F`, [
+          { label: "\u9009\u62E9\u91CD\u70B9\u5BA2\u6237", action: "vip-picker", doneText: "\u5DF2\u9009\u597D\u91CD\u70B9\u5BA2\u6237" },
+          { label: "\u6682\u65F6\u4E0D\u8BBE\u91CD\u70B9", action: "vip-skip", doneText: "\u5DF2\u6682\u4E0D\u8BBE\u7F6E\u91CD\u70B9" }
+        ]);
+      } else {
+        this.messages.push(this.hooks.write(`\u540D\u5355\u5DF2\u66F4\u65B0\uFF0C\u73B0\u5728\u7559\u610F **${scopeCount(this.preferences)} \u4F4D**\u3002`));
+      }
+      this.hooks.update(true);
+    }
+    activeOptions(id2, phase) {
+      return this.activeId === id2 && this.phase === phase;
+    }
+    finishVip() {
+      if (this.phase !== "vip") return;
+      const message = this.messages.find((item) => item.id === this.activeId);
+      if (message?.role === "ai_actions") {
+        const hasVip = this.preferences.customers.some((customer) => customer.on);
+        for (const button of message.buttons) {
+          button.done = true;
+          button.doneText = hasVip ? "\u5DF2\u9009\u597D\u91CD\u70B9\u5BA2\u6237" : "\u5DF2\u6682\u4E0D\u8BBE\u7F6E\u91CD\u70B9";
+        }
+      }
+      this.askTime(true);
+    }
+    askTime(first = false) {
+      if (this.phase === "time") return;
+      if (!first) {
+        if (this.phase !== "idle") return;
+        this.purpose = "settings";
+      }
+      this.phase = "time";
+      const names = this.preferences.customers.filter((customer) => customer.on).map((customer) => customer.name);
+      const intro = first && names.length ? `\u597D\uFF0C**${names.join("\u3001")}** \u8BB0\u6210\u91CD\u70B9\u4E86\u3002` : "";
+      this.openTime = {
+        id: this.hooks.id(),
+        role: "time_options",
+        chosen: null,
+        intro: intro + "\u6BCF\u5929\u65E9\u62A5\u4F60\u60F3\u51E0\u70B9\u6536\u5230\uFF1F\u76F4\u63A5\u53D1\u6D88\u606F\u544A\u8BC9\u6211\uFF0C\u6216\u8005\u70B9\u4E0B\u9762\u4E00\u4E2A\u5E38\u7528\u7684\uFF1A"
+      };
+      this.messages.push(this.openTime);
+      this.hooks.update(true);
+    }
+    chooseTime(time, buttonId) {
+      if (this.phase !== "time" || !this.openTime || buttonId && this.openTime.id !== buttonId) return;
+      this.openTime.chosen = time;
+      this.preferences.reportTime = time;
+      if (buttonId) this.hooks.say(`\u6BCF\u5929 ${time} \u53D1\u7ED9\u6211`);
+      if (this.purpose === "settings") {
+        this.phase = "idle";
+        this.messages.push(this.hooks.write(`\u597D\uFF0C\u4EE5\u540E\u65E9\u62A5\u6BCF\u5929 **${time}** \u53D1\u7ED9\u4F60\u3002`));
+        this.hooks.update(true);
+      } else {
+        this.issuePush(true);
+      }
+    }
+    requestPush() {
+      if (this.phase !== "idle") return;
+      this.purpose = "settings";
+      this.issuePush(true);
+    }
+    issueLogin(loading) {
+      this.phase = "qr";
+      const message = {
+        id: this.hooks.id(),
+        role: "ai_qr",
+        text: loading ? "\u6B63\u5728\u51C6\u5907\u4E13\u5C5E\u767B\u5F55\u4E8C\u7EF4\u7801\u2026\u2026\n\n" + scanHelp : "\u6362\u597D\u65B0\u4E8C\u7EF4\u7801\u4E86\u3002" + scanHelp,
+        status: loading ? "loading" : "active"
+      };
+      this.addQr(message, 180);
+      if (loading) {
+        window.setTimeout(() => {
+          if (this.qr?.message !== message || message.status !== "loading") return;
+          message.status = "active";
+          message.text = scanHelp;
+          this.qr.deadline = Date.now() + 18e4;
+          this.hooks.update(true);
+        }, 500);
+      }
+    }
+    issuePush(first) {
+      this.phase = "push";
+      this.addQr({
+        id: this.hooks.id(),
+        role: "ai_push_qr",
+        status: "active",
+        text: first ? `\u6536\u5230\uFF0C\u4EE5\u540E\u6BCF\u5929 **${this.preferences.reportTime}** \u53D1\u65E9\u62A5\u3002
+
+\u60F3\u76F4\u63A5\u5728 **\u5FAE\u4FE1\u91CC** \u6536\u5230\u65E9\u62A5\u548C\u91CD\u70B9\u63D0\u9192\uFF0C\u7528\u5FAE\u4FE1\u626B\u4E0B\u9762\u8FD9\u4E2A\u7801\u7ED1\u5B9A\u63A8\u9001\u52A9\u624B\uFF08**2 \u5206\u949F\u5185\u6709\u6548**\uFF09\u3002` : "\u6362\u597D\u65B0\u7684\u5FAE\u4FE1\u63A8\u9001\u7ED1\u5B9A\u7801\u4E86\uFF0C**2 \u5206\u949F\u5185\u6709\u6548**\u3002"
+      }, 120);
+    }
+    addQr(message, seconds) {
+      this.qr = { message, deadline: Date.now() + seconds * 1e3, version: this.version++ };
+      this.messages.push(message);
+      this.hooks.update(true);
+    }
+    getCode(id2) {
+      return this.qr?.message.id === id2 ? this.qr.message : void 0;
+    }
+    seconds(id2) {
+      return this.getCode(id2) && this.qr ? Math.max(0, Math.ceil((this.qr.deadline - Date.now()) / 1e3)) : 0;
+    }
+    codeVersion(id2) {
+      return this.getCode(id2) ? this.qr.version : 0;
+    }
+    tick() {
+      const message = this.qr?.message;
+      if (message?.status === "active" && this.seconds(message.id) === 0) this.expire(message.id, false);
+    }
+    expire(id2, follow) {
+      const message = this.getCode(id2);
+      if (message?.status !== "active") return;
+      message.status = "expired";
+      this.hooks.update(follow);
+    }
+    refreshCode(id2) {
+      const message = this.getCode(id2);
+      if (message?.status !== "expired") return;
+      const index = this.messages.indexOf(message);
+      if (index >= 0) this.messages.splice(index, 1);
+      if (message.role === "ai_qr") this.issueLogin(false);
+      else this.issuePush(false);
+    }
+    scanned(id2) {
+      const message = this.getCode(id2);
+      if (message?.role !== "ai_qr" || message.status !== "active") return;
+      if (!this.seconds(id2)) return this.expire(id2, true);
+      message.status = "scanned";
+      this.phase = "login";
+      this.options("\u626B\u5230\u4E86\u3002\u8BF7\u5728\u624B\u673A\u5FAE\u4FE1\u91CC\u70B9\u4E00\u4E0B **\u300C\u786E\u8BA4\u767B\u5F55\u300D**\u3002", [
+        { label: "\u6A21\u62DF\uFF1A\u5DF2\u5728\u5FAE\u4FE1\u786E\u8BA4\u767B\u5F55", action: "login-confirm", doneText: "\u5DF2\u5728\u5FAE\u4FE1\u786E\u8BA4\u767B\u5F55" }
+      ]);
+      this.hooks.update(true);
+    }
+    finishPush(id2, bound) {
+      const message = this.getCode(id2);
+      if (message?.role !== "ai_push_qr" || message.status !== "active") return;
+      if (!this.seconds(id2)) return this.expire(id2, true);
+      message.status = bound ? "bound" : "skipped";
+      this.preferences.pushBound = bound;
+      this.preferences.wxConnected = true;
+      this.phase = "idle";
+      this.hooks.say(bound ? "\u626B\u597D\u4E86\uFF0C\u5DF2\u7ED1\u5B9A\u5FAE\u4FE1\u6D88\u606F\u63A8\u9001" : "\u5148\u5728 App \u91CC\u770B\u5C31\u884C");
+      const names = this.preferences.customers.filter((customer) => customer.on).map((customer) => customer.name);
+      const text = `\u90FD\u5B89\u6392\u597D\u4E86\u3002\u73B0\u5728\u5E2E\u4F60\u7559\u610F **${scopeCount(this.preferences)} \u4F4D**\u5BA2\u6237\uFF0C\u6BCF\u5929 **${this.preferences.reportTime}** \u53D1\u65E9\u62A5\u3002${names.length ? `\u91CD\u70B9\u7559\u610F **${names.join("\u3001")}**\u3002` : ""}
+
+${bound ? "\u6837\u4F8B\u5FAE\u4FE1\u63A8\u9001\u5DF2\u8FDE\u4E0A\uFF0C\u65E9\u62A5\u548C\u91CD\u70B9\u63D0\u9192\u4E5F\u4F1A\u663E\u793A\u5728 App \u91CC\u3002" : "\u65E9\u62A5\u548C\u91CD\u70B9\u63D0\u9192\u5148\u5728 App \u91CC\u770B\uFF0C\u4EE5\u540E\u968F\u65F6\u53EF\u4EE5\u8BF4\u300C\u7ED1\u5FAE\u4FE1\u63A8\u9001\u300D\u3002"}`;
+      if (this.purpose === "settings") this.messages.push(this.hooks.write(text));
+      else this.options(text, [{ label: "\u8FDB\u5165\u660E\u65E9\u65E9\u62A5", action: "report-enter", doneText: "\u5DF2\u8FDB\u5165\u660E\u65E9\u65E9\u62A5" }]);
+      this.hooks.mood("celebrate", "\u65E9\u62A5\u5B89\u6392\u597D\u4E86 \u2713");
+      this.hooks.update(true);
+    }
+    reconnected() {
+      this.phase = "idle";
+      this.preferences.wxConnected = true;
+      this.options(`\u8FDE\u56DE\u6765\u4E86\uFF0C\u5FAE\u4FE1\u300C\u5F20\u822A\u300D\u5DF2\u6062\u590D\u5728\u7EBF\u3002\u539F\u6765\u7684 **${scopeCount(this.preferences)} \u4F4D**\u5BA2\u6237\u3001\u91CD\u70B9\u63D0\u9192\u548C **${this.preferences.reportTime} \u65E9\u62A5**\u90FD\u63A5\u4E0A\u4E86\u3002`, [
+        { label: "\u770B\u4ECA\u5929\u7684\u65E9\u62A5", action: "report-enter", doneText: "\u5DF2\u5C55\u5F00\u4ECA\u65E5\u65E9\u62A5" }
+      ]);
+      this.hooks.mood("celebrate", "\u91CD\u8FDE\u6210\u529F \u2713");
+    }
+  };
+
+  // src/work.ts
+  function isExecution(kind) {
+    return kind === "like" || kind === "comment" || kind === "sync";
+  }
+  function advance(task2, currentTime) {
+    const waiting2 = task2.waiting;
+    const fraction = Math.max(0, Math.min(1, (currentTime - task2.startedAt) / task2.duration));
+    const phase = fraction < 0.34 ? 0 : fraction < 0.69 ? 1 : fraction < 1 ? 2 : 3;
+    waiting2.pct = Math.floor(fraction * 100);
+    waiting2.caption = task2.steps[Math.min(phase, 2)];
+    if (waiting2.allSteps) waiting2.stepIdx = phase;
+    return fraction === 1;
+  }
+
+  // src/app.ts
+  function element(id2) {
+    return document.getElementById(id2);
+  }
+  var viewport = element("main-viewport");
+  var input = element("chat-input");
+  var sheet = element("sheet");
+  var sheetContent = element("sheet-content");
+  var avatar = element("btn-avatar");
+  var preferences = loadPreferences();
+  var streams = { huoke: [], yangke: [] };
+  var pendingDrafts = {};
+  var scrollPositions = { huoke: 0, yangke: 0, goals: 0 };
+  var inputDrafts = { huoke: "", yangke: "", goals: "" };
+  var tabNames = { huoke: "\u83B7\u5BA2", yangke: "\u517B\u5BA2", goals: "\u76EE\u6807" };
+  var placeholders = {
+    huoke: "\u8BF4\u8BF4\u60F3\u627E\u8C01\uFF0C\u6216\u8BA9\u6211\u62DF\u53E5\u7834\u51B0\u79C1\u4FE1\u2026",
+    yangke: "\u60F3\u7ED9\u8C01\u62DF\u8BC4\u8BBA\uFF0C\u6216\u987A\u624B\u70B9\u4E2A\u8D5E\u2026",
+    goals: "\u53D1\u4E00\u53E5\u8BDD\uFF0C\u4EA4\u4EE3\u6211\u4E00\u4E2A\u65B0\u76EE\u6807\u2026"
+  };
+  var renderedMarkup = /* @__PURE__ */ new WeakMap();
+  var activeTab = "yangke";
+  var renderedTab;
+  var reportScene = "rich";
+  var quietDays = 0;
+  var unreadLeads = true;
+  var task;
+  var finishing = false;
+  var mood;
+  var toastTimer;
+  var scene = "";
+  var sequence = 0;
+  function id() {
+    return `m-${Date.now()}-${++sequence}`;
+  }
+  function ai(text, trace) {
+    return { id: id(), role: "ai", text, trace, traceOpen: false };
+  }
+  function user(tab, text) {
+    const message = { id: id(), role: "user", text };
+    streams[tab].push(message);
+    return message;
+  }
+  function update(follow = false) {
+    savePreferences(preferences);
+    render(follow);
+  }
+  var wechat = new WechatFlow(preferences, streams.yangke, {
+    id,
+    update,
+    write: ai,
+    say: (text) => user("yangke", text),
+    busy: () => Boolean(task),
+    start: startTask,
+    mood: setMood
+  });
+  function toast(text) {
+    const node = element("toast");
+    node.textContent = text;
+    node.hidden = false;
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      node.hidden = true;
+    }, 2500);
+  }
+  function setMood(expression, status = expressions[expression].status, duration = 2e3) {
+    mood = { expression, status, until: Date.now() + duration };
+    renderAvatar();
+  }
+  function restingStatus() {
+    if (activeTab === "goals") return `\u76EF\u7740 ${preferences.goals.filter((goal) => goal.status === "active").length} \u4E2A\u76EE\u6807`;
+    if (activeTab === "huoke") return preferences.douyinAuthed ? "\u6296\u97F3\u5DE1\u903B \xB7 \u6B63\u5728\u627E\u5BA2" : "\u672A\u6388\u6743\u6296\u97F3";
+    if (wechat.status) return wechat.status;
+    if (!preferences.wxConnected) return "\u672A\u8FDE\u63A5\u5FAE\u4FE1";
+    if (preferences.monitoringPaused) return "\u517B\u5BA2\u5DF2\u6682\u505C";
+    return `\u7559\u610F ${scopeCount(preferences)} \u4F4D \xB7 \u4E00\u5207\u5B89\u7A33`;
+  }
+  function renderAvatar() {
+    const current = mood && Date.now() < mood.until ? mood : void 0;
+    const currentTask = task?.waiting;
+    const crossing = Boolean(task && task.origin !== activeTab);
+    const relay = Boolean(crossing && task && isExecution(task.kind));
+    const workingExpression = task && (task.kind === "think" || task.kind === "douyin") ? "magnifier" : void 0;
+    const expression = current?.expression ?? workingExpression ?? (activeTab === "yangke" && !preferences.wxConnected && wechat.phase === "connect" && scene === "reconnect" ? "facepalm" : "normal");
+    const cssMood = current ? expressions[expression].css : task?.kind === "douyin" && workingExpression ? "hunting" : expression === "normal" && activeTab === "goals" ? "goal" : expressions[expression].css;
+    if (avatar.dataset.expression !== expression) {
+      avatar.dataset.expression = expression;
+      for (const key of Object.keys(expressions)) {
+        document.getElementById("expr-" + key)?.setAttribute("display", key === expression ? "inline" : "none");
+      }
+    }
+    avatar.className = "mascot-wrap tactile mood-" + cssMood;
+    element("alert-ring").hidden = expression !== "starry";
+    const ring = document.getElementById("avatar-progress-svg");
+    ring.toggleAttribute("hidden", !relay);
+    document.getElementById("avatar-progress-circle").setAttribute("stroke-dashoffset", String(182.2 * (1 - (currentTask?.pct ?? 0) / 100)));
+    const status = relay && task ? `${task.label} ${task.waiting.pct}%` : current?.status ?? task?.label ?? restingStatus();
+    const caption = element("avatar-sub");
+    if (caption.textContent !== status) caption.textContent = status;
+    const offline = activeTab === "yangke" ? !preferences.wxConnected : activeTab === "huoke" && !preferences.douyinAuthed;
+    element("status-dot").className = "status-dot dot-pulse" + (task ? " working" : offline ? " offline" : "");
+  }
+  function render(follow = false) {
+    const tabChanged = activeTab !== renderedTab;
+    const previousScroll = viewport.scrollTop;
+    if (tabChanged) {
+      viewport.replaceChildren();
+      viewport.setAttribute("aria-label", tabNames[activeTab]);
+      if (activeTab !== "goals") {
+        const list = document.createElement("div");
+        list.className = "chat-list";
+        list.setAttribute("role", "log");
+        list.setAttribute("aria-label", tabNames[activeTab] + "\u5BF9\u8BDD");
+        viewport.append(list);
+      }
+    }
+    if (activeTab === "goals") {
+      viewport.innerHTML = renderGoals(preferences.goals);
+    } else {
+      const list = viewport.firstElementChild;
+      const kept = new Map(Array.from(list.children, (child) => [child.dataset.messageId, child]));
+      for (const [position, message] of streams[activeTab].entries()) {
+        let row = kept.get(message.id);
+        if (!row) {
+          row = document.createElement("div");
+          row.dataset.messageId = message.id;
+          if (position >= list.childElementCount && !tabChanged) row.classList.add("msg-spring");
+        }
+        kept.delete(message.id);
+        row.classList.add("message-row", message.role === "time" ? "time" : message.role === "user" ? "user" : "soker");
+        row.dataset.messageRole = message.role;
+        row.classList.toggle("is-finishing", finishing && task?.anchor === message.id);
+        const markup = renderMessage(message, {
+          sync: task?.kind === "sync" ? task.waiting : void 0,
+          syncId: wechat.syncId,
+          qrSeconds: wechat.seconds(message.id),
+          qrVersion: wechat.codeVersion(message.id)
+        });
+        const stableMarkup = message.role === "ai_waiting" && row.childElementCount > 0;
+        const stableSync = message.role === "ai_sync_scope" && task?.anchor === message.id && row.querySelector("[data-wait]");
+        if (!stableMarkup && !stableSync && renderedMarkup.get(row) !== markup) {
+          row.innerHTML = markup;
+          renderedMarkup.set(row, markup);
+        }
+        const current = list.children[position];
+        if (current !== row) list.insertBefore(row, current ?? null);
+      }
+      for (const row of kept.values()) row.remove();
+      if (task?.origin === activeTab) updateWaiting(viewport, task.waiting);
+    }
+    renderedTab = activeTab;
+    if (follow && activeTab !== "goals") viewport.scrollTop = viewport.scrollHeight;
+    else if (tabChanged) viewport.scrollTop = scrollPositions[activeTab];
+    else viewport.scrollTop = previousScroll;
+    for (const button of document.querySelectorAll("[data-tab]")) {
+      button.setAttribute("aria-pressed", String(button.dataset.tab === activeTab));
+    }
+    for (const button of document.querySelectorAll("[data-scene]")) {
+      button.setAttribute("aria-pressed", String(button.dataset.scene === scene));
+    }
+    element("badge-huoke").hidden = !unreadLeads || !preferences.douyinAuthed;
+    element("badge-goals").textContent = String(preferences.goals.filter((goal) => goal.status !== "done").length);
+    element("status-clock").textContent = activeTab === "yangke" && wechat.phase !== "idle" ? "09:10" : activeTab === "huoke" ? "10:05" : reportScene === "vip" ? "14:22" : preferences.reportTime;
+    input.placeholder = placeholders[activeTab];
+    renderAvatar();
+  }
+  function switchTab(tab) {
+    if (activeTab !== tab) {
+      scrollPositions[activeTab] = viewport.scrollTop;
+      inputDrafts[activeTab] = input.value;
+      activeTab = tab;
+      input.value = inputDrafts[tab];
+      syncComposer();
+    }
+    if (tab === "huoke") unreadLeads = false;
+    render();
+  }
+  function startTask(spec) {
+    const waiting2 = { id: id(), role: "ai_waiting", kind: spec.kind, pct: 0, caption: spec.steps[0] };
+    if (isExecution(spec.kind)) {
+      waiting2.allSteps = spec.steps.map((text) => ({ text }));
+      waiting2.stepIdx = 0;
+    }
+    if (!spec.anchor) streams[spec.origin].push(waiting2);
+    task = { ...spec, waiting: waiting2, startedAt: Date.now() };
+    render(activeTab === spec.origin);
+    return waiting2;
+  }
+  function replaceWait(tab, text, trace) {
+    const row = ai(text, trace);
+    streams[tab].splice(completionIndex ?? streams[tab].length, 0, row);
+  }
+  var completionIndex;
+  function taskTick() {
+    if (!task || finishing) return;
+    const running = task;
+    const done = advance(running, Date.now());
+    if (activeTab === running.origin) updateWaiting(viewport, running.waiting);
+    if (!done) return;
+    finishing = true;
+    const rowId = running.anchor ?? running.waiting.id;
+    viewport.querySelector(`[data-message-id="${rowId}"]`)?.classList.add("is-finishing");
+    window.setTimeout(() => {
+      const atEnd = activeTab === running.origin && viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight < 38;
+      const list = streams[running.origin];
+      const index = list.findIndex((message) => message.id === running.waiting.id);
+      completionIndex = index < 0 ? void 0 : index;
+      if (index >= 0) list.splice(index, 1);
+      task = void 0;
+      finishing = false;
+      running.finish();
+      completionIndex = void 0;
+      update(atEnd);
+    }, 260);
+  }
+  function nextReport(which, reset, tomorrow = false) {
+    if (reset) streams.yangke.splice(0);
+    reportScene = which;
+    if (which === "rich") quietDays = 0;
+    if (which === "quiet") quietDays = tomorrow ? quietDays + 1 : 1;
+    if (which === "day4") quietDays = 4;
+    const timestamp = which === "vip" ? "\u521A\u521A 14:22" : `${which === "day4" ? "\u7B2C 4 \u5929 \xB7 " : tomorrow ? "\u6B21\u65E5 " : "\u4ECA\u5929 "}${preferences.reportTime}`;
+    const report = reportCopy(which, preferences);
+    streams.yangke.push({ id: id(), role: "time", text: timestamp }, ai(report.text, report.trace));
+    if (which === "vip") setMood("starry", "\u91CD\u70B9\u5BA2\u6237\u6709\u65B0\u52A8\u6001", 2400);
+    if (which === "quiet") setMood("laugh", "\u738B\u603B\u53C8\u53BB\u6D77\u9493\u5566", 1900);
+  }
+  function initializeLeads() {
+    const messages = streams.huoke;
+    messages.splice(0);
+    messages.push({ id: id(), role: "time", text: "\u4ECA\u5929 10:05" });
+    if (preferences.douyinAuthed) {
+      const copy = acquisitionCopy(preferences);
+      messages.push(ai(copy.text, copy.trace));
+    } else {
+      messages.push(createActions(id(), `\u8FD8\u6CA1\u8FDE\u6296\u97F3\u5462\u3002\u6388\u6743\u540E\uFF0C\u6211\u4F1A\u6BCF\u5929\u4ECE **\u540C\u884C\u89C6\u9891\u8BC4\u8BBA\u533A\u548C\u540C\u57CE\u70ED\u70B9** \u91CC\u627E\u5BA2\u6237\uFF1A
+
+- **\u53EA\u63A8\u6D3B\u7EBF\u7D22**\uFF1A\u5E26\u4E0A\u5BF9\u65B9\u539F\u8BDD\u548C\u4E3A\u4EC0\u4E48\u503C\u5F97\u804A
+- **\u52A0\u4E0A\u5FAE\u4FE1\u5C31\u80FD\u4EA4\u7ED9\u517B\u5BA2**\uFF1A\u544A\u8BC9\u6211\u4E00\u58F0\uFF0C\u6211\u628A\u7EBF\u7D22\u8F6C\u8FC7\u53BB`, [{
+        label: "\u6388\u6743\u6296\u97F3\u8D26\u53F7\u5F00\u59CB\u627E\u5BA2",
+        action: "douyin-auth",
+        doneText: "\u5DF2\u6A21\u62DF\u6388\u6743\u6296\u97F3",
+        sub: "\u4F7F\u7528\u516C\u5F00\u4E92\u52A8\u6837\u4F8B"
+      }]));
+    }
+  }
+  function scanLeads(firstRun = false) {
+    if (task) return reply("huoke", "\u624B\u5934\u8FD9\u4EF6\u4E8B\u8FD8\u5728\u8DD1\uFF0C\u7B49\u5B83\u505A\u5B8C\u6211\u518D\u53BB\u626B\u8BC4\u8BBA\u533A\u3002");
+    startTask({
+      origin: "huoke",
+      kind: "douyin",
+      label: "\u6296\u97F3\u5DE1\u903B\u4E2D",
+      duration: 4800,
+      steps: ["\u6CBF\u7740\u627E\u5BA2\u753B\u50CF\u626B\u8BC4\u8BBA\u533A\u2026", "\u628A\u540C\u884C\u5F15\u6D41\u548C\u6C34\u519B\u7B5B\u6389\u2026", "\u6838\u5BF9\u539F\u8BDD\uFF0C\u6311\u51FA\u503C\u5F97\u804A\u7684\u4EBA\u2026"],
+      finish: () => {
+        const copy = acquisitionCopy(preferences, firstRun);
+        replaceWait("huoke", copy.text, copy.trace);
+        unreadLeads = activeTab !== "huoke";
+        setMood("starry", "\u635E\u5230\u6D3B\u7EBF\u7D22\u5566", 2e3);
+      }
+    });
+  }
+  function selectScene(next) {
+    const tab = next === "leads" || next === "douyin-auth" ? "huoke" : "yangke";
+    if (task?.origin === tab) return toast("\u8FD9\u6761\u5BF9\u8BDD\u8FD8\u6709\u4EFB\u52A1\u5728\u8DD1\uFF0C\u53EF\u4EE5\u5148\u5207 Tab \u770B\u770B\u3002");
+    scene = next;
+    mood = void 0;
+    delete pendingDrafts[tab];
+    switchTab(tab);
+    if (next === "fresh" || next === "reconnect" || next === "reuse") {
+      wechat.begin(next);
+    } else if (next === "leads" || next === "douyin-auth") {
+      preferences.douyinAuthed = next === "leads";
+      initializeLeads();
+      update(true);
+    } else if (wechat.phase !== "idle") {
+      toast("\u5B8C\u6210\u5F53\u524D\u5FAE\u4FE1\u7ED1\u5B9A\u540E\uFF0C\u5C31\u80FD\u770B\u65E9\u62A5\u3002");
+    } else if (!preferences.wxConnected) {
+      wechat.begin("reconnect");
+    } else {
+      nextReport(next, true);
+      update(true);
+    }
+  }
+  function reply(tab, text, trace) {
+    streams[tab].push(ai(text, trace));
+    update(activeTab === tab);
+  }
+  function prepareDraft(tab, key, tone, option) {
+    if (task) return reply(tab, "\u8FD9\u4EF6\u4E8B\u8FD8\u5728\u8DD1\uFF0C\u505A\u5B8C\u6211\u518D\u5E2E\u4F60\u62DF\u3002");
+    const sample = drafts[key];
+    const current = pendingDrafts[tab];
+    const base = tone && current?.key === key ? current.draft.choices : sample.choices;
+    const revised = base.map((item, index) => ({ ...item, text: tone && (option === void 0 || index === option) ? sample[tone][index] : item.text }));
+    const trace = {
+      summary: tone ? "\u5DF2\u6309\u4F60\u7684\u8981\u6C42\u91CD\u5199\u8349\u7A3F" : "\u5BF9\u7167\u5BA2\u6237\u539F\u8BDD \xB7 \u62DF\u4E86 3 \u79CD\u53E3\u543B",
+      steps: ["\u6838\u5BF9\u5BF9\u65B9\u548C\u539F\u52A8\u6001", "\u628A\u8BED\u6C14\u8C03\u5230\u9002\u5408\u8FD9\u6BB5\u5173\u7CFB", "\u6574\u7406\u4E09\u53E5\u53EF\u4F9B\u8FC7\u76EE\u7684\u8349\u7A3F"]
+    };
+    const intro = tone ? `\u597D\uFF0C${option === void 0 ? "\u8FD9\u4E09\u53E5" : "\u7B2C " + (option + 1) + " \u53E5"}${tone === "short" ? "\u538B\u77ED\u4E00\u70B9" : "\u8BF4\u968F\u610F\u4E00\u70B9"}\u3002\u4E0B\u9762\u662F\u66F4\u65B0\u540E\u7684\u4E09\u53E5\uFF1A` : sample.intro;
+    const parsed = readModelOutput({ text: intro, choices: revised, trace }, "draft");
+    const draft = {
+      id: id(),
+      tab,
+      target: sample.target,
+      channel: sample.channel,
+      targetId: "targetId" in sample ? sample.targetId : void 0,
+      intro: parsed.text,
+      choices: parsed.choices
+    };
+    const question = DRAFT_CONFIRMATION + (draft.channel === "\u670B\u53CB\u5708\u8BC4\u8BBA" ? "\uFF0C\u987A\u624B\u628A\u8D5E\u4E5F\u70B9\u4E86\u3002" : "\u3002");
+    const body = `${draft.intro}
+
+${draft.choices.map((choice, index) => `- **${index + 1}. ${choice.tag}**\u3000${choice.text}`).join("\n")}
+
+${question}`;
+    const ready = () => {
+      pendingDrafts[tab] = { draft, key };
+      replaceWait(tab, body, parsed.trace);
+    };
+    delete pendingDrafts[tab];
+    if (tone) {
+      pendingDrafts[tab] = { draft, key };
+      return reply(tab, body, parsed.trace);
+    }
+    startTask({
+      origin: tab,
+      kind: "think",
+      label: "\u6B63\u5728\u62DF\u8BDD\u672F",
+      duration: 4e3,
+      steps: ["\u56DE\u770B\u5BF9\u65B9\u7684\u539F\u8BDD\u2026", "\u60F3\u60F3\u7528\u4EC0\u4E48\u53E3\u543B\u6700\u81EA\u7136\u2026", "\u6574\u7406 3 \u53E5\u7ED9\u4F60\u6311\u2026"],
+      finish: ready
+    });
+  }
+  function sendReviewedDraft(tab, message) {
+    const pending = pendingDrafts[tab];
+    if (!pending) return reply(tab, "\u8FD8\u6CA1\u6709\u5F85\u786E\u8BA4\u7684\u8349\u7A3F\u3002\u5148\u544A\u8BC9\u6211\u60F3\u7ED9\u8C01\u62DF\u53E5\u8BC4\u8BBA\u6216\u79C1\u4FE1\u3002");
+    const command = confirmDraft(pending.draft, tab, message);
+    if (!command || preferences.sent.some((receipt) => receipt.draftId === command.draftId)) return;
+    if (task) return reply(tab, "\u4E0A\u4E00\u4EF6\u4E8B\u8FD8\u5728\u8DD1\uFF0C\u505A\u5B8C\u540E\u518D\u56DE\u6211\u4E00\u6B21\u8981\u53D1\u54EA\u4E00\u53E5\u3002");
+    const isComment = command.channel === "\u670B\u53CB\u5708\u8BC4\u8BBA";
+    if (tab === "yangke" ? !preferences.wxConnected : !preferences.douyinAuthed) {
+      return reply(tab, "\u8981\u5148\u5728\u5DE6\u4E0A\u89D2\u8FDE\u4E0A\u8D26\u53F7\u3002\u8FD9\u53E5\u8349\u7A3F\u7559\u5728\u8FD9\u91CC\uFF0C\u8FDE\u597D\u540E\u518D\u544A\u8BC9\u6211\u53D1\u54EA\u4E00\u53E5\u3002");
+    }
+    delete pendingDrafts[tab];
+    const targetId = pending.draft.targetId;
+    const addLike = Boolean(command.like && targetId && !preferences.liked.includes(targetId));
+    startTask({
+      origin: tab,
+      kind: "comment",
+      label: isComment ? "\u8BC4\u8BBA\u53D1\u9001\u4E2D" : "\u6D88\u606F\u53D1\u9001\u4E2D",
+      duration: 6500,
+      steps: [
+        `\u627E\u5230 ${command.target} \u7684${command.channel}\u4F4D\u7F6E`,
+        `\u586B\u5165\u7B2C ${command.option + 1} \u53E5\uFF0C\u6838\u5BF9\u539F\u6587`,
+        addLike ? "\u53D1\u51FA\u8BC4\u8BBA\uFF0C\u987A\u624B\u70B9\u8D5E" : "\u9001\u51FA\u8FD9\u53E5\uFF0C\u6838\u5BF9\u9001\u8FBE\u72B6\u6001"
+      ],
+      finish: () => {
+        preferences.sent.push({ ...command, deliveredAt: Date.now(), liked: addLike });
+        if (addLike) preferences.liked.push(targetId);
+        replaceWait(tab, `\u597D\u561E\uFF0C\u7B2C ${command.option + 1} \u53E5\u5DF2\u7ECF\u5728\u6F14\u793A\u91CC\u53D1\u7ED9 **${command.target}** \u4E86${addLike ? "\uFF0C\u8D5E\u4E5F\u987A\u624B\u70B9\u597D\u4E86" : ""}\u3002`);
+        setMood("celebrate", addLike ? "\u53D1\u51FA\u5E76\u70B9\u8D5E\u5566 \u2713" : "\u53D1\u51FA\u5566 \u2713");
+      }
+    });
+  }
+  var likePattern = /点(?:一[下个]|个)?赞|点赞/;
+  var negativeAction = /不要|别|不用|先不|暂不|还[没未]|没加|不必|不想|取消|尚未|等等/;
+  function runLike(text) {
+    if (!preferences.wxConnected) return reply("yangke", "\u5FAE\u4FE1\u8FD8\u6CA1\u8FDE\u4E0A\u3002\u70B9\u5DE6\u4E0A\u89D2\u8FDE\u63A5\u4E00\u4E0B\u5C31\u884C\u3002");
+    if (task) return reply("yangke", "\u624B\u5934\u8FD9\u4EF6\u4E8B\u8DD1\u5B8C\u5C31\u8F6E\u5230\u70B9\u8D5E\uFF0C\u7A0D\u540E\u518D\u8DDF\u6211\u8BF4\u4E00\u58F0\u3002");
+    const named = preferences.customers.filter((customer) => text.includes(customer.name) || customer.id === "zhou" && text.includes("\u5468\u603B"));
+    const context = reportTargets[reportScene];
+    const contextual = /这(?:几|两|三|些)位|这(?:几|两|三|些)条|都|全部/.test(text) || context.length === 1 && /这位|这条|给他|给她|^(?:帮我|顺手|请)?(?:点赞|点个赞)[。！!]*$/.test(text);
+    if (!named.length && !contextual) return reply("yangke", "\u60F3\u7ED9\u8C01\u70B9\u4E2A\u8D5E\uFF1F\u544A\u8BC9\u6211\u540D\u5B57\uFF0C\u6216\u8005\u8BF4\u300C\u7ED9\u8FD9\u51E0\u4F4D\u90FD\u70B9\u4E2A\u8D5E\u300D\u3002");
+    const ids = named.length ? named.map((customer) => customer.id) : context;
+    const eligible = ids.filter((key) => reportTargets.rich.includes(key) || key === "lin");
+    if (!eligible.length) return reply("yangke", "\u6211\u624B\u91CC\u8FD8\u6CA1\u6709\u8FD9\u4F4D\u5BA2\u6237\u53EF\u4EE5\u70B9\u8D5E\u7684\u52A8\u6001\u3002\u6362\u4E00\u6761\u8BD5\u8BD5\uFF1F");
+    const todo = eligible.filter((key) => !preferences.liked.includes(key));
+    if (!todo.length) return reply("yangke", "\u8FD9\u51E0\u6761\u4E4B\u524D\u5DF2\u7ECF\u8D5E\u8FC7\u4E86\uFF0C\u5E2E\u4F60\u8BB0\u7740\u5462\u3002");
+    const names = todo.map((key) => preferences.customers.find((customer) => customer.id === key)?.name).join("\u3001");
+    startTask({
+      origin: "yangke",
+      kind: "like",
+      label: "\u70B9\u8D5E\u8DD1\u817F\u4E2D",
+      duration: 6400,
+      steps: ["\u6253\u5F00\u4E91\u7AEF\u5FAE\u4FE1\u670B\u53CB\u5708", `\u627E\u5230 ${names} \u7684\u52A8\u6001`, "\u6328\u4E2A\u70B9\u4EAE\u8D5E\uFF0C\u6838\u5BF9\u70B9\u8D5E\u72B6\u6001"],
+      finish: () => {
+        preferences.liked.push(...todo);
+        replaceWait("yangke", `\u597D\u561E\uFF0C\u6F14\u793A\u91CC\u5DF2\u7ECF\u66FF\u4F60\u7ED9 **${names}** \u70B9\u597D\u8D5E\u5566\u3002`);
+        setMood("celebrate", "\u90FD\u70B9\u597D\u8D5E\u5566 \u2713");
+      }
+    });
+  }
+  function findLead(text) {
+    return leads.find((lead) => text.includes(lead.keywords[0])) ?? leads[0];
+  }
+  function transferLead(lead) {
+    const saved = preferences.customers.find((customer) => customer.id === lead.id);
+    if (saved) return reply("huoke", `**${lead.name}** \u5DF2\u7ECF\u5728\u517B\u5BA2\u540D\u5355\u91CC\u4E86\uFF0C\u73B0\u5728\u7559\u610F **${scopeCount(preferences)} \u4F4D**\u3002`);
+    preferences.customers.unshift({ id: lead.id, name: lead.name, note: lead.note, on: true, transferred: true });
+    setMood("celebrate", "\u5DF2\u8F6C\u5165\u517B\u5BA2 \u2713");
+    reply("huoke", `\u641E\u5B9A\uFF01\u5DF2\u628A **${lead.name}** \u8F6C\u8FDB\u300C\u517B\u5BA2\u300D\u91CD\u70B9\u540D\u5355\u3002\u73B0\u5728\u7559\u610F **${scopeCount(preferences)} \u4F4D**\uFF0C\u4ED6\u6709\u65B0\u52A8\u6001\u6211\u5C31\u7B2C\u4E00\u65F6\u95F4\u53EB\u4F60\u3002`);
+  }
+  function addGoal(title, lead) {
+    const goal = {
+      id: lead ? "goal-" + lead.id : id(),
+      title,
+      source: lead ? "\u6765\u81EA\u83B7\u5BA2 \xB7 \u8DE8\u6A21\u5757\u8054\u52A8" : "\u521A\u521A\u65B0\u5EFA \xB7 \u5168\u94FE\u8DEF\u76EF\u76D8",
+      status: "active",
+      progressText: "\u521A\u542F\u52A8 \xB7 \u7B49\u4E0B\u4E00\u6761\u6709\u7528\u7EBF\u7D22",
+      progressPct: lead ? 15 : 0,
+      nextAction: lead ? "\u5148\u62DF\u4E00\u53E5\u7834\u51B0\u8BDD\u3002\u52A0\u4E0A\u5FAE\u4FE1\u540E\u544A\u8BC9\u6211\uFF0C\u6211\u7EE7\u7EED\u7559\u610F\u4ED6\u7684\u52A8\u6001" : "\u628A\u548C\u76EE\u6807\u76F8\u5173\u7684\u7EBF\u7D22\u63D0\u5230\u6296\u97F3\u5DE1\u903B\u3001\u517B\u5BA2\u65E9\u62A5\u524D\u9762",
+      cadence: lead ? "\u6BCF 2 \u5929\u63D0\u9192\u4E00\u6B21\u8FDB\u5C55" : "\u6BCF\u5468\u590D\u76D8\u8FDB\u5C55",
+      keywords: lead ? [lead.keywords[0]] : [title],
+      history: [{ role: "ai", text: `\u5DF2\u63A5\u4E0B\u300C${title}\u300D\u3002\u60F3\u8C03\u6574\u65B9\u5411\u6216\u63D0\u9192\u8282\u594F\uFF0C\u76F4\u63A5\u8DDF\u6211\u8BF4\u3002` }]
+    };
+    preferences.goals.unshift(goal);
+    setMood("celebrate", "\u65B0\u76EE\u6807\u5DF2\u63A5\u5355 \u2713");
+    update();
+    return goal;
+  }
+  function changeGoal(goal, status) {
+    if (goal.status === status) return;
+    goal.status = status;
+    if (status === "done") {
+      goal.progressPct = 100;
+      goal.progressText = "\u5DF2\u8FBE\u6210";
+      goal.history.push({ role: "ai", text: "\u76EE\u6807\u8FBE\u6210\uFF0C\u606D\u559C\uFF01\u8FD9\u6761\u8FDB\u5C55\u6211\u5E2E\u4F60\u6536\u597D\u4E86\u3002" });
+      setMood("celebrate", "\u76EE\u6807\u8FBE\u6210\u5566 \u2713");
+    } else {
+      goal.history.push({ role: "ai", text: status === "paused" ? "\u597D\uFF0C\u5148\u628A\u8FD9\u4E2A\u76EE\u6807\u6682\u505C\u3002" : "\u597D\uFF0C\u5DF2\u6062\u590D\u8DDF\u8FDB\u8FD9\u4E2A\u76EE\u6807\u3002" });
+    }
+    update();
+  }
+  function receive(text) {
+    if (activeTab === "goals") {
+      addGoal(text);
+      viewport.scrollTop = 0;
+      return;
+    }
+    const tab = activeTab;
+    const message = user(tab, text);
+    const reaction = moodFor(text);
+    if (reaction) setMood(reaction, void 0, reaction === "laugh" ? 2800 : 2300);
+    if (explicitChoice(text)) return sendReviewedDraft(tab, message);
+    const pending = pendingDrafts[tab];
+    const revision = /随意|口语|自然一点|短一点|简短|精简|缩短/.test(text);
+    if (pending && revision) {
+      const token = text.normalize("NFKC").match(/第\s*([123一二三])\s*[句条]/)?.[1];
+      const index = token === void 0 ? void 0 : /[1一]/.test(token) ? 0 : /[2二]/.test(token) ? 1 : 2;
+      return prepareDraft(tab, pending.key, /短|精简/.test(text) ? "short" : "casual", index);
+    }
+    if (pending && /发吧|可以发|直接发|发第|别发|不要发|发送/.test(text)) {
+      if (/^(?:别发了|不要发了|取消发送)[。！!]*$/.test(text)) {
+        delete pendingDrafts[tab];
+        return reply(tab, "\u597D\uFF0C\u8FD9\u8F6E\u8349\u7A3F\u5148\u6536\u8D77\u6765\u3002");
+      }
+      return reply(tab, "\u8FD9\u8F6E\u8349\u7A3F\u8FD8\u7559\u7740\u3002\u786E\u5B9A\u8981\u53D1\u65F6\uFF0C\u56DE\u6211\u300C\u53D1\u7B2C 1 \u53E5\u300D\u8FD9\u6837\u5E26\u7F16\u53F7\u7684\u8BDD\u5C31\u884C\u3002");
+    }
+    if (tab === "huoke") {
+      if (!preferences.douyinAuthed) return reply(tab, "\u5148\u5728\u5BF9\u8BDD\u91CC\u70B9\u300C\u6388\u6743\u6296\u97F3\u8D26\u53F7\u5F00\u59CB\u627E\u5BA2\u300D\uFF0C\u8FDE\u4E0A\u540E\u5C31\u80FD\u641C\u3002");
+      const lead = findLead(text);
+      if (!negativeAction.test(text) && /已加微信|加上微信了|加了微信|转去?养客|转入养客/.test(text)) return transferLead(lead);
+      if (!negativeAction.test(text) && /挂.{0,5}进目标|加入目标|挂.{0,6}目标|放进目标/.test(text)) {
+        if (preferences.goals.some((goal) => goal.id === "goal-" + lead.id)) return reply(tab, `**${lead.name}** \u5DF2\u7ECF\u6302\u8FDB\u76EE\u6807\u4E86\u3002`);
+        addGoal("\u672C\u6708\u8DDF\u8FDB\u6296\u97F3\u7EBF\u7D22 \xB7 " + lead.name, lead);
+        return reply(tab, `\u597D\uFF0C\u5DF2\u7ECF\u628A **${lead.name}** \u6302\u8FDB\u300C\u76EE\u6807\u300D\uFF0C\u6BCF 2 \u5929\u63D0\u9192\u4F60\u770B\u770B\u8FDB\u5EA6\u3002`);
+      }
+      if (/拟|草稿|破冰|写.{0,5}句|起草/.test(text) && !negativeAction.test(text)) return prepareDraft(tab, lead.id);
+      if (/画像|关键词|改找|想找|帮我找|找一些|找一批/.test(text) && !negativeAction.test(text)) {
+        preferences.persona = text.replace(/^(?:把)?(?:找客|抖音)?画像(?:改成|换成|设为)?[：: ]*/u, "").trim() || text;
+        savePreferences(preferences);
+        return scanLeads();
+      }
+      if (/巡逻|线索|搜一|扫一|再找/.test(text) && !negativeAction.test(text)) return scanLeads();
+      return reply(tab, "\u60F3\u627E\u4EC0\u4E48\u6837\u7684\u5BA2\u6237\uFF0C\u544A\u8BC9\u6211\u5730\u533A\u3001\u884C\u4E1A\u548C\u9700\u6C42\u5C31\u884C\u3002\u8981\u7ED9\u73B0\u6709\u7EBF\u7D22\u62DF\u53E5\u8BDD\uFF0C\u4E5F\u53EF\u4EE5\u76F4\u63A5\u53EB\u4ED6\u7684\u540D\u5B57\u3002");
+    }
+    if (wechat.phase === "time") {
+      const time = parseTime(text);
+      if (time) return wechat.chooseTime(time);
+      if (/点|时间|[：:]/.test(text)) return reply(tab, "\u6211\u8FD8\u6CA1\u8BFB\u5230\u6709\u6548\u7684\u65F6\u95F4\u3002\u8BD5\u8BD5\u300C7\u70B9\u534A\u300D\u6216\u300C08:30\u300D\u3002");
+    }
+    if (wechat.phase !== "idle") return reply(tab, "\u63A5\u7740\u5B8C\u6210\u4E0A\u9762\u8FD9\u4E00\u6B65\uFF0C\u6211\u5C31\u80FD\u7EE7\u7EED\u5E2E\u4F60\u7559\u610F\u5BA2\u6237\u3002");
+    if (/改.{0,3}时间|几点发.{0,3}早报|早报时间|早报.{0,8}(?:点|[:：])/.test(text)) {
+      wechat.askTime();
+      const time = parseTime(text);
+      if (time) wechat.chooseTime(time);
+      return;
+    }
+    if (!negativeAction.test(text) && /绑.{0,3}推送|连接微信推送/.test(text) && preferences.wxConnected) return wechat.requestPush();
+    if (/改名单|改分组|改.{0,3}标签/.test(text)) {
+      render(true);
+      return openScope("");
+    }
+    if (/暂停.{0,6}养客|暂停一下|^暂停[。！!]*$/.test(text)) {
+      preferences.monitoringPaused = true;
+      return reply(tab, "\u597D\uFF0C\u5148\u6682\u505C\u517B\u5BA2\u3002\u60F3\u7EE7\u7EED\u65F6\u8DDF\u6211\u8BF4\u4E00\u58F0\u3002");
+    }
+    if (/恢复养客|继续养客|恢复监控/.test(text)) {
+      preferences.monitoringPaused = false;
+      return reply(tab, "\u597D\uFF0C\u5DF2\u7ECF\u6062\u590D\u5173\u6CE8\u5BA2\u6237\u52A8\u6001\u3002");
+    }
+    if (/第\s*[4四]\s*天|看早报|今天早报|次日早报/.test(text)) {
+      if (!preferences.wxConnected) return reply(tab, "\u5FAE\u4FE1\u76EE\u524D\u8FD8\u6CA1\u8FDE\u4E0A\u3002\u8FDE\u4E0A\u540E\u518D\u6765\u627E\u6211\u770B\u65E9\u62A5\u3002");
+      if (preferences.monitoringPaused) return reply(tab, "\u517B\u5BA2\u6682\u505C\u4E2D\u3002\u53EF\u4EE5\u5148\u8BF4\u300C\u6062\u590D\u517B\u5BA2\u300D\u3002");
+      const tomorrow = text.includes("\u6B21\u65E5");
+      const quietRun = tomorrow && quietDays > 0;
+      const which = /第\s*[4四]\s*天/.test(text) || quietRun && quietDays === 3 ? "day4" : quietRun ? "quiet" : "rich";
+      nextReport(which, false, tomorrow);
+      return update(true);
+    }
+    const draftRequest = /拟|草稿|写.{0,5}句|起草|暖个场|逗一下/.test(text);
+    if (!negativeAction.test(text) && draftRequest) {
+      const key = /周明|周总|出海/.test(text) ? "zhou" : /王总|海钓|空军|逗一下/.test(text) ? "wang" : /陈雨桐|补电/.test(text) ? "chen" : /赵景明|赵总/.test(text) ? "zhao" : /林疏影|暖场/.test(text) ? "lin" : void 0;
+      return key ? prepareDraft(tab, key) : reply(tab, "\u60F3\u7ED9\u54EA\u4F4D\u62DF\uFF1F\u544A\u8BC9\u6211\u540D\u5B57\u5C31\u884C\u3002");
+    }
+    if (likePattern.test(text) && !negativeAction.test(text) && !/[?？]|能不能|可以吗|是不是|要不要|如果|为什么|怎么/.test(text)) {
+      return runLike(text);
+    }
+    if (/长文|文章|正文/.test(text) && /读|要点|分析|看看|说说/.test(text)) {
+      if (task) return reply(tab, "\u7B49\u624B\u5934\u8FD9\u4EF6\u4E8B\u505A\u5B8C\uFF0C\u518D\u5E2E\u4F60\u8BFB\u8FD9\u7BC7\u3002");
+      return void startTask({
+        origin: tab,
+        kind: "think",
+        label: "\u6B63\u5728\u8BFB\u957F\u6587",
+        duration: 4300,
+        steps: ["\u7FFB\u5F00\u6587\u7AE0\u6B63\u6587\u2026", "\u627E\u7535\u4EF7\u548C\u7A0E\u52A1\u5BA1\u8BA1\u7684\u5173\u952E\u6570\u5B57\u2026", "\u6311\u4E2A\u80FD\u8DDF\u5468\u660E\u63A5\u4E0A\u8BDD\u7684\u5207\u5165\u70B9\u2026"],
+        finish: () => replaceWait(tab, article.text, article.trace)
+      });
+    }
+    const shortReply = {
+      laugh: "\u54C8\u54C8\uFF0C\u5076\u5C14\u804A\u70B9\u8F7B\u677E\u7684\uFF0C\u5BA2\u6237\u4E5F\u66F4\u613F\u610F\u63A5\u8BDD\u3002",
+      facepalm: "\u5148\u522B\u614C\u3002\u628A\u5F53\u65F6\u8BF4\u7684\u90A3\u53E5\u7ED9\u6211\u770B\u770B\uFF0C\u6211\u5E2E\u4F60\u60F3\u60F3\u600E\u4E48\u63A5\u56DE\u6765\u3002",
+      starry: "\u54C7\uFF0C\u606D\u559C\uFF01\u8981\u662F\u5DF2\u7ECF\u62FF\u4E0B\u5BF9\u5E94\u76EE\u6807\uFF0C\u53EF\u4EE5\u53BB\u300C\u76EE\u6807\u300D\u7ED9\u5B83\u6807\u4E2A\u8FBE\u6210\u3002",
+      curious: "\u60F3\u5F04\u6E05\u54EA\u6761\u52A8\u6001\uFF1F\u544A\u8BC9\u6211\u540D\u5B57\uFF0C\u6211\u5E2E\u4F60\u7FFB\u7FFB\u80CC\u666F\u3002",
+      sweat: "\u8F9B\u82E6\u4E86\u3002\u5148\u6B47\u53E3\u6C14\uFF0C\u6211\u5E2E\u4F60\u628A\u6700\u503C\u5F97\u770B\u7684\u51E0\u6761\u6311\u51FA\u6765\u3002"
+    };
+    reply(tab, reaction && shortReply[reaction] || "\u60F3\u8BA9\u6211\u7ED9\u8C01\u62DF\u53E5\u8BC4\u8BBA\u3001\u66FF\u8C01\u70B9\u4E2A\u8D5E\uFF0C\u6216\u8005\u8BFB\u8BFB\u65E9\u62A5\u91CC\u7684\u6587\u7AE0\uFF1F\u76F4\u63A5\u8DDF\u6211\u8BF4\u5C31\u884C\u3002");
+  }
+  function syncComposer() {
+    const filled = Boolean(input.value.trim());
+    element("btn-send").hidden = !filled;
+    element("btn-mic").hidden = filled;
+  }
+  function openSheet(title, contents) {
+    element("sheet-title").textContent = title;
+    sheetContent.innerHTML = contents;
+    if (!sheet.open) sheet.showModal();
+    positionSheet();
+  }
+  function positionSheet() {
+    const shell = document.querySelector(".phone-shell").getBoundingClientRect();
+    sheet.style.bottom = Math.max(0, window.innerHeight - shell.bottom) + "px";
+    sheet.style.maxHeight = Math.round(shell.height * 0.84) + "px";
+  }
+  function card(label, detail, button = "") {
+    return `<div class="sheet-card split"><div><strong>${escapeHtml(label)}</strong><span class="detail">${escapeHtml(detail)}</span></div>${button}</div>`;
+  }
+  function showSettings() {
+    openSheet("\u6388\u6743\u4E0E\u5168\u5C40\u8BBE\u7F6E", `<div class="sheet-stack">
+    ${card(
+      "\u6296\u97F3\u83B7\u5BA2\u6388\u6743",
+      preferences.douyinAuthed ? "\u5DF2\u6388\u6743 \xB7 \u6309\u753B\u50CF\u5DE1\u903B" : "\u672A\u6388\u6743",
+      action(preferences.douyinAuthed ? "\u65AD\u5F00" : "\u53BB\u6388\u6743", "douyin-settings")
+    )}
+    ${card(
+      "\u5FAE\u4FE1\u8FDE\u63A5",
+      preferences.wxConnected ? "\u5DF2\u8FDE\u63A5 \xB7 \u5F20\u822A" : "\u5F85\u8FDE\u63A5",
+      action(preferences.wxConnected ? "\u65AD\u5F00\u8FDE\u63A5" : "\u53BB\u8FDE\u63A5", "wx-settings")
+    )}
+    ${card("\u65E9\u62A5\u65F6\u95F4", "\u6BCF\u5929 " + preferences.reportTime, action("\u804A\u4E00\u804A\u6539\u65F6\u95F4", "report-time"))}
+    ${card(
+      "\u5FAE\u4FE1\u6D88\u606F\u63A8\u9001",
+      preferences.pushBound && preferences.wxConnected ? "\u5DF2\u7ED1\u5B9A" : "\u5F85\u7ED1\u5B9A",
+      action(preferences.pushBound && preferences.wxConnected ? "\u67E5\u770B\u63A8\u9001\u7801" : "\u53BB\u7ED1\u5B9A", "push-settings")
+    )}
+    ${card("\u5173\u6CE8\u5206\u7EC4", `\u7559\u610F ${scopeCount(preferences)} \u4F4D\u5BA2\u6237`, action("\u4FEE\u6539", "scope"))}
+    <div class="sheet-card"><strong>\u672C\u5730\u6F14\u793A</strong><div class="split">
+      ${action("\u5FAE\u4FE1\u9996\u7ED1", "scene", "fresh", "link-button")}
+      ${action("\u6838\u5BF9\u5DF2\u6709\u8D26\u53F7", "scene", "reuse", "link-button")}
+      ${action("\u65AD\u8FDE\u91CD\u7ED1", "scene", "reconnect", "link-button")}
+    </div></div>
+  </div>`);
+  }
+  function showCustomers() {
+    openSheet("Soker \u5171\u4EAB\u5BA2\u6237\u8BB0\u5FC6", `<div class="sheet-stack">
+    ${card("\u6296\u97F3\u627E\u5BA2\u753B\u50CF", preferences.persona)}
+    <p class="sheet-copy">\u7559\u610F ${scopeCount(preferences)} \u4F4D\u5BA2\u6237\u3002\u83B7\u5BA2\u8F6C\u5165\u7684\u7EBF\u7D22\u4F1A\u540C\u6B65\u5230\u8FD9\u91CC\u3002</p>
+    ${preferences.customers.map((customer) => card(
+      customer.name,
+      customer.note,
+      `<span class="goal-state">${customer.on ? "\u91CD\u70B9\u76EF" : "\u5E38\u89C4"}</span>`
+    )).join("")}
+  </div>`);
+  }
+  function showExpressions() {
+    openSheet("Soker \u7684 8 \u79CD\u8868\u60C5", `<div class="sheet-grid">${Object.entries(expressions).map(([key, expression]) => `
+    <button type="button" class="sheet-card tactile" data-action="expression" data-id="${key}">
+      <strong>${expression.icon} ${expression.label}</strong><span class="detail">${expression.hint}</span>
+    </button>`).join("")}</div>`);
+  }
+  function openScope(anchor) {
+    openSheet("\u6309\u5FAE\u4FE1\u6807\u7B7E\u9009\u5173\u6CE8\u5BA2\u6237", `<form id="scope-form" data-id="${escapeHtml(anchor)}" class="sheet-stack">
+    <p class="sheet-copy">\u52FE\u9009\u8981\u7559\u610F\u7684\u5206\u7EC4\u3002\u91CD\u53E0\u7684\u5BA2\u6237\u4F1A\u81EA\u52A8\u5408\u5E76\u3002</p>
+    ${tags.map((tag) => `<label class="sheet-card check-row"><span>${tag.name}<span class="detail">${tag.members.length} \u4F4D</span></span>
+      <input type="checkbox" name="tag" value="${tag.id}"${preferences.tagIds.includes(tag.id) ? " checked" : ""}></label>`).join("")}
+    <button type="submit" class="pill-button" id="scope-save">\u786E\u8BA4\u5173\u6CE8 ${scopeCount(preferences)} \u4F4D</button>
+  </form>`);
+  }
+  function openVip() {
+    openSheet("\u9009\u62E9\u91CD\u70B9\u5BA2\u6237", `<form id="vip-form" class="sheet-stack">
+    <p class="sheet-copy">\u6709\u503C\u5F97\u8DDF\u8FDB\u7684\u52A8\u6001\u65F6\uFF0C\u6211\u4F1A\u4F18\u5148\u63D0\u9192\u4F60\u3002</p>
+    ${preferences.customers.map((customer) => `<label class="sheet-card check-row"><span>${escapeHtml(customer.name)}<span class="detail">${escapeHtml(customer.note)}</span></span>
+      <input type="checkbox" name="vip" value="${customer.id}"${customer.on ? " checked" : ""}></label>`).join("")}
+    <button type="submit" class="pill-button">\u8BB0\u4F4F\u91CD\u70B9\u5BA2\u6237</button>
+  </form>`);
+  }
+  function goalChat(goal, initialFocus = false) {
+    openSheet("\u548C Soker \u804A\u76EE\u6807", `
+    <strong>${escapeHtml(goal.title)}</strong>
+    <p class="sheet-copy">${escapeHtml(goal.cadence)}</p>
+    <div class="goal-thread" role="log" aria-label="\u76EE\u6807\u5BF9\u8BDD">${goal.history.map((message) => `
+      <div class="message-row ${message.role}"><div class="${message.role === "user" ? "user-bubble" : "muse-bubble"}">
+        ${message.role === "ai" ? markdown(message.text) : escapeHtml(message.text)}
+      </div></div>`).join("")}</div>
+    <form id="goal-form" data-id="${goal.id}" class="goal-thread-form">
+      <input id="goal-input" name="message" maxlength="350" type="text" aria-label="\u8BF4\u8BF4\u8981\u600E\u4E48\u8C03\u6574" placeholder="\u6539\u7B56\u7565\u3001\u8282\u594F\uFF0C\u6216\u6682\u505C\u2026" autocomplete="off">
+      <button class="pill-button" type="submit">\u53D1\u9001</button>
+    </form>`);
+    const thread = sheetContent.querySelector(".goal-thread");
+    thread.scrollTop = thread.scrollHeight;
+    if (initialFocus) element("goal-input").focus();
+  }
+  function adjustGoal(goal, text) {
+    goal.history.push({ role: "user", text });
+    if (/^暂停|先暂停/.test(text)) changeGoal(goal, "paused");
+    else if (/^恢复|继续跟进/.test(text)) changeGoal(goal, "active");
+    else if (/^达成|已达成|标记达成/.test(text)) changeGoal(goal, "done");
+    else if (/每[天周月两二三四五六日]|节奏|几点|提醒/.test(text) && !/策略|关键词/.test(text)) {
+      goal.cadence = text.replace(/^(?:节奏)?(?:改成|调整为|调整到|改为)[：: ]*/, "") || text;
+      goal.history.push({ role: "ai", text: `\u597D\uFF0C\u8DDF\u8FDB\u8282\u594F\u8BB0\u6210\u300C${goal.cadence}\u300D\u3002` });
+    } else {
+      goal.nextAction = text;
+      goal.keywords = [goal.title, text];
+      goal.history.push({ role: "ai", text: `\u884C\uFF0C\u4E0B\u4E00\u6B65\u5148\u6309\u300C${text}\u300D\u8D70\u3002\u76F8\u5173\u7EBF\u7D22\u4F1A\u6392\u5230\u524D\u9762\u3002` });
+    }
+    update();
+    goalChat(goal, true);
+  }
+  function saveQr(codeId) {
+    const code = wechat.getCode(codeId);
+    if (code?.status !== "active" || !wechat.seconds(codeId)) return;
+    const svg = sampleQr(code.role === "ai_push_qr", wechat.codeVersion(codeId));
+    const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+    const download = document.createElement("a");
+    download.href = url;
+    download.download = "Soker-\u6F14\u793A\u4E8C\u7EF4\u7801.svg";
+    download.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1e3);
+    toast("\u6F14\u793A\u7801\u5DF2\u4FDD\u5B58\uFF0C\u53EF\u4EE5\u8F6C\u53D1\u5230\u53E6\u4E00\u53F0\u8BBE\u5907\u3002");
+  }
+  function setupButton(key) {
+    if (activeTab === "goals") return;
+    const [messageId, buttonId] = key.split(":");
+    const message = streams[activeTab].find((item) => item.id === messageId);
+    if (message?.role !== "ai_actions") return;
+    const button = message.buttons.find((item) => item.id === buttonId);
+    if (!button || button.done) return;
+    if (activeTab === "yangke" && wechat.handleButton(message, button)) return;
+    if (button.action === "douyin-auth" && activeTab === "huoke") {
+      if (task) return toast("\u7B49\u624B\u5934\u4EFB\u52A1\u5B8C\u6210\uFF0C\u5C31\u80FD\u5F00\u59CB\u6388\u6743\u5DE1\u903B\u3002");
+      button.done = true;
+      preferences.douyinAuthed = true;
+      user("huoke", "\u6A21\u62DF\u6388\u6743\uFF0C\u6309\u6211\u7684\u753B\u50CF\u5E2E\u6211\u627E\u5BA2");
+      savePreferences(preferences);
+      scanLeads(true);
+    }
+    if (button.action === "vip-picker" && wechat.activeOptions(messageId, "vip")) openVip();
+    if (button.action === "report-enter" && wechat.phase === "idle") {
+      button.done = true;
+      nextReport("rich", false);
+      update(true);
+    }
+  }
+  document.addEventListener("click", (event) => {
+    const clicked = event.target.closest("button");
+    if (!clicked || clicked.disabled) return;
+    if (clicked.dataset.tab) return switchTab(clicked.dataset.tab);
+    if (clicked.dataset.scene) return selectScene(clicked.dataset.scene);
+    const key = clicked.dataset.id ?? "";
+    switch (clicked.dataset.action) {
+      case "close-sheet":
+        return sheet.close();
+      case "scene":
+        sheet.close();
+        return selectScene(key);
+      case "expression":
+        sheet.close();
+        return setMood(key, void 0, key === "celebrate" ? 2e3 : 3300);
+      case "setup-button":
+        return setupButton(key);
+      case "qr-expire":
+        return wechat.expire(key, true);
+      case "qr-retry":
+        return wechat.refreshCode(key);
+      case "qr-scan":
+        return wechat.scanned(key);
+      case "qr-save":
+        return saveQr(key);
+      case "push-skip":
+        return wechat.finishPush(key, false);
+      case "push-bound":
+        return wechat.finishPush(key, true);
+      case "account-confirm":
+        return wechat.confirmAccount(key, false);
+      case "account-fail":
+        return wechat.confirmAccount(key, true);
+      case "account-switch":
+        return wechat.switchAccount(key);
+      case "sync-retry":
+        return wechat.retrySync(key);
+      case "scope":
+        return openScope(key);
+      case "pick-time":
+        return wechat.chooseTime(clicked.dataset.time, key);
+      case "report-time":
+        sheet.close();
+        switchTab("yangke");
+        return wechat.askTime();
+      case "push-settings":
+        sheet.close();
+        if (!preferences.wxConnected) return selectScene("reconnect");
+        switchTab("yangke");
+        return wechat.requestPush();
+      case "wx-settings":
+        sheet.close();
+        if (wechat.phase !== "idle" && !preferences.wxConnected) return switchTab("yangke");
+        return selectScene(preferences.wxConnected ? "reconnect" : "fresh");
+      case "douyin-settings":
+        sheet.close();
+        return selectScene("douyin-auth");
+    }
+    if (clicked.dataset.action?.startsWith("goal-")) {
+      const goal = preferences.goals.find((item) => item.id === key);
+      if (!goal) return;
+      if (clicked.dataset.action === "goal-chat") return goalChat(goal);
+      if (clicked.dataset.action === "goal-done") return changeGoal(goal, "done");
+      if (clicked.dataset.action === "goal-pause") return changeGoal(goal, goal.status === "paused" ? "active" : "paused");
+    }
+  });
+  document.addEventListener("submit", (event) => {
+    const form = event.target;
+    event.preventDefault();
+    if (form.id === "composer") {
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      syncComposer();
+      receive(text);
+    }
+    if (form.id === "scope-form") {
+      const selected = new FormData(form).getAll("tag").map(String);
+      if (!selected.length) return;
+      sheet.close();
+      switchTab("yangke");
+      wechat.finishScope(form.dataset.id ?? "", selected);
+    }
+    if (form.id === "vip-form") {
+      const selected = new Set(new FormData(form).getAll("vip").map(String));
+      preferences.customers.forEach((customer) => {
+        customer.on = selected.has(customer.id);
+      });
+      sheet.close();
+      wechat.finishVip();
+    }
+    if (form.id === "goal-form") {
+      const goal = preferences.goals.find((item) => item.id === form.dataset.id);
+      const text = String(new FormData(form).get("message") ?? "").trim();
+      if (goal && text) adjustGoal(goal, text);
+    }
+  });
+  sheet.addEventListener("change", (event) => {
+    const form = event.target.closest("#scope-form");
+    if (!form) return;
+    const selected = new FormData(form).getAll("tag").map(String);
+    const button = element("scope-save");
+    button.disabled = selected.length === 0;
+    button.textContent = selected.length ? `\u786E\u8BA4\u5173\u6CE8 ${scopeCount(preferences, selected)} \u4F4D` : "\u81F3\u5C11\u9009\u4E00\u4E2A\u5206\u7EC4";
+  });
+  sheet.addEventListener("click", (event) => {
+    if (event.target !== sheet) return;
+    const rect = sheet.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) sheet.close();
+  });
+  viewport.addEventListener("toggle", (event) => {
+    const details = event.target;
+    if (activeTab === "goals" || !details.classList.contains("trace")) return;
+    const rowId = details.closest("[data-message-id]")?.dataset.messageId;
+    const message = streams[activeTab].find((item) => item.id === rowId);
+    if (message?.role === "ai") message.traceOpen = details.open;
+  }, true);
+  input.addEventListener("input", syncComposer);
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && (event.isComposing || event.keyCode === 229)) event.preventDefault();
+  });
+  element("btn-menu").addEventListener("click", showSettings);
+  element("btn-customers").addEventListener("click", showCustomers);
+  element("btn-expressions").addEventListener("click", showExpressions);
+  avatar.addEventListener("click", showExpressions);
+  element("btn-plus").addEventListener("click", () => {
+    const examples = {
+      yangke: ["\u5E2E\u6211\u7ED9\u5468\u660E\u62DF\u53E5\u8BC4\u8BBA", "\u628A\u8FD9\u7BC7\u957F\u6587\u7684\u8981\u70B9\u8BB2\u8BB2", "\u5E2E\u6211\u7ED9\u8FD9\u51E0\u4F4D\u90FD\u70B9\u4E2A\u8D5E"],
+      huoke: ["\u518D\u53BB\u6296\u97F3\u626B\u4E00\u5708", "\u7ED9\u9648\u5382\u957F\u62DF\u53E5\u79C1\u4FE1", "\u9648\u5382\u957F\u5DF2\u52A0\u5FAE\u4FE1\uFF0C\u8F6C\u53BB\u517B\u5BA2"],
+      goals: ["\u6BCF\u5468\u7EA6\u4E24\u4F4D\u5236\u9020\u4E1A\u8001\u5BA2\u9762\u8C08"]
+    }[activeTab];
+    openSheet("\u53EF\u4EE5\u8FD9\u6837\u8DDF\u6211\u8BF4", `<div class="sheet-stack">${examples.map((text) => action(text, "insert-example", text, "sheet-card")).join("")}</div>`);
+  });
+  sheet.addEventListener("click", (event) => {
+    const button = event.target.closest('[data-action="insert-example"]');
+    if (!button) return;
+    input.value = button.dataset.id;
+    sheet.close();
+    syncComposer();
+    input.focus();
+  });
+  element("btn-mic").addEventListener("click", () => {
+    toast("\u53EF\u4EE5\u7528\u7CFB\u7EDF\u952E\u76D8\u7684\u542C\u5199\uFF0C\u628A\u60F3\u8BF4\u7684\u8BDD\u586B\u8FDB\u8F93\u5165\u6846\u3002");
+    input.focus();
+  });
+  window.addEventListener("resize", () => {
+    if (sheet.open) positionSheet();
+  });
+  useIcons(document);
+  initializeLeads();
+  if (preferences.wxConnected) {
+    scene = "rich";
+    nextReport("rich", false);
+    render(false);
+  } else {
+    scene = "reconnect";
+    wechat.begin("reconnect");
+  }
+  window.setInterval(() => {
+    wechat.tick();
+    taskTick();
+    renderAvatar();
+    for (const countdown of viewport.querySelectorAll("[data-countdown]")) {
+      const text = "\u6709\u6548\u671F " + formatSeconds(wechat.seconds(countdown.dataset.countdown));
+      if (countdown.textContent !== text) countdown.textContent = text;
+    }
+  }, 100);
+})();
+</script>
+</body>
+</html>

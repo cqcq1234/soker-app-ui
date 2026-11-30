@@ -1,0 +1,214 @@
+.tactile { transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease, background-color 0.16s ease; }
+.tactile:active { transform: scale(0.96); }
+.msg-spring { animation: msgIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes msgIn {
+  0% { opacity: 0; transform: translateY(10px) scale(0.985); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ==========================================
+   LIVING MASCOT CHOREOGRAPHY (6 Distinct Moods!)
+   ========================================== */
+.mascot-wrap { position: relative; display: flex; flex-direction: column; align-items: center; }
+
+/* 1. Watching / Idle: calm gentle float */
+.mood-watching .mascot-avatar, .mood-idle .mascot-avatar {
+  animation: mFloat 4.2s ease-in-out infinite;
+}
+@keyframes mFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5px); }
+}
+/* Subtle eye blink */
+.mascot-eye { transform-box: fill-box; transform-origin: center; animation: eyeBlink 5.2s infinite; }
+@keyframes eyeBlink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.12); }
+}
+
+/* 2. Hunting (Douyin radar patrol): soft radar halo + scanning eyes */
+.radar-ring {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: 54px; height: 54px; border-radius: 999px;
+  border: 1.5px solid rgba(17,17,17,0.18);
+  opacity: 0; pointer-events: none;
+}
+.mood-hunting .radar-ring {
+  animation: radarPulse 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+.mood-hunting .radar-ring-2 {
+  animation: radarPulse 2.4s cubic-bezier(0.16, 1, 0.3, 1) 1.2s infinite;
+}
+@keyframes radarPulse {
+  0% { transform: translateX(-50%) scale(0.96); opacity: 0.55; }
+  100% { transform: translateX(-50%) scale(1.68); opacity: 0; }
+}
+.mood-hunting .mascot-face-group {
+  animation: faceScan 3.2s ease-in-out infinite;
+}
+@keyframes faceScan {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-2.2px); }
+  75% { transform: translateX(2.2px); }
+}
+
+/* 3. Thinking / Reading article: playful head tilt */
+.mood-thinking .mascot-avatar {
+  animation: mThink 1.35s ease-in-out infinite;
+}
+@keyframes mThink {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  35% { transform: rotate(-6deg) translateY(-2px); }
+  70% { transform: rotate(5deg) translateY(-1px); }
+}
+
+/* 4. Alert (VIP real-time): lively double hop */
+.mood-alert .mascot-avatar {
+  animation: mAlert 2.6s ease-in-out infinite;
+}
+@keyframes mAlert {
+  0%, 60%, 100% { transform: translateY(0) scale(1); }
+  10% { transform: translateY(-5px) scale(1.04); }
+  20% { transform: translateY(0) scale(0.98); }
+  30% { transform: translateY(-3.5px) scale(1.02); }
+  40% { transform: translateY(0) scale(1); }
+}
+.mood-alert .alert-ring {
+  position: absolute; top: -2px; left: 50%; transform: translateX(-50%);
+  width: 58px; height: 58px; border-radius: 999px;
+  border: 2px solid rgba(245, 158, 11, 0.42);
+  animation: radarPulse 2s ease-out infinite;
+  pointer-events: none;
+}
+
+/* 5. Goal tracking: steady nodding rhythm */
+.mood-goal .mascot-avatar {
+  animation: mGoalNod 3.4s ease-in-out infinite;
+}
+@keyframes mGoalNod {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  45% { transform: translateY(-2px) rotate(2deg); }
+  55% { transform: translateY(1px) rotate(-1deg); }
+}
+
+/* 6. Celebrate (sent / liked / transferred / goal done): happy hop + sparkle dots */
+.mood-celebrate .mascot-avatar {
+  animation: mCelebrate 0.65s cubic-bezier(0.22, 1, 0.36, 1) 2;
+}
+@keyframes mCelebrate {
+  0%, 100% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-7px) scale(1.07); }
+}
+.sparkle-dot {
+  position: absolute; width: 6px; height: 6px; border-radius: 999px;
+  opacity: 0; pointer-events: none;
+}
+.mood-celebrate .sparkle-1 { background: #10B981; top: 2px; left: 4px; animation: spPop 0.9s ease-out infinite; }
+.mood-celebrate .sparkle-2 { background: #F59E0B; top: -4px; right: 6px; animation: spPop 0.9s ease-out 0.18s infinite; }
+.mood-celebrate .sparkle-3 { background: #81A9E4; top: 18px; right: -4px; animation: spPop 0.9s ease-out 0.34s infinite; }
+@keyframes spPop {
+  0% { transform: scale(0) translateY(6px); opacity: 0; }
+  40% { transform: scale(1.1) translateY(-4px); opacity: 1; }
+  100% { transform: scale(0.4) translateY(-12px); opacity: 0; }
+}
+
+/* 7. Warn (disconnected): gentle head shake */
+.mood-warn .mascot-avatar {
+  animation: mShake 3s ease-in-out infinite;
+}
+@keyframes mShake {
+  0%, 80%, 100% { transform: translateX(0); }
+  85% { transform: translateX(-3px) rotate(-3deg); }
+  90% { transform: translateX(3px) rotate(3deg); }
+  95% { transform: translateX(-2px); }
+}
+
+/* 8. Laugh: bouncy happy giggle */
+.mood-laugh .mascot-avatar { animation: mLaugh 0.48s ease-in-out infinite; }
+@keyframes mLaugh {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(-3.5px) scale(1.04, 0.96); }
+}
+/* 9. Facepalm: shy cover-face sway */
+.mood-facepalm .mascot-avatar { animation: mShy 1.8s ease-in-out infinite; }
+@keyframes mShy {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-7deg) translateY(1px); }
+  70% { transform: rotate(5deg) translateY(1px); }
+}
+/* 10. Magnifier: focused lean-in */
+.mood-magnifier .mascot-avatar { animation: mMag 2s ease-in-out infinite; }
+@keyframes mMag {
+  0%, 100% { transform: rotate(-3deg) scale(1); }
+  50% { transform: rotate(4deg) scale(1.04); }
+}
+/* 11. Starry: excited twinkle bounce */
+.mood-starry .mascot-avatar { animation: mAlert 1.9s ease-in-out infinite; }
+/* 12. Curious: head tilt */
+.mood-curious .mascot-avatar { animation: mThink 1.8s ease-in-out infinite; }
+/* 13. Sweat: gentle empathetic sway */
+.mood-sweat .mascot-avatar { animation: mShy 2.2s ease-in-out infinite; }
+
+/* Status dot pulse */
+.status-dot {
+  width: 6px; height: 6px; border-radius: 999px; display: inline-block; flex-shrink: 0;
+}
+.dot-pulse { animation: dPulse 2s ease-in-out infinite; }
+@keyframes dPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.82); }
+}
+
+/* Status pill text smooth flip */
+.pill-text-swap { animation: pillSwap 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes pillSwap {
+  0% { opacity: 0; transform: translateY(4px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+/* ==========================================
+   5 BESPOKE WAITING-STAGE MINI-ANIMATIONS (OCR / RPA)
+   ========================================== */
+/* 1. Pushing Like & Running */
+@keyframes legL { 0%, 100% { transform: rotate(-22deg); } 50% { transform: rotate(24deg); } }
+@keyframes legR { 0%, 100% { transform: rotate(24deg); } 50% { transform: rotate(-22deg); } }
+@keyframes runBob { 0%, 100% { transform: translateY(0) rotate(5deg); } 50% { transform: translateY(-2.5px) rotate(8deg); } }
+@keyframes dustFade { 0% { opacity: 0.7; transform: translateX(0) scale(0.7); } 100% { opacity: 0; transform: translateX(-14px) scale(1.3); } }
+.anim-run-bob { transform-box: fill-box; transform-origin: center; animation: runBob 0.36s ease-in-out infinite; }
+.anim-leg-l { transform-box: fill-box; transform-origin: top center; animation: legL 0.36s ease-in-out infinite; }
+.anim-leg-r { transform-box: fill-box; transform-origin: top center; animation: legR 0.36s ease-in-out infinite; }
+.anim-dust-1 { animation: dustFade 0.55s ease-out infinite; }
+.anim-dust-2 { animation: dustFade 0.55s ease-out 0.25s infinite; }
+
+/* 2. Paper Plane Comment Throw */
+@keyframes planeArc {
+  0% { transform: translate(0px, 2px) rotate(-8deg); opacity: 0.9; }
+  50% { transform: translate(62px, -11px) rotate(4deg); opacity: 1; }
+  100% { transform: translate(124px, -2px) rotate(12deg); opacity: 0.2; }
+}
+.anim-plane { animation: planeArc 1.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) infinite; }
+
+/* 3. Magnifying Glass Reading / Drafting */
+@keyframes glassSweep {
+  0%, 100% { transform: translate(0px, 0px) rotate(-6deg); }
+  50% { transform: translate(18px, -3px) rotate(8deg); }
+}
+@keyframes thoughtDot { 0%, 100% { opacity: 0.25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
+.anim-glass { transform-box: fill-box; transform-origin: center; animation: glassSweep 1.6s ease-in-out infinite; }
+.anim-td-1 { animation: thoughtDot 1.1s ease-in-out infinite; }
+.anim-td-2 { animation: thoughtDot 1.1s ease-in-out 0.2s infinite; }
+.anim-td-3 { animation: thoughtDot 1.1s ease-in-out 0.4s infinite; }
+
+/* 4. Douyin Radar Scoop */
+@keyframes beamScan { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(18deg); } }
+@keyframes starFloat { 0%, 100% { transform: translateY(0) scale(0.95); opacity: 0.65; } 50% { transform: translateY(-4px) scale(1.15); opacity: 1; } }
+.anim-beam { transform-box: fill-box; transform-origin: left center; animation: beamScan 1.5s ease-in-out infinite; }
+.anim-star { animation: starFloat 1.2s ease-in-out infinite; }
+
+/* 5. Sync Box Carry */
+@keyframes carryWaddle { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-2px) rotate(4deg); } }
+.anim-waddle { transform-box: fill-box; transform-origin: bottom center; animation: carryWaddle 0.5s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}
