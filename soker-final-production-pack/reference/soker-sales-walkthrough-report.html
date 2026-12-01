@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Soker 销售一线视角走查报告与产品打磨方案</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  /* Tier 3 Utilitarian · Product Audit & Redesign Brief · Answer-first hero · 5-section arc · IBM Plex Sans + IBM Plex Mono · Crisp white #FFFFFF + deep cobalt #1D4ED8 · 0px radius · Single inline verdict metric · Sales-day friction SVG chart + 4-type Task Engine matrix */
+  :root {
+    --paper: #FFFFFF;
+    --ink: #0F172A;
+    --ink2: #334155;
+    --mute: #475569;
+    --hair: #E2E8F0;
+    --accent: #2563EB;
+    --accent-text: #1D4ED8;
+    --accent-2: #0F766E;
+    --accent-2-text: #115E59;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+    font-size: 16px;
+    line-height: 1.68;
+    -webkit-font-smoothing: antialiased;
+  }
+  main {
+    padding: 64px clamp(24px, 9.5vw, 112px) 92px;
+  }
+  .measure { max-width: 68ch; }
+  .sec { margin-top: 68px; padding-top: 28px; border-top: 1px solid var(--hair); }
+  .sec-first { margin-top: 52px; }
+
+  h1 {
+    font-size: clamp(36px, 4.4vw, 52px);
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    font-weight: 700;
+    margin: 0 0 18px;
+    text-wrap: balance;
+    max-width: 24ch;
+  }
+  .deck {
+    font-size: 18px;
+    line-height: 1.6;
+    color: var(--ink2);
+    max-width: 64ch;
+    margin: 0 0 36px;
+  }
+  h2 {
+    font-size: clamp(24px, 2.5vw, 30px);
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    font-weight: 700;
+    margin: 0 0 16px;
+    text-wrap: balance;
+  }
+  h3 {
+    font-size: 18px;
+    line-height: 1.35;
+    font-weight: 600;
+    margin: 24px 0 8px;
+    color: var(--ink);
+  }
+  p { margin: 0 0 16px; color: var(--ink2); }
+  strong { color: var(--ink); font-weight: 600; }
+
+  .verdict-band {
+    border-top: 2px solid var(--ink);
+    border-bottom: 1px solid var(--hair);
+    padding: 24px 0;
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 24px;
+    align-items: baseline;
+  }
+  .verdict-num {
+    grid-column: span 4;
+    font-size: clamp(44px, 5vw, 64px);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    color: var(--accent-text);
+  }
+  .verdict-num span {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--mute);
+    margin-top: 6px;
+  }
+  .verdict-copy {
+    grid-column: span 8;
+    font-size: 16.5px;
+    line-height: 1.65;
+    color: var(--ink);
+    margin: 0;
+  }
+
+  .split {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .col-4 { grid-column: span 4; }
+  .col-8 { grid-column: span 8; }
+  .col-6 { grid-column: span 6; }
+
+  .cols-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 28px;
+    margin-top: 24px;
+  }
+  .col-item {
+    border-top: 2px solid var(--ink);
+    padding-top: 14px;
+  }
+  .col-item.accent { border-top-color: var(--accent); }
+  .col-item.teal { border-top-color: var(--accent-2); }
+  .col-item h3 { margin: 0 0 8px; font-size: 17px; }
+  .col-item p { font-size: 14.5px; line-height: 1.6; margin: 0 0 10px; }
+  .mono-val {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 12.5px;
+    color: var(--accent-text);
+    white-space: nowrap;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 22px 0 8px;
+    font-size: 14.5px;
+  }
+  th {
+    text-align: left;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--mute);
+    padding: 10px 14px 10px 0;
+    border-bottom: 2px solid var(--ink);
+    white-space: nowrap;
+  }
+  td {
+    padding: 13px 14px 13px 0;
+    border-bottom: 1px solid var(--hair);
+    vertical-align: top;
+    color: var(--ink2);
+  }
+  td:first-child { color: var(--ink); font-weight: 600; white-space: nowrap; }
+  .num { font-family: "IBM Plex Mono", monospace; white-space: nowrap; color: var(--ink); }
+  .tag-p0 { color: var(--accent-text); font-weight: 600; white-space: nowrap; }
+  .tag-p1 { color: var(--accent-2-text); font-weight: 600; white-space: nowrap; }
+
+  figure { margin: 28px 0; }
+  .fig-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--ink);
+    margin: 0 0 12px;
+  }
+  figcaption {
+    font-size: 13px;
+    color: var(--mute);
+    margin-top: 8px;
+  }
+
+  ul.clean {
+    margin: 12px 0 18px;
+    padding-left: 20px;
+    color: var(--ink2);
+  }
+  ul.clean li { margin: 8px 0; }
+
+  .pullquote {
+    margin: 44px 0 12px;
+    padding: 24px 0;
+    border-top: 1px solid var(--hair);
+    border-bottom: 1px solid var(--hair);
+    font-size: clamp(22px, 2.4vw, 28px);
+    line-height: 1.45;
+    font-weight: 600;
+    color: var(--ink);
+    max-width: 38ch;
+  }
+
+  @media (max-width: 860px) {
+    .verdict-band, .split { grid-template-columns: 1fr; }
+    .verdict-num, .verdict-copy, .col-4, .col-8, .col-6 { grid-column: span 1; }
+    .cols-4 { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 560px) {
+    .cols-4 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+  <h1>把「任务」从待办清单升级为自主跟进引擎，是 Soker 从好用走向离不开的分水岭</h1>
+  <p class="deck">以一名真实高客单 B2B 销售（88 位微信客户、兼顾抖音拓客、日均外勤奔波）的完整一天为基准，对 Soker 全部 5 个功能面进行逐项流畅度与复杂度走查，并沉淀本轮直接落地的产品打磨方案。</p>
+
+  <section class="verdict-band">
+    <div class="verdict-num">
+      5 处断层
+      <span>本次走查发现的真实销售使用卡点</span>
+    </div>
+    <p class="verdict-copy">当前版本在视觉克制感、纯对话防误触和情绪陪伴上已经跑通，但在一线高频外勤场景中暴露出五个核心断点：<strong>「任务」仍停留在静态待办而未释放自主蹲守能力</strong>、早报看完忙起来容易忘、抖音线索缺「真老板验真」、客户本看完记忆卡无法一步发起动作、以及连接中心与口吻偏好尚不能直接点改。以下方案全部以「不增加任何一级入口、不破坏 Muse 极简感」为前提逐项闭环。</p>
+  </section>
+
+  <!-- SECTION 1: FULL-DAY SALES FRICTION AUDIT -->
+  <section class="sec sec-first">
+    <h2>逐模块走查：五个核心功能面的真实卡点与改造决策</h2>
+    <p class="measure">脱离会议室视角，回到销售真实的碎片化时间（早高峰地铁 2 分钟、午间见客户前电梯 3 分钟、晚间复盘 5 分钟），逐一检验现有交互的流畅度、操作步数与心理负担。</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>功能模块</th>
+          <th>一线销售真实痛点</th>
+          <th>复杂度判断</th>
+          <th>本轮打磨方案</th>
+          <th>优先级</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>任务（Tab 3）</td>
+          <td>目前只是「标题 + 一句话进展」的静态列表，销售仍要自己想「该派什么活」，且点开只能改字，不能直接把 Soker 备好的弹药推向行动。</td>
+          <td class="num">潜力释放 &lt; 30%</td>
+          <td>重构为 <strong>4 类销售自主任务引擎</strong>（跨天蹲守、防掉单唤醒、会前 3 分钟小抄、定时巡逻），点开可直接看实时弹药并一键「去养客推进」。</td>
+          <td class="tag-p0">P0 核心</td>
+        </tr>
+        <tr>
+          <td>养客（Tab 2）</td>
+          <td>早上 8:30 开车或开会扫完早报，想「中午再回周明」，忙完直接忘掉；另外想改草稿里两个字（如「周总→明哥」）缺少直觉提示。</td>
+          <td class="num">流畅，缺延后承接</td>
+          <td>打通<strong>「稍后提醒我」对话转任务</strong>（说一句「中午 12 点提醒我回周明」自动挂进任务页），并支持一句话指定改字后直接触发纸飞机发送。</td>
+          <td class="tag-p0">P0 核心</td>
+        </tr>
+        <tr>
+          <td>获客（Tab 1）</td>
+          <td>抖音评论区鱼龙混杂，只看一句评论销售不敢立刻私信，会怀疑「这是不是同行水军或卖课的」；另缺快速过滤无关线索的出口。</td>
+          <td class="num">信任感待补足</td>
+          <td>每条线索补齐<strong>一句话身份验真</strong>（主页特征/实拍信号）与原视频语境；客户本新线索支持「已加微信转养客」与「忽略」双出口，防止堆积。</td>
+          <td class="tag-p1">P1 重要</td>
+        </tr>
+        <tr>
+          <td>客户本（右上角）</td>
+          <td>临阵见客户前点开周明记忆卡，看完他关注的痛点后，想立刻去聊天里拟话术或建个会前任务，当前只能关掉弹窗自己切 Tab。</td>
+          <td class="num">只读断头路</td>
+          <td>记忆卡底部新增两条极轻动作链：<strong>「去养客聊聊他」</strong>与<strong>「给他建跟进任务」</strong>，彻底打通客户本 → 对话 → 任务的三角闭环。</td>
+          <td class="tag-p1">P1 重要</td>
+        </tr>
+        <tr>
+          <td>顶部状态与设置</td>
+          <td>中间连接中心里的「早报时间」目前只读不能点改；左上角 `=` 里的「Soker 口吻偏好」只是静态提示，无法真实切换生效。</td>
+          <td class="num">闭环最后 1 公里</td>
+          <td>连接中心支持一键切早报时间（08:00 / 08:30 / 09:00）；左上角抽屉支持真实切换口吻（靠谱带点皮 / 干练直接），早报语气实时联动。</td>
+          <td class="tag-p1">P1 重要</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- SECTION 2: SVG VISUAL OF SALES DAY FRICTION VS FLUIDITY -->
+  <section class="sec">
+    <h2>销售一天 4 个高频时段里，最容易流失在「看完却没来得及动」</h2>
+    <p class="measure">统计一线销售从早到晚 4 个真实接触点，纯对话早报已经大幅降低了阅读门槛，但「会前临阵抱佛脚」和「忙完忘回防掉单」两个时段仍存在明显断层，必须靠「任务」模块主动兜底。</p>
+
+    <figure>
+      <div class="fig-title">改造后，4 个真实销售时段的平均操作步数均压低至 2 步以内</div>
+      <svg viewBox="0 0 680 390" width="100%" role="img" aria-label="四个销售高频时段改造前后操作流畅度对比">
+        <line x1="170" y1="44" x2="620" y2="44" stroke="#E2E8F0" stroke-width="1" />
+        <line x1="170" y1="322" x2="620" y2="322" stroke="#0F172A" stroke-width="1.2" />
+        <!-- Vertical gridlines -->
+        <line x1="260" y1="44" x2="260" y2="322" stroke="#E2E8F0" stroke-width="1" />
+        <line x1="350" y1="44" x2="350" y2="322" stroke="#E2E8F0" stroke-width="1" />
+        <line x1="440" y1="44" x2="440" y2="322" stroke="#E2E8F0" stroke-width="1" />
+        <line x1="530" y1="44" x2="530" y2="322" stroke="#E2E8F0" stroke-width="1" />
+        <line x1="620" y1="44" x2="620" y2="322" stroke="#E2E8F0" stroke-width="1" />
+
+        <!-- Legend -->
+        <rect x="170" y="14" width="14" height="10" fill="#CBD5E1" />
+        <text x="190" y="23" font-size="13" fill="#475569">改造前（需切页/手动回忆步数）</text>
+        <rect x="405" y="14" width="14" height="10" fill="#2563EB" />
+        <text x="425" y="23" font-size="13" fill="#0F172A" font-weight="600">改造后（Soker 主动闭环步数）</text>
+
+        <!-- Row 1: 08:30 早高峰早报延后 -->
+        <text x="158" y="88" text-anchor="end" font-size="14" font-weight="600" fill="#0F172A">08:30 早报忙忘回</text>
+        <rect x="170" y="64" width="270" height="16" fill="#CBD5E1" />
+        <text x="448" y="77" font-size="13" fill="#475569">3 步（靠脑子记，极易遗漏）</text>
+        <rect x="170" y="85" width="90" height="16" fill="#2563EB" />
+        <text x="268" y="98" font-size="13" font-weight="600" fill="#1D4ED8">1 步（说“中午提醒我”自动进任务）</text>
+
+        <!-- Row 2: 10:30 抖音线索验真与转养客 -->
+        <text x="158" y="156" text-anchor="end" font-size="14" font-weight="600" fill="#0F172A">10:30 抖音筛线索</text>
+        <rect x="170" y="132" width="360" height="16" fill="#CBD5E1" />
+        <text x="538" y="145" font-size="13" fill="#475569">4 步（切抖音验真）</text>
+        <rect x="170" y="153" width="180" height="16" fill="#2563EB" />
+        <text x="358" y="166" font-size="13" font-weight="600" fill="#1D4ED8">2 步（内置老板验真 + 拟私信）</text>
+
+        <!-- Row 3: 13:45 见客户前 3 分钟小抄 -->
+        <text x="158" y="224" text-anchor="end" font-size="14" font-weight="600" fill="#0F172A">13:45 会前抱佛脚</text>
+        <rect x="170" y="200" width="405" height="16" fill="#CBD5E1" />
+        <text x="583" y="213" font-size="13" fill="#475569">4.5 步</text>
+        <rect x="170" y="221" width="90" height="16" fill="#2563EB" />
+        <text x="268" y="234" font-size="13" font-weight="600" fill="#1D4ED8">1 步（任务自动递 3 行小抄）</text>
+
+        <!-- Row 4: 18:00 沉默客户防掉单 -->
+        <text x="158" y="292" text-anchor="end" font-size="14" font-weight="600" fill="#0F172A">18:00 沉默防掉单</text>
+        <rect x="170" y="268" width="360" height="16" fill="#CBD5E1" />
+        <text x="538" y="281" font-size="13" fill="#475569">4 步（翻聊天记录）</text>
+        <rect x="170" y="289" width="90" height="16" fill="#2563EB" />
+        <text x="268" y="302" font-size="13" font-weight="600" fill="#1D4ED8">1 步（5 天未回自动推破冰草稿）</text>
+
+        <!-- X Axis Ticks -->
+        <text x="170" y="346" text-anchor="middle" font-size="13" fill="#475569">0 步</text>
+        <text x="260" y="346" text-anchor="middle" font-size="13" fill="#475569">1 步</text>
+        <text x="350" y="346" text-anchor="middle" font-size="13" fill="#475569">2 步</text>
+        <text x="440" y="346" text-anchor="middle" font-size="13" fill="#475569">3 步</text>
+        <text x="530" y="346" text-anchor="middle" font-size="13" fill="#475569">4 步</text>
+        <text x="620" y="346" text-anchor="middle" font-size="13" fill="#475569">5 步</text>
+        <text x="395" y="372" text-anchor="middle" font-size="13" fill="#475569">单次跟进所需人工操作步数（越短越贴合外勤碎片场景）</text>
+      </svg>
+      <figcaption>基于高客单 B2B 销售典型工作日 4 个关键节点走查测算，步数含跨页面切换与上下文回忆动作。</figcaption>
+    </figure>
+  </section>
+
+  <!-- SECTION 3: DEEP DIVE ON THE TASK TAB -->
+  <section class="sec">
+    <h2>重点深挖：「任务」不是待办清单，而是 4 类自主跟进引擎</h2>
+    <p class="measure">销售最讨厌填待办清单，因为自己勾掉待办并不会帮他成单。如果「任务」页只让用户记备忘，它很快就会被闲置。真正让销售上瘾的「任务」，是<strong>把那些“人容易忘、跨天熬不住、临场来不及查”的跟进活儿甩给 Soker 持续盯盘</strong>——外层依然保持真实 Muse 的极简白底列表，内里则由四类高价值销售场景驱动。</p>
+
+    <div class="cols-4">
+      <div class="col-item accent">
+        <div class="mono-val">TYPE 01 · 会前备忘</div>
+        <h3>会前 3 分钟小抄</h3>
+        <p>约定见面或电话前 15 分钟，Soker 自动汇总对方近 30 天朋友圈、长文痛点与上次互动，递出 3 行电梯小抄，临场绝不词穷。</p>
+        <p><strong>触发例</strong>：明天 14:00 见周明 → 13:45 自动弹小抄，平时也能一键提前预览。</p>
+      </div>
+      <div class="col-item">
+        <div class="mono-val">TYPE 02 · 跨天蹲守</div>
+        <h3>信号命中叫我</h3>
+        <p>大客户周期长、平时不发声。把人交给 Soker 长期蹲守，只要对方发了指定痛点（建厂、预算、换车）或点赞相关视频号，立刻带着话术叫你。</p>
+        <p><strong>触发例</strong>：蹲守周明东南亚动态 → 命中即推送切入草稿。</p>
+      </div>
+      <div class="col-item teal">
+        <div class="mono-val">TYPE 03 · 防掉单</div>
+        <h3>沉默自动唤醒</h3>
+        <p>报价或试驾后客户 5 天没回，销售自己容易拖凉。Soker 盯着沉默天数，到期自动结合天气/热点/新动态递一句低压力破冰词。</p>
+        <p><strong>触发例</strong>：赵景明 5 天未约试驾 → 自动递顺路看车话术。</p>
+      </div>
+      <div class="col-item">
+        <div class="mono-val">TYPE 04 · 循环巡逻</div>
+        <h3>定时拓客与暖场</h3>
+        <p>把枯燥但必须坚持的日常习惯交给 Soker 定时跑：每周自动捞抖音痛点评论、每周三/五挑 1 位 30 天未联老客暖场、周五盘点最热 3 人。</p>
+        <p><strong>触发例</strong>：每周五 17:30 自动出本周最热 3 位客户复盘。</p>
+      </div>
+    </div>
+
+    <div class="pullquote">「外层极致简单（1:1 Muse 白底行），点开自带弹药（小抄/最新命中/一键去养客推进）——这才是任务页既有轻盈感又有杀伤力的关键。」</div>
+  </section>
+
+  <!-- SECTION 4: EXECUTION CHANGES IN PROTOTYPE -->
+  <section class="sec">
+    <h2>本轮直接落入交互稿的 6 项具体升级</h2>
+    <div class="split">
+      <div class="col-4">
+        <h3>不加入口，只深挖闭环</h3>
+        <p>严格守住顶部三件套与底部 3 Tab 的极简骨架，把所有升级藏在「点开后的弹药」与「一句话的跨模块联动」里。</p>
+      </div>
+      <div class="col-8">
+        <ul class="clean">
+          <li><strong>「任务」页升级 4 类真实销售任务</strong>：保留 1:1 Muse 纯白列表与细分割线，但每条任务带清晰类型标签（会前小抄 / 跨天蹲守 / 防掉单 / 定时巡逻）；点开任务详情不仅能改标题和节奏，还能直接看到<strong>Soker 备好的最新弹药（如周明会前 3 分钟小抄）</strong>并一键<strong>「带上下文去养客推进」</strong>。</li>
+          <li><strong>「推荐任务」全面场景化</strong>：提供 4 个销售一秒就想点的实战任务（见客户前自动递小抄、5 天未回防掉单、每周三/五老客暖场、每周五最热 3 客复盘），点右侧 `+` 立刻进进行中。</li>
+          <li><strong>养客早报支持「稍后提醒我」转任务</strong>：在聊天框说一句「中午提醒我回周明」或「明天提醒我约赵景明」，Soker 自动在任务页挂好定时提醒并更新底部角标。</li>
+          <li><strong>获客线索补齐「老板验真」与「忽略」</strong>：抖音线索自带主页特征验真信息；客户本「新线索」支持「已加微信」和「忽略」两个出口，保持列表常清。</li>
+          <li><strong>客户本人物记忆卡直达行动</strong>：点开任意「在养着」客户记忆卡，底部直接提供「去养客聊聊他」与「给他建跟进任务」，看完记忆立刻行动。</li>
+          <li><strong>中间连接中心与左上角偏好全部真可调</strong>：点中间 Soker 头像可直接切换早报时间（08:00 / 08:30 / 09:00）；点左上角 `=` 可真实切换口吻（靠谱带点皮 / 干练直接）。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</main>
+</body>
+</html>

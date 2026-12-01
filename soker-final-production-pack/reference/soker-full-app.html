@@ -1,0 +1,2880 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Soker 完整 App · Muse 三 Tab 交互稿（获客 · 养客 · 任务）</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    background: #EDEDED;
+    color: #111111;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "SF Pro Text", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .phone-shell {
+    background: #FFFFFF;
+    box-shadow: 0 28px 80px -24px rgba(0,0,0,0.18), 0 0 0 1px rgba(0,0,0,0.06);
+  }
+  .top-veil {
+    background: linear-gradient(
+      to bottom,
+      rgba(255,255,255,0.95) 0%,
+      rgba(255,255,255,0.82) 58%,
+      rgba(255,255,255,0.0) 100%
+    );
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    mask-image: linear-gradient(to bottom, black 64%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, black 64%, transparent 100%);
+  }
+  .glass-pill {
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06), inset 0 0 0 0.5px rgba(0,0,0,0.07);
+  }
+  .muse-bubble {
+    background: #EFEFF1;
+    color: #111111;
+    border-radius: 20px;
+  }
+  .user-bubble {
+    background: #1C1C1E;
+    color: #FFFFFF;
+    border-radius: 20px;
+  }
+  .inner-action-btn {
+    background: #FFFFFF;
+    border-radius: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04), inset 0 0 0 0.5px rgba(0,0,0,0.06);
+    transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease;
+  }
+  .inner-action-btn:hover:not(:disabled) { background: #FAFAFA; }
+  .inner-action-btn:active:not(:disabled) { transform: scale(0.985); }
+  .inner-surface {
+    background: #FFFFFF;
+    border-radius: 15px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04), inset 0 0 0 0.5px rgba(0,0,0,0.05);
+  }
+  .light-chip {
+    background: #FFFFFF;
+    color: #262626;
+    border: 1px solid rgba(0,0,0,0.09);
+    border-radius: 999px;
+    transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease, border-color 0.15s ease;
+  }
+  .light-chip:hover:not(:disabled) { background: #F7F7F8; border-color: rgba(0,0,0,0.18); }
+  .light-chip:active:not(:disabled) { transform: scale(0.96); }
+
+  .md-body p { margin: 0; }
+  .md-body p + p { margin-top: 9px; }
+  .md-body ul { margin: 8px 0; padding-left: 17px; list-style-type: disc; }
+  .md-body ul li { margin: 4px 0; padding-left: 2px; }
+  .md-body ul + p { margin-top: 9px; }
+  .md-body strong { font-weight: 600; color: #0B0B0C; }
+
+  .tactile { transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease, background-color 0.16s ease; }
+  .tactile:active { transform: scale(0.96); }
+  .msg-spring { animation: msgIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  @keyframes msgIn {
+    0% { opacity: 0; transform: translateY(10px) scale(0.985); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* ==========================================
+     LUXURY TACTILE & OPTICAL MOTION SYSTEM
+     (Apple Dynamic Island + Linear + Matte Vinyl)
+     ========================================== */
+  .mascot-wrap { position: relative; display: flex; flex-direction: column; align-items: center; }
+
+  /* Subtle weighted breathing (max 2px, slow 4.8s) */
+  .mascot-avatar {
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease;
+  }
+  .mood-watching .mascot-avatar, .mood-idle .mascot-avatar, .mood-goal .mascot-avatar {
+    animation: luxuryFloat 5s ease-in-out infinite;
+  }
+  @keyframes luxuryFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-1.8px); }
+  }
+
+  /* Natural slow eye blink */
+  .mascot-eye { transform-box: fill-box; transform-origin: center; animation: eyeBlink 5.8s infinite; }
+  @keyframes eyeBlink {
+    0%, 95%, 100% { transform: scaleY(1); }
+    97.5% { transform: scaleY(0.1); }
+  }
+
+  /* Optical warm ear-light breathing (signature hardware cue) */
+  .ear-light {
+    transition: opacity 0.4s ease, filter 0.4s ease;
+  }
+  .mood-hunting .ear-light,
+  .mood-thinking .ear-light,
+  .mood-magnifier .ear-light,
+  .mood-goal .ear-light,
+  .mood-alert .ear-light,
+  .mood-starry .ear-light {
+    animation: earGlow 2.6s ease-in-out infinite;
+  }
+  @keyframes earGlow {
+    0%, 100% { opacity: 0.72; filter: drop-shadow(0 0 1px rgba(253,224,71,0.3)); }
+    50% { opacity: 1; filter: drop-shadow(0 0 4.5px rgba(253,224,71,0.85)); }
+  }
+
+  /* Quiet 1px concentric radar halo (slow 3.4s, ultra-subtle) */
+  .radar-ring {
+    position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 54px; height: 54px; border-radius: 999px;
+    border: 1px solid rgba(17,17,17,0.12);
+    opacity: 0; pointer-events: none;
+  }
+  .mood-hunting .radar-ring, .mood-magnifier .radar-ring {
+    animation: quietHalo 3.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  }
+  .mood-hunting .radar-ring-2 {
+    animation: quietHalo 3.4s cubic-bezier(0.16, 1, 0.3, 1) 1.7s infinite;
+  }
+  @keyframes quietHalo {
+    0% { transform: translateX(-50%) scale(0.98); opacity: 0.38; }
+    100% { transform: translateX(-50%) scale(1.52); opacity: 0; }
+  }
+
+  /* Subtle pupil gaze scan (only pupils glide ±1.5px, head stays poised!) */
+  .mood-hunting .pupil-scan, .mood-thinking .pupil-scan, .mood-magnifier .pupil-scan {
+    animation: pupilGlide 3.2s ease-in-out infinite;
+  }
+  @keyframes pupilGlide {
+    0%, 100% { transform: translateX(0); }
+    30% { transform: translateX(-1.5px); }
+    70% { transform: translateX(1.5px); }
+  }
+
+  /* Restrained tactile micro-tilts (<= 2.5deg, smooth damping) */
+  .mood-thinking .mascot-avatar, .mood-curious .mascot-avatar, .mood-magnifier .mascot-avatar {
+    animation: poisedTilt 3.2s ease-in-out infinite;
+  }
+  @keyframes poisedTilt {
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(-2.5deg) translateY(-1px); }
+  }
+
+  /* Alert / Starry: single quiet warm optical ring, no frantic jumping */
+  .mood-alert .alert-ring, .mood-starry .alert-ring {
+    position: absolute; top: -2px; left: 50%; transform: translateX(-50%);
+    width: 58px; height: 58px; border-radius: 999px;
+    border: 1.5px solid rgba(217, 119, 6, 0.32);
+    animation: quietHalo 2.6s ease-out infinite;
+    pointer-events: none;
+  }
+
+  /* Celebrate / Laugh: crisp single weighted settle (zero confetti!) */
+  .mood-celebrate .mascot-avatar, .mood-laugh .mascot-avatar {
+    animation: tactileSettle 0.75s cubic-bezier(0.22, 1, 0.36, 1) 1;
+  }
+  @keyframes tactileSettle {
+    0% { transform: scale(1); }
+    40% { transform: translateY(-2.5px) scale(1.03); }
+    100% { transform: translateY(0) scale(1); }
+  }
+
+  /* Facepalm / Warn / Sweat: subtle calm tilt */
+  .mood-facepalm .mascot-avatar, .mood-warn .mascot-avatar, .mood-sweat .mascot-avatar {
+    animation: poisedTilt 3.6s ease-in-out infinite;
+  }
+
+  /* Status dot subtle breath */
+  .status-dot { width: 5.5px; height: 5.5px; border-radius: 999px; display: inline-block; flex-shrink: 0; }
+  .dot-pulse { animation: dPulse 2.6s ease-in-out infinite; }
+  @keyframes dPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+
+  .pill-text-swap { animation: pillSwap 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  @keyframes pillSwap {
+    0% { opacity: 0; transform: translateY(3px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Optical Shimmer Sweep for Dynamic Island Waiting Capsules */
+  .shimmer-rail {
+    position: relative;
+    overflow: hidden;
+    background: rgba(0, 0, 0, 0.06);
+  }
+  .shimmer-fill {
+    position: relative;
+    height: 100%;
+    background: #18181B;
+    transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    overflow: hidden;
+  }
+  .shimmer-fill::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(255,248,220,0.65) 50%, transparent 100%);
+    animation: sheenSweep 1.8s ease-in-out infinite;
+  }
+  @keyframes sheenSweep {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(120%); }
+  }
+
+  /* Refined Vinyl Micro-Performance Keyframes (Apple/Linear precision + living motion) */
+  @keyframes pawTap {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    45% { transform: translate(3.5px, -1.5px) rotate(-6deg); }
+    55% { transform: translate(3.5px, -1.5px) rotate(-6deg); }
+  }
+  @keyframes heartRipple {
+    0%, 40% { transform: scale(0.85); opacity: 0; }
+    55% { transform: scale(1.1); opacity: 0.75; }
+    100% { transform: scale(1.85); opacity: 0; }
+  }
+  @keyframes heartFill {
+    0%, 42% { fill: none; stroke: #A1A1AA; }
+    55%, 85% { fill: #18181B; stroke: #18181B; }
+    100% { fill: none; stroke: #A1A1AA; }
+  }
+  @keyframes airdropBeam {
+    0% { transform: translateX(0px); opacity: 0; }
+    25% { opacity: 1; }
+    80% { transform: translateX(62px); opacity: 1; }
+    100% { transform: translateX(74px); opacity: 0; }
+  }
+  @keyframes typePawL { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.2px); } }
+  @keyframes typePawR { 0%, 100% { transform: translateY(-2.2px); } 50% { transform: translateY(0); } }
+  @keyframes waveArc1 { 0% { opacity: 0; transform: scale(0.82); } 40% { opacity: 0.8; } 100% { opacity: 0; transform: scale(1.38); } }
+  @keyframes waveArc2 { 0% { opacity: 0; transform: scale(0.82); } 40% { opacity: 0.75; } 100% { opacity: 0; transform: scale(1.52); } }
+  @keyframes cardHighlight {
+    0%, 35%, 100% { transform: translateY(0); stroke: #E4E4E7; }
+    55%, 80% { transform: translateY(-2px); stroke: #F59E0B; }
+  }
+  @keyframes walletSlide1 { 0%, 15% { transform: translateX(-18px); opacity: 0; } 45%, 100% { transform: translateX(0); opacity: 1; } }
+  @keyframes walletSlide2 { 0%, 35% { transform: translateX(-18px); opacity: 0; } 65%, 100% { transform: translateX(0); opacity: 1; } }
+  @keyframes walletSlide3 { 0%, 55% { transform: translateX(-18px); opacity: 0; } 85%, 100% { transform: translateX(0); opacity: 1; } }
+
+  .perf-paw-tap { transform-box: fill-box; transform-origin: left center; animation: pawTap 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+  .perf-heart-ripple { transform-box: fill-box; transform-origin: center; animation: heartRipple 1.9s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+  .perf-heart-fill { animation: heartFill 1.9s ease-in-out infinite; }
+  .perf-airdrop { animation: airdropBeam 1.7s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+  .perf-type-l { animation: typePawL 0.42s ease-in-out infinite; }
+  .perf-type-r { animation: typePawR 0.42s ease-in-out infinite; }
+  .perf-wave-1 { transform-box: fill-box; transform-origin: left center; animation: waveArc1 2.2s ease-out infinite; }
+  .perf-wave-2 { transform-box: fill-box; transform-origin: left center; animation: waveArc2 2.2s ease-out 0.65s infinite; }
+  .perf-card-hi { animation: cardHighlight 2.2s ease-in-out infinite; }
+  .perf-w1 { animation: walletSlide1 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+  .perf-w2 { animation: walletSlide2 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+  .perf-w3 { animation: walletSlide3 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+
+  .mini-ear-breath { animation: earGlow 2.2s ease-in-out infinite; }
+  .mini-pupil-scan { animation: pupilGlide 2.6s ease-in-out infinite; }
+
+  /* Bottom 3-tab active pill */
+  .nav-tab-active {
+    background: #EFEFF1;
+    color: #111111;
+    font-weight: 600;
+  }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+</style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center py-3 px-3">
+
+  <!-- External Quick Demo Strip (Outside Phone) -->
+  <div class="w-full max-w-[396px] mb-2.5 flex items-center gap-1 bg-white/90 p-0.5 rounded-full border border-black/5 overflow-x-auto no-scrollbar text-[11px]">
+    <span class="pl-2 pr-1 text-[10px] text-neutral-400 shrink-0">快测</span>
+    <button data-quick="yangke_rich" class="quick-btn px-2.5 py-1 rounded-full bg-[#111111] text-white font-medium shrink-0 tactile">有事早报</button>
+    <button data-quick="yangke_quiet" class="quick-btn px-2.5 py-1 rounded-full text-neutral-500 hover:text-neutral-900 shrink-0 tactile">风平浪静</button>
+    <button data-quick="yangke_vip" class="quick-btn px-2.5 py-1 rounded-full text-neutral-500 hover:text-neutral-900 shrink-0 tactile">重点提醒</button>
+    <button data-quick="huoke_live" class="quick-btn px-2.5 py-1 rounded-full text-neutral-500 hover:text-neutral-900 shrink-0 tactile">抖音获客</button>
+    <button data-quick="huoke_auth" class="quick-btn px-2.5 py-1 rounded-full text-neutral-500 hover:text-neutral-900 shrink-0 tactile">抖音首绑</button>
+    <button data-quick="goals_view" class="quick-btn px-2.5 py-1 rounded-full text-neutral-500 hover:text-neutral-900 shrink-0 tactile">任务页</button>
+    <button data-quick="wx_offline" class="quick-btn px-2.5 py-1 rounded-full text-neutral-500 hover:text-neutral-900 shrink-0 tactile">云端掉线</button>
+    <button data-quick="wx_onboard" class="quick-btn px-2.5 py-1 rounded-full text-neutral-500 hover:text-neutral-900 shrink-0 tactile">微信首绑</button>
+  </div>
+  <div class="w-full max-w-[396px] mb-2 flex items-center gap-1 bg-white/75 p-0.5 rounded-full border border-black/5 overflow-x-auto no-scrollbar text-[11px]">
+    <span class="pl-2 pr-1 text-[10px] text-neutral-400 shrink-0">模拟回复</span>
+    <button data-say="帮我给这几位都点个赞" class="say-btn px-2 py-0.5 rounded-full text-neutral-600 hover:bg-white shrink-0 tactile">「都点个赞」</button>
+    <button data-say="帮我给周明拟句评论" class="say-btn px-2 py-0.5 rounded-full text-neutral-600 hover:bg-white shrink-0 tactile">「给周明拟评论」</button>
+    <button data-say="发第1句" class="say-btn px-2 py-0.5 rounded-full text-neutral-600 hover:bg-white shrink-0 tactile">「发第1句」</button>
+    <button data-say="帮我逗一下王总" class="say-btn px-2 py-0.5 rounded-full text-neutral-600 hover:bg-white shrink-0 tactile">「逗一下王总」</button>
+    <button data-say="陈厂长已加微信，转去养客" class="say-btn px-2 py-0.5 rounded-full text-neutral-600 hover:bg-white shrink-0 tactile">「转去养客」</button>
+    <button data-say="中午12点提醒我回周明" class="say-btn px-2 py-0.5 rounded-full text-neutral-600 hover:bg-white shrink-0 tactile">「中午提醒我」</button>
+    <button id="btn-demo-waits" class="px-2.5 py-0.5 rounded-full bg-[#111111] text-white font-medium shrink-0 tactile">质感等待态</button>
+    <button id="btn-demo-exprs" class="px-2.5 py-0.5 rounded-full bg-white text-[#111111] border border-black/10 font-medium shrink-0 tactile">8 种微神态</button>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-[#1C1C1E] text-white text-xs font-medium shadow-xl msg-spring"></div>
+
+  <!-- PURE REAL-MUSE FULL APP PHONE SHELL -->
+  <div class="phone-shell w-full max-w-[396px] h-[775px] max-h-[88vh] rounded-[44px] overflow-hidden flex flex-col relative">
+
+    <!-- TOP FLOATING FROSTED HEADER WITH LIVING MASCOT -->
+    <div class="absolute top-0 left-0 right-0 z-20 pointer-events-none">
+      <div class="top-veil h-[118px] w-full absolute top-0 left-0"></div>
+
+      <!-- Status Bar -->
+      <div class="relative z-10 px-8 pt-3.5 pb-1 flex items-center justify-between text-[13px] font-semibold text-[#111111]">
+        <span id="status-clock">08:30</span>
+        <div class="flex items-center gap-1.5">
+          <i data-lucide="wifi" class="w-4 h-4"></i>
+          <i data-lucide="battery-full" class="w-5 h-5"></i>
+        </div>
+      </div>
+
+      <!-- Left Menu · Center Living Mascot + Dynamic Status Pill · Right Dual Pill -->
+      <div class="relative z-10 px-4 pt-1 flex items-start justify-between pointer-events-auto">
+        <button id="btn-menu" class="glass-pill tactile w-11 h-11 rounded-full flex flex-col items-center justify-center gap-1.5" title="账号、往期回顾与偏好">
+          <span class="w-4 h-[1.8px] bg-[#111111] rounded-full"></span>
+          <span class="w-4 h-[1.8px] bg-[#111111] rounded-full"></span>
+        </button>
+
+        <!-- LIVING MASCOT + DYNAMIC STATUS PILL -->
+        <button id="btn-avatar" class="mascot-wrap mood-watching -mt-1 tactile" title="点我查看抖音/微信连接与运行状态">
+          <div class="radar-ring"></div>
+          <div class="radar-ring radar-ring-2"></div>
+          <div class="alert-ring hidden" id="alert-ring"></div>
+          <!-- Cross-Tab Background Progress Relay Ring -->
+          <svg id="avatar-progress-svg" viewBox="0 0 64 64" class="hidden absolute -top-[4px] left-1/2 -translate-x-1/2 w-[62px] h-[62px] -rotate-90 pointer-events-none z-15">
+            <circle cx="32" cy="32" r="29" fill="none" stroke="rgba(0,0,0,0.08)" stroke-width="2.4"/>
+            <circle id="avatar-progress-circle" cx="32" cy="32" r="29" fill="none" stroke="#111111" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="182.2" stroke-dashoffset="182.2" style="transition: stroke-dashoffset 0.35s ease;"/>
+          </svg>
+
+          <div class="mascot-avatar w-[54px] h-[54px] rounded-full bg-[#F5F5F7] shadow-[0_6px_18px_-4px_rgba(0,0,0,0.14)] flex items-center justify-center overflow-hidden border border-white relative z-10">
+            <svg viewBox="0 0 64 64" class="w-full h-full">
+              <defs>
+                <radialGradient id="sokerBlack" cx="35%" cy="26%" r="70%">
+                  <stop offset="0%" stop-color="#47474E"/>
+                  <stop offset="46%" stop-color="#202024"/>
+                  <stop offset="100%" stop-color="#0D0D0F"/>
+                </radialGradient>
+                <radialGradient id="sokerEarGlow" cx="50%" cy="50%" r="55%">
+                  <stop offset="0%" stop-color="#FFFDF7"/>
+                  <stop offset="72%" stop-color="#FEF3C7"/>
+                  <stop offset="100%" stop-color="#FDE68A"/>
+                </radialGradient>
+              </defs>
+
+              <g class="mascot-face-group">
+                <!-- Matte-Black Vinyl Torso -->
+                <path d="M21 58 C21 48, 24 44, 31 44 C38 44, 41 48, 41 58 Z" fill="url(#sokerBlack)"/>
+                <!-- Signature Optical Warm Ear-Light -->
+                <g transform="translate(49.5, 31) rotate(12)">
+                  <rect x="-4.5" y="-7.5" width="9" height="15" rx="4.5" fill="url(#sokerBlack)"/>
+                  <rect class="ear-light" x="-1.8" y="-5" width="4.2" height="10" rx="2.1" fill="url(#sokerEarGlow)"/>
+                </g>
+                <!-- Big Matte-Black Vinyl Head -->
+                <ellipse cx="30" cy="30" rx="20.5" ry="18.5" fill="url(#sokerBlack)"/>
+
+                <!-- 1. Normal / Watching (Poised big white eyes + subtle blink) -->
+                <g id="expr-normal">
+                  <ellipse cx="22.5" cy="30" rx="6.2" ry="7.6" transform="rotate(6 22.5 30)" fill="#FFFFFF"/>
+                  <ellipse cx="35.5" cy="31" rx="6.6" ry="7.8" transform="rotate(-4 35.5 31)" fill="#FFFFFF"/>
+                  <g class="pupil-scan">
+                    <circle class="mascot-eye" cx="23.4" cy="30.5" r="2.6" fill="#111111"/>
+                    <circle class="mascot-eye" cx="35" cy="31.5" r="2.7" fill="#111111"/>
+                  </g>
+                </g>
+
+                <!-- 2. Celebrate (Restrained sleek white arcs, zero confetti) -->
+                <g id="expr-celebrate" class="hidden">
+                  <path d="M17.8 31.5 Q22.2 25.8 26.6 31.5" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+                  <path d="M31.2 32 Q35.6 26.3 40 32" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+                </g>
+
+                <!-- 3. Laugh (Warm relaxed smile arcs, no cartoon bounce) -->
+                <g id="expr-laugh" class="hidden">
+                  <path d="M17.2 31.2 Q22 24.8 26.8 31.2" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/>
+                  <path d="M30.8 31.8 Q35.6 25.4 40.4 31.8" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/>
+                </g>
+
+                <!-- 4. Magnifier / Focus Scan (Focused pupils gliding smoothly, zero cartoon prop) -->
+                <g id="expr-magnifier" class="hidden">
+                  <ellipse cx="22.5" cy="30" rx="6" ry="7.4" fill="#FFFFFF"/>
+                  <ellipse cx="35.5" cy="30.8" rx="6.6" ry="7.8" fill="#FFFFFF"/>
+                  <g class="pupil-scan">
+                    <circle cx="24" cy="30.2" r="2.7" fill="#111111"/>
+                    <circle cx="36.8" cy="30.8" r="2.9" fill="#111111"/>
+                    <circle cx="35.8" cy="29.6" r="0.9" fill="#FFFFFF"/>
+                  </g>
+                </g>
+
+                <!-- 5. Facepalm / Offline (Subtle paw raised near lower cheek, calm) -->
+                <g id="expr-facepalm" class="hidden">
+                  <ellipse cx="22.5" cy="29.5" rx="5.8" ry="6.8" fill="#FFFFFF"/>
+                  <ellipse cx="35.5" cy="30" rx="6" ry="7" fill="#FFFFFF"/>
+                  <circle cx="22.8" cy="31.5" r="2.3" fill="#111111"/>
+                  <circle cx="35.2" cy="32" r="2.3" fill="#111111"/>
+                  <ellipse cx="23.5" cy="38.5" rx="5.6" ry="6.2" transform="rotate(-12 23.5 38.5)" fill="url(#sokerBlack)" stroke="#3F3F46" stroke-width="0.7"/>
+                  <ellipse cx="35" cy="39" rx="5.6" ry="6.2" transform="rotate(12 35 39)" fill="url(#sokerBlack)" stroke="#3F3F46" stroke-width="0.7"/>
+                </g>
+
+                <!-- 6. Starry / High-Value Signal (Subtle luminous ivory catchlight in pupils) -->
+                <g id="expr-starry" class="hidden">
+                  <ellipse cx="22.5" cy="30" rx="6.4" ry="7.8" fill="#FFFFFF"/>
+                  <ellipse cx="35.5" cy="31" rx="6.8" ry="8" fill="#FFFFFF"/>
+                  <circle cx="23" cy="30.4" r="3" fill="#111111"/>
+                  <circle cx="35.4" cy="31.2" r="3.1" fill="#111111"/>
+                  <circle cx="21.8" cy="29" r="1.15" fill="#FEF08A"/>
+                  <circle cx="34.2" cy="29.8" r="1.15" fill="#FEF08A"/>
+                </g>
+
+                <!-- 7. Curious / Analyze Leads (Signature paw on chin, looking slightly up) -->
+                <g id="expr-curious" class="hidden">
+                  <ellipse cx="22.5" cy="29.5" rx="6" ry="7.4" fill="#FFFFFF"/>
+                  <ellipse cx="35.5" cy="30.5" rx="6.5" ry="7.6" fill="#FFFFFF"/>
+                  <circle cx="24" cy="28" r="2.5" fill="#111111"/>
+                  <circle cx="37" cy="29" r="2.6" fill="#111111"/>
+                  <ellipse cx="24" cy="44" rx="5.2" ry="6.2" transform="rotate(-12 24 44)" fill="url(#sokerBlack)" stroke="#3F3F46" stroke-width="0.7"/>
+                </g>
+
+                <!-- 8. Sweat / Calm Empathy (Gentle relaxed half-lids, zero cartoon drop) -->
+                <g id="expr-sweat" class="hidden">
+                  <ellipse cx="22.5" cy="31.2" rx="5.8" ry="5.2" fill="#FFFFFF"/>
+                  <ellipse cx="35.5" cy="31.6" rx="6" ry="5.3" fill="#FFFFFF"/>
+                  <circle cx="22.5" cy="32.2" r="2.1" fill="#111111"/>
+                  <circle cx="35.5" cy="32.6" r="2.1" fill="#111111"/>
+                  <path d="M16 26.5 Q22.5 28.8 29 26.5" fill="none" stroke="#202024" stroke-width="3"/>
+                  <path d="M29 27 Q35.5 29.3 42 27" fill="none" stroke="#202024" stroke-width="3"/>
+                </g>
+              </g>
+            </svg>
+          </div>
+
+          <div class="-mt-2 px-3 py-0.5 rounded-2xl bg-white/95 shadow-[0_2px_10px_rgba(0,0,0,0.08)] border border-black/5 text-center leading-tight relative z-20 max-w-[168px]">
+            <div class="text-[11.5px] font-medium text-[#111111]">Soker</div>
+            <div class="flex items-center justify-center gap-1 mt-0.5">
+              <span id="status-dot" class="status-dot bg-emerald-500 dot-pulse"></span>
+              <span id="avatar-sub" class="text-[10px] text-neutral-500 truncate">留意 88 位 · 一切安稳</span>
+            </div>
+          </div>
+        </button>
+
+        <button id="btn-right-2" class="glass-pill tactile w-11 h-11 rounded-full flex items-center justify-center text-[#111111]" title="客户本（新线索 · 在养着）">
+          <i data-lucide="users" class="w-[18px] h-[18px] stroke-[1.75]"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- MAIN CONTENT VIEWPORT (Switches cleanly across 3 Tabs) -->
+    <div id="main-viewport" class="flex-1 overflow-y-auto no-scrollbar px-4 pt-[124px] pb-[154px] space-y-3.5 bg-white"></div>
+
+    <!-- BOTTOM FLOATING STACK: INPUT BAR + 3-TAB MUSE CAPSULE -->
+    <div class="absolute bottom-0 left-0 right-0 z-20 px-4 pb-4 pt-5 bg-gradient-to-t from-white via-white/95 to-transparent space-y-2.5">
+      <!-- Floating Input Pill -->
+      <div class="glass-pill rounded-full h-[46px] px-4 flex items-center gap-2.5">
+        <button id="btn-plus" class="tactile text-[#111111] hover:opacity-60 shrink-0" title="快捷指令">
+          <i data-lucide="plus" class="w-[19px] h-[19px] stroke-[1.8]"></i>
+        </button>
+        <input id="chat-input" type="text" placeholder="发消息，或直接派一个新任务..." class="flex-1 bg-transparent text-[14.5px] text-[#111111] placeholder:text-neutral-400 outline-none" />
+        <button id="btn-mic" class="tactile text-[#111111] hover:opacity-60 shrink-0" title="语音输入">
+          <i data-lucide="mic" class="w-[18px] h-[18px] stroke-[1.7]"></i>
+        </button>
+        <button id="btn-send" class="hidden tactile px-3 py-1 rounded-full bg-[#111111] text-white text-xs font-medium shrink-0">发送</button>
+      </div>
+
+      <!-- 3-Tab Muse Floating Navigation Capsule -->
+      <div class="glass-pill rounded-full p-1 flex items-center justify-between gap-1">
+        <button data-tab="huoke" class="nav-tab flex-1 h-[40px] rounded-full flex items-center justify-center gap-1.5 text-[13px] text-neutral-500 tactile relative">
+          <i data-lucide="compass" class="w-[16px] h-[16px] stroke-[1.9]"></i>
+          <span>获客</span>
+          <span id="badge-huoke" class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+        </button>
+        <button data-tab="yangke" class="nav-tab nav-tab-active flex-1 h-[40px] rounded-full flex items-center justify-center gap-1.5 text-[13px] tactile relative">
+          <i data-lucide="message-circle" class="w-[16px] h-[16px] stroke-[1.9]"></i>
+          <span>养客</span>
+        </button>
+        <button data-tab="goals" class="nav-tab flex-1 h-[40px] rounded-full flex items-center justify-center gap-1.5 text-[13px] text-neutral-500 tactile relative">
+          <i data-lucide="target" class="w-[16px] h-[16px] stroke-[1.9]"></i>
+          <span>任务</span>
+          <span id="badge-goals" class="px-1.5 py-0.2 rounded-full bg-[#111111] text-white text-[10px] font-medium leading-[15px]">3</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Sheet (Goal Chat / Article Deep-Read / Scope Picker / Global Drawer) -->
+    <div id="sheet-backdrop" class="hidden absolute inset-0 z-30 bg-black/20 backdrop-blur-[2px] flex items-end">
+      <div class="w-full bg-white rounded-t-[30px] px-6 pt-3 pb-7 max-h-[84%] overflow-y-auto shadow-2xl msg-spring">
+        <div class="w-9 h-1 rounded-full bg-neutral-200 mx-auto mb-4"></div>
+        <div id="sheet-content"></div>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+// ==========================================
+// UNIFIED CROSS-TAB STATE (Shared Memory!)
+// ==========================================
+const state = {
+  activeTab: 'yangke', // 'huoke' | 'yangke' | 'goals'
+  douyinAuthed: true,
+  wxConnected: true,
+  pushBound: true,
+  reportTime: '08:30',
+  toneStyle: 'playful', // 'playful' | 'crisp'
+  scopeCount: 88,
+  douyinUnread: true,
+  qrTimer: null,
+  qrSeconds: 178,
+  pushQrTimer: null,
+  pushQrSeconds: 120,
+  lastDraftKey: null,
+  bgTask: null, // { originTab, shortLabel, pct, kind }
+  douyinPersona: '江浙沪制造业老板 · 出海/电价/ERP · 七座车家用',
+
+  // Shared Customer Notebook ("客户本": 在养着 + 新线索, zero CRM form fields!)
+  vips: [
+    { id: 'v1', name: '周明', note: '制造大客户 · 精密部件', on: true, focus: '最近连着看东南亚建厂成本，卡在越南电价涨 18% 和本地 ERP 税务审计', lastTouch: '今天 08:30 早报已提炼长文要点' },
+    { id: 'v2', name: '陈雨桐', note: '意向 L7 · 近期试驾', on: true, focus: '下周带娃自驾往北，正在打听沿途高速补电方便的站点', lastTouch: '昨天 21:10 朋友圈新动态' },
+    { id: 'v3', name: '王总', note: '制造大客户 · 爱海钓', on: true, focus: '周末又去海钓“空军”嘴硬说风大，适合轻松开玩笑保持热度', lastTouch: '昨晚海钓动态' },
+    { id: 'v4', name: '赵景明', note: '意向七座', on: false, focus: '周日在城里，念叨想亲手量一下七座后车门开口大小', lastTouch: '今天刚回复了你的私信' },
+    { id: 'v5', name: '林疏影', note: '已成交老客 · 45天未联', on: false, focus: '昨晚发了孩子期末升学感叹，适合低压力暖场', lastTouch: '45 天前最后一次互动' }
+  ],
+  douyinLeads: [
+    { id: 'dl1', name: '@陈厂长-苏州精密', level: '高意向', snippet: '留言「明年打算搬两条线去越南，税务审计谁懂？」', status: '待破冰' },
+    { id: 'dl2', name: '@大鹏带俩娃', level: '高意向', snippet: '评论「二排装俩安全座椅，后备箱还能塞露营车不？」', status: '待回复' },
+    { id: 'dl3', name: '@老李做汽配', level: '中意向', snippet: '连赞 3 条出海降本视频并留言求测算表', status: '待破冰' }
+  ],
+
+  // Process Control Timeline ("动态": auto-summarized chat work logs by task)
+  activityFeed: [
+    {
+      id: 'af1',
+      time: '今天 10:05',
+      category: '抖音获客',
+      summary: '巡逻「东南亚建厂」「七座测评」评论区 42 条，过滤 19 条同行引流，完成 3 位主页验真，捞出 @陈厂长-苏州精密 等 3 条真实线索。'
+    },
+    {
+      id: 'af2',
+      time: '今天 08:30',
+      category: '微信养客 · 早报',
+      summary: '扫描 88 位关注客户近 12 小时动态，跳过 5 条硬广；深读周明转发的《东南亚建厂隐性成本复盘》提炼出电价涨 18% 与 ERP 税务审计卡点。'
+    },
+    {
+      id: 'af3',
+      time: '昨天 17:40',
+      category: '任务 · 行业写朋友圈',
+      summary: '抓取 2 条制造出海最新动态，已起草下周二朋友圈观察配文并存进任务待你过目。'
+    }
+  ],
+
+  // Tab 1: Douyin Huoke messages
+  huokeMessages: [],
+
+  // Tab 2: WeChat Yangke messages
+  yangkeMessages: [],
+
+  // Tab 3: Grounded Recommended Tasks (Short crisp titles, rich pre-filled chat prompts!)
+  recommendedTasks: [
+    {
+      id: 'rt1',
+      typeTag: '重要客户',
+      title: '盯紧重要客户动态',
+      prefill: '特别盯紧周明，只要他发朋友圈或转发文章立刻提醒我，顺手帮我备好接话思路',
+      tag: '暖客关联',
+      desc: '锁定你最在乎的大客户，发朋友圈或转长文第一时间提醒并给切入点',
+      cadence: '有动态实时提醒',
+      ammo: '已绑定周明的朋友圈监控，只要他发动态或转行业文章我会第一时间带着接话思路叫你。',
+      added: false
+    },
+    {
+      id: 'rt2',
+      typeTag: '时事热点',
+      title: '每日客户谈资热点',
+      prefill: '每天早报顺带挑 1 条适合跟客户聊的时事热点，帮我准备一句自然开场白',
+      tag: '社交谈资',
+      desc: '每天从最新时事里挑 1 条不敏感、好聊的话题，见客户不怕冷场',
+      cadence: '每天早报附带',
+      ammo: '今日备选谈资：冷空气降温 + 年底出海供应链新动态，已准备好 2 句自然开场白。',
+      added: false
+    },
+    {
+      id: 'rt3',
+      typeTag: '职业相关',
+      title: '行业新闻 · 帮我写朋友圈',
+      prefill: '每周二、五抓 2 条制造出海或新能源行业大新闻，顺手帮我写一条不像广告的朋友圈配文',
+      tag: '专业人设',
+      desc: '帮你追本行业干货新闻，直接写成像真人分享、不像硬广的朋友圈文案',
+      cadence: '每周二 / 五推送',
+      ammo: '已盯紧制造出海与新能源行业信源，下周二 09:00 给你送第一条朋友圈配文草稿。',
+      added: false
+    },
+    {
+      id: 'rt4',
+      typeTag: '轻松陪伴',
+      title: '天气提醒与轻松一刻',
+      prefill: '每天早上出门前顺口报一下本地天气和穿衣，顺带讲个 2 句话轻松小段子',
+      tag: '生活陪伴',
+      desc: '不止聊工作，早上出门前关心天气顺带逗你乐一下，轻松开启一天',
+      cadence: '每天 08:00 推送',
+      ammo: '明早 08:00 会顺口提醒你杭州降温 6℃ 记得加件外套，再附一个小段子。',
+      added: false
+    }
+  ],
+
+  // Tab 3: Grounded Active Tasks (100% technically real!)
+  goals: [
+    {
+      id: 'g0',
+      typeTag: '重要客户',
+      title: '特别盯紧周明朋友圈与转发文章',
+      source: '暖客关联 · 实时监测',
+      status: 'active',
+      progressText: '实时盯盘中',
+      progressPct: 80,
+      nextAction: '刚读完他转发的《东南亚建厂隐性成本复盘》，提炼出越南电价涨 18% 与税务审计',
+      cadence: '有动态实时提醒',
+      ammo: `周明最新动态：转发《东南亚建厂隐性成本复盘》，配文愁明年预算。
+
+核心切入点：越南电价涨 18% + 本地 ERP 税务审计。你可以直接点下面去养客拟 3 句评论，或在下方改一下盯盘要求。`,
+      linkedDraftKey: 'zhou_comment',
+      history: []
+    },
+    {
+      id: 'g1',
+      typeTag: '时事热点',
+      title: '每天早报顺带 1 条客户谈资热点',
+      source: '社交谈资 · 每日早报',
+      status: 'active',
+      progressText: '每日更新',
+      progressPct: 60,
+      nextAction: '今天备好「冷空气降温」和「年底制造业出海成本盘点」两条好聊的开场白',
+      cadence: '每天 08:30 随早报送达',
+      ammo: `今日谈资备忘：
+1. 本地降温 6℃，适合跟所有老客自然开场；
+2. 东南亚电价与供应链最新动态，适合跟制造类老板聊。
+
+想换其他领域的热点（比如股市、育儿、新能源），直接在下面改完发送就行。`,
+      linkedDraftKey: null,
+      history: []
+    },
+    {
+      id: 'g2',
+      typeTag: '职业相关',
+      title: '每周帮我抓 2 条行业新闻写朋友圈',
+      source: '专业人设 · 每周二/五',
+      status: 'active',
+      progressText: '已出 2 期',
+      progressPct: 50,
+      nextAction: '下期草稿已备好：结合东南亚电价涨价写了一句不带推销味的行业观察',
+      cadence: '每周二、五 09:00',
+      ammo: `下期朋友圈配文草稿：
+「最近跟好几个做精密加工的老板聊，明年出海最容易算漏的不是厂房租金，而是电价浮升和本地税务审计。提前把隐性账算透，比盲目抢进度踏实得多。」
+
+想调口吻（更口语/更短）直接在下面说就行。`,
+      linkedDraftKey: null,
+      history: []
+    }
+  ]
+};
+
+const DRAFT_BANK = {
+  dy_chen: {
+    tab: 'huoke',
+    target: '@陈厂长-苏州精密',
+    channel: '抖音私信',
+    intro: '给 **@陈厂长-苏州精密** 拟了 3 条不招烦的抖音破冰私信（紧扣他在评论区问的越南电价和税务审计）：',
+    options: [
+      { tag: '直接递干货', text: '陈厂长您好，刚看到您问越南搬线电价和税务审计。我们刚帮苏州两家精密件厂算过这套账，有一份避坑清单，需要发您参考下不？' },
+      { tag: '轻巧搭话', text: '陈厂长也在看越南搬线呀？今年那边电价浮升和本地 ERP 审计确实坑多，咱同行交流下？' },
+      { tag: '极简问候', text: '陈总好，看到您问东南亚建厂税务的事，这块我正好经手过几个案例，方便加个微信发您一份测算表？' }
+    ]
+  },
+  dy_dapeng: {
+    tab: 'huoke',
+    target: '@大鹏带俩娃',
+    channel: '抖音评论回复',
+    intro: '在 **@大鹏带俩娃** 评论下直接回一句最自然，先帮他解答再顺势引私信：',
+    options: [
+      { tag: '实测解答', text: '亲测装俩安全座椅后，三排折一半能横塞一辆折叠露营车外加两个登机箱，我手机里有实拍尺寸图，需要发你看看不？' },
+      { tag: '奶爸共鸣', text: '带俩娃出门露营车绝对是刚需哈哈，这台后备箱开口够大，我整理过几个带娃实装方案，私你参考？' },
+      { tag: '简短干脆', text: '塞得下！俩座椅+露营车我帮客户实测过，私信发你一张装车图最直观。' }
+    ]
+  },
+  zhao_dm: {
+    tab: 'yangke',
+    target: '赵景明',
+    channel: '私信',
+    intro: '给 **赵景明** 拟了 3 句约时间的私信，挑一句顺口的直接发：',
+    options: [
+      { tag: '直接约时间', text: '赵总，周日下午您几点方便？我把七座那台开到您附近，您亲手拉一下后车门最直观。' },
+      { tag: '轻巧自然', text: '太巧了赵总，我周日也在城里，顺路把车开过去给您看看后车门开口？十分钟不耽误您事。' },
+      { tag: '带点人情味', text: '赵总周日安排好了吗？之前您念叨想量一下后车门，我正好有台现车，周日随时招呼我。' }
+    ]
+  },
+  zhou_comment: {
+    tab: 'yangke',
+    target: '周明',
+    channel: '朋友圈评论',
+    intro: '结合他转的那篇《东南亚建厂隐性成本复盘》（**越南电价涨 18%** + **本地 ERP 税务审计**），拟了 3 条评论：',
+    options: [
+      { tag: '专业共鸣', text: '周总抓得很准，今年好几家去越南的厂子都是算漏了电价浮升和本地税务审计这块隐性账。' },
+      { tag: '轻松递话', text: '这篇写得太实在了，上次听您提明年东南亚布局，电价和税务那块确实得提前留余量。' },
+      { tag: '顺势约聊', text: '干货很硬，我们刚帮两家精密件同行做完越南成本测算，周总有空喝杯咖啡给您带一份参考？' }
+    ]
+  },
+  chen_comment: {
+    tab: 'yangke',
+    target: '陈雨桐',
+    channel: '朋友圈评论',
+    intro: '给 **陈雨桐** 的北线自驾补电朋友圈拟了 3 条评论：',
+    options: [
+      { tag: '实用干货', text: '往北过了服务区下高速 3 公里有个超充站，旁边刚好有咖啡厅，我把定位发你？' },
+      { tag: '轻巧自然', text: '北线现在补电挺顺的，有几个带母婴室的快充点特省心，出发前我甩你清单。' },
+      { tag: '顺带种草', text: '带娃跑长途最怕等充电，那条线我熟，哪几个站不用排队我整理好发你～' }
+    ]
+  },
+  wang_joke: {
+    tab: 'yangke',
+    target: '王总',
+    channel: '朋友圈评论',
+    intro: '给 **王总** 的“空军海钓”拟了 3 句轻松调侃，绝不聊工作，纯拉近关系：',
+    options: [
+      { tag: '会心一笑', text: '王总这叫重在参与，鱼护轻一点回家路上省油哈哈。' },
+      { tag: '顺坡下驴', text: '风大鱼不咬钩，说明今天的鱼都很懂避险，王总下次带我沾沾仙气～' },
+      { tag: '极简调侃', text: '照片构图满分，就是桶里有点过于环保了哈哈！' }
+    ]
+  }
+};
+
+// ==========================================
+// LIVING MASCOT CONTROLLER (Mood + Animation + Pill Copy)
+// ==========================================
+let celebrateTimeout = null;
+let currentMood = 'watching';
+
+function setMascotMood(mood, subText, temporaryMs = 0) {
+  const wrap = document.getElementById('btn-avatar');
+  const dot = document.getElementById('status-dot');
+  const sub = document.getElementById('avatar-sub');
+  const alertRing = document.getElementById('alert-ring');
+
+  const allMoods = ['idle', 'watching', 'hunting', 'thinking', 'alert', 'goal', 'celebrate', 'warn', 'laugh', 'facepalm', 'magnifier', 'starry', 'curious', 'sweat'];
+  allMoods.forEach(m => wrap.classList.remove('mood-' + m));
+  wrap.classList.add('mood-' + mood);
+
+  alertRing.classList.toggle('hidden', mood !== 'alert' && mood !== 'starry');
+
+  // Map mood -> facial expression layer
+  const exprMap = {
+    idle: 'normal',
+    watching: 'normal',
+    goal: 'normal',
+    hunting: 'magnifier',
+    thinking: 'magnifier',
+    magnifier: 'magnifier',
+    celebrate: 'celebrate',
+    laugh: 'laugh',
+    facepalm: 'facepalm',
+    warn: 'facepalm',
+    alert: 'starry',
+    starry: 'starry',
+    curious: 'curious',
+    sweat: 'sweat'
+  };
+  const activeExpr = exprMap[mood] || 'normal';
+  ['normal', 'celebrate', 'laugh', 'magnifier', 'facepalm', 'starry', 'curious', 'sweat'].forEach(ex => {
+    const el = document.getElementById('expr-' + ex);
+    if (el) el.classList.toggle('hidden', ex !== activeExpr);
+  });
+
+  // Status dot color
+  dot.className = 'status-dot';
+  if (mood === 'hunting' || mood === 'alert' || mood === 'starry' || mood === 'laugh') dot.classList.add('bg-amber-500', 'dot-pulse');
+  else if (mood === 'watching' || mood === 'celebrate') dot.classList.add('bg-emerald-500', 'dot-pulse');
+  else if (mood === 'thinking' || mood === 'magnifier' || mood === 'curious') dot.classList.add('bg-[#111111]', 'dot-pulse');
+  else if (mood === 'goal') dot.classList.add('bg-indigo-500', 'dot-pulse');
+  else if (mood === 'sweat') dot.classList.add('bg-sky-400', 'dot-pulse');
+  else if (mood === 'warn' || mood === 'facepalm') dot.classList.add('bg-rose-400', 'dot-pulse');
+  else dot.classList.add('bg-neutral-300');
+
+  sub.classList.remove('pill-text-swap');
+  void sub.offsetWidth;
+  sub.textContent = subText;
+  sub.classList.add('pill-text-swap');
+
+  if (temporaryMs > 0) {
+    clearTimeout(celebrateTimeout);
+    celebrateTimeout = setTimeout(() => syncRestingMascot(), temporaryMs);
+  } else {
+    currentMood = mood;
+  }
+}
+
+function updateAvatarProgressRing(show, pct = 0) {
+  const svg = document.getElementById('avatar-progress-svg');
+  const circle = document.getElementById('avatar-progress-circle');
+  if (!svg || !circle) return;
+  svg.classList.toggle('hidden', !show);
+  if (show) {
+    const circum = 182.2;
+    circle.style.strokeDashoffset = String(circum * (1 - Math.min(100, Math.max(0, pct)) / 100));
+  }
+}
+
+function syncRestingMascot() {
+  // Cross-tab progress relay: if a background task is running on another tab, show the circular ring!
+  if (state.bgTask) {
+    const onOtherTab = state.activeTab !== state.bgTask.originTab;
+    updateAvatarProgressRing(onOtherTab, state.bgTask.pct);
+    if (onOtherTab) {
+      setMascotMood('thinking', `${state.bgTask.shortLabel} ${state.bgTask.pct}%`);
+    } else {
+      setMascotMood(state.bgTask.kind === 'like' ? 'hunting' : 'thinking', `${state.bgTask.shortLabel}…`);
+    }
+    return;
+  }
+  updateAvatarProgressRing(false, 0);
+  if (state.activeTab === 'huoke') {
+    if (!state.douyinAuthed) setMascotMood('idle', '未授权抖音');
+    else setMascotMood('hunting', '抖音巡逻中 · 3 条新线索');
+  } else if (state.activeTab === 'yangke') {
+    if (!state.wxConnected) setMascotMood('idle', '未连接微信');
+    else setMascotMood('watching', `留意 ${state.scopeCount} 位 · 一切安稳`);
+  } else if (state.activeTab === 'goals') {
+    const activeCnt = state.goals.filter(g => g.status === 'active').length;
+    setMascotMood('goal', `执行 ${activeCnt} 个任务中`);
+  }
+}
+
+function renderMarkdown(text) {
+  const inline = s => s.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  const blocks = text.trim().split(/\n\n+/);
+  return blocks.map(block => {
+    const lines = block.split('\n');
+    const isList = lines.every(l => /^\s*[-•]\s+/.test(l));
+    if (isList) return `<ul>${lines.map(l => `<li>${inline(l.replace(/^\s*[-•]\s+/, ''))}</li>`).join('')}</ul>`;
+    return `<p>${lines.map(inline).join('<br>')}</p>`;
+  }).join('');
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(window._t);
+  window._t = setTimeout(() => el.classList.add('hidden'), 2200);
+}
+
+function openSheet(html) {
+  document.getElementById('sheet-content').innerHTML = html;
+  document.getElementById('sheet-backdrop').classList.remove('hidden');
+  if (window.lucide) window.lucide.createIcons();
+}
+
+function closeSheet() {
+  document.getElementById('sheet-backdrop').classList.add('hidden');
+}
+document.getElementById('sheet-backdrop').addEventListener('click', e => {
+  if (e.target.id === 'sheet-backdrop') closeSheet();
+});
+
+function scrollBottom() {
+  const el = document.getElementById('main-viewport');
+  setTimeout(() => el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }), 45);
+}
+
+function updateBadges() {
+  document.getElementById('badge-huoke').classList.toggle('hidden', !state.douyinUnread);
+  const activeCnt = state.goals.filter(g => g.status === 'active').length;
+  const gBadge = document.getElementById('badge-goals');
+  gBadge.textContent = activeCnt;
+  gBadge.classList.toggle('hidden', activeCnt === 0);
+}
+
+function switchTab(tab) {
+  state.activeTab = tab;
+  if (tab === 'huoke') state.douyinUnread = false;
+  document.querySelectorAll('.nav-tab').forEach(btn => {
+    const isAct = btn.dataset.tab === tab;
+    btn.classList.toggle('nav-tab-active', isAct);
+    btn.classList.toggle('text-neutral-500', !isAct);
+  });
+  const inp = document.getElementById('chat-input');
+  if (tab === 'huoke') inp.placeholder = '说一句想找什么客户，如“盯江浙沪出海厂”';
+  else if (tab === 'yangke') inp.placeholder = '发消息，如“再随意点”“改早报时间”';
+  else inp.placeholder = '直接派个新任务，如“下周二提醒我约赵景明”';
+
+  updateBadges();
+  syncRestingMascot();
+  render();
+}
+
+// ==========================================
+// TAB 1: HUOKE (DOUYIN LEAD HUNTING)
+// ==========================================
+function loadHuokeLive() {
+  state.douyinAuthed = true;
+  state.huokeMessages = [
+    { id: 'ts_h1', role: 'time', text: '今天 10:05' },
+    {
+      id: 'h_brief_1',
+      role: 'ai',
+      trace: {
+        summary: '已扫 42 条评论 · 过滤 19 条同行引流 · 完成 3 位主页验真',
+        steps: [
+          '巡逻江浙沪「越南建厂电价」「七座家用测评」热门视频评论区',
+          '自动踢掉 19 条同行卖课与纯水军评论',
+          '逐一核对剩余 3 位主页内容与粉丝结构，确认为真实老板/买家'
+        ]
+      },
+      traceOpen: false,
+      text: `刚在抖音评论区替你转了一圈，捞出 **3 条验过真的活线索**：
+
+- **@陈厂长-苏州精密**（*验真：主页有厂房实拍 · 1.2k 粉 · 真实老板*）：在「越南建厂电价」视频下留言「明年打算搬两条线过去，税务审计谁懂？」
+- **@大鹏带俩娃**（*验真：同城晒娃日常 · 真实奶爸*）：在七座车测评下问「二排装俩安全座椅，后备箱还能塞露营车不？」
+- **@老李做汽配**（*验真：认证汽配厂 · 活跃采购*）：连着给 3 条出海降本视频点赞并求测算表
+
+@陈厂长 这条简直是送分题，要我帮你拟几句破冰私信看看吗？**先发你过目，你点头我才发**；加上微信了说一声，我帮你转去「养客」。`
+    }
+  ];
+}
+
+function loadHuokeUnauthed() {
+  state.douyinAuthed = false;
+  state.huokeMessages = [
+    { id: 'ts_h0', role: 'time', text: '今天 09:30' },
+    {
+      id: 'h_auth_1',
+      role: 'ai_actions',
+      text: `还没连抖音呢。授权后，我每天替你去 **同行视频评论区和同城热点** 里捞真正有需求的老板或买家，过滤掉水军和广告：
+
+- **只推活线索**：附带对方原话和为什么值得聊
+- **顺手交接养客**：加上微信后点一下，自动转进「养客」盯朋友圈`,
+      buttons: [
+        { id: 'btn_dy_auth', label: '授权抖音账号开始找客', sub: '仅读取公开互动线索，随时可解绑', action: 'open_dy_auth', done: false, doneText: '已完成抖音授权' }
+      ]
+    }
+  ];
+}
+
+function openDouyinAuthSheet(msgId, btnId) {
+  openSheet(`
+    <div class="space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-[#111111] text-white flex items-center justify-center font-bold text-lg">抖</div>
+        <div>
+          <div class="text-[16px] font-semibold text-[#111111]">授权 Soker 连接抖音</div>
+          <div class="text-xs text-neutral-400">仅用于按你的画像发现公开意向线索</div>
+        </div>
+      </div>
+      <div class="p-3.5 rounded-2xl bg-[#EFEFF1] text-[13px] text-neutral-700 space-y-1.5">
+        <div>• 不会替你自动发视频或乱关注</div>
+        <div>• 私信/评论草稿均由你确认后发出</div>
+        <div>• 可随时在左上角抽屉一键断开</div>
+      </div>
+      <button id="dy-auth-ok" class="tactile w-full py-3 rounded-full bg-[#111111] text-white text-[14px] font-medium">确认授权并开始巡逻</button>
+    </div>
+  `);
+  document.getElementById('dy-auth-ok').addEventListener('click', () => {
+    closeSheet();
+    state.douyinAuthed = true;
+    markBtnInList(state.huokeMessages, msgId, btnId);
+    state.huokeMessages.push({ id: 'u_dy_ok_' + Date.now(), role: 'user', text: '授权好了，帮我找江浙沪想出海建厂的老板' });
+    setMascotMood('hunting', '正在抖音评论区巡逻...', 1400);
+    render(); scrollBottom();
+    setTimeout(() => {
+      state.huokeMessages.push({
+        id: 'h_live_new_' + Date.now(),
+        role: 'ai_chips',
+        text: `连上啦！刚按「江浙沪制造业出海」替你扫了一圈评论区，先捞出 **2 条高意向**：
+
+- **@陈厂长-苏州精密**：在越南建厂电价视频下留言「明年打算搬两条线过去，税务审计谁懂？」
+- **@老李做汽配**：连着给 3 条出海降本视频点赞并求测算表`,
+        chips: [
+          { id: 'hc_n1', label: '✍️ 给陈厂长拟私信', action: 'draft_dy_chen', done: false, doneText: '✓ 已拟私信' },
+          { id: 'hc_n2', label: '🤝 标记已加微信', action: 'transfer_to_yangke', done: false, doneText: '✓ 已转入养客' }
+        ]
+      });
+      setMascotMood('celebrate', '捞到 2 条活线索 ✓', 1800);
+      render(); scrollBottom();
+    }, 900);
+  });
+}
+
+// ==========================================
+// TAB 2: YANGKE (WECHAT MOMENTS — ALL POLISHED SCENES)
+// ==========================================
+function loadYangkeRich() {
+  state.wxConnected = true;
+  document.getElementById('status-clock').textContent = state.reportTime;
+  const isCrisp = state.toneStyle === 'crisp';
+  const bodyText = isCrisp
+    ? `早，11月28日朋友圈要点（已过滤 5 条硬广）：
+
+- **赵景明**：回复周日在城里，想看七座后车门开口，建议尽快约见
+- **周明**：转发《东南亚建厂隐性成本复盘》，正文核心痛点为 **越南电价涨 18%** 与 **本地 ERP 税务审计**
+- **陈雨桐**：下周带娃自驾往北，询问沿途补电点，适合给实用建议
+
+需要我给哪位起草回复，或顺手点赞？也可以说「中午提醒我回周明」先挂进任务。`
+    : `早，周六（11月28日）朋友圈替你扫完啦，有 3 件真事值得动一动：
+
+- **赵景明回了你**：说周日在城里，念叨着想量量后车门能开多大（这基本就是把门敞开等你约了）
+- **周明转了出海长文**：配文愁明年东南亚建厂隐性账，我替你把正文啃完了，核心卡在 **越南电价涨 18%** 和 **本地 ERP 税务审计**
+- **陈雨桐问补电**：下周带娃自驾往北，问哪段下高速好补电——标准的“递枕头”时机
+
+顺带一乐：昨晚 5 条硬广直接跳过；倒是 **王总** 又去海钓“空军”了还嘴硬说风大，空了也能顺嘴逗他一句。
+
+要不要顺手给这几位点个赞，或者先帮谁拟句评论看看？现在忙的话，直接回我一句 **「中午 12 点提醒我回周明」** 我先给你挂进任务。`;
+
+  state.yangkeMessages = [
+    { id: 'ts_y1', role: 'time', text: `今天 ${state.reportTime}` },
+    {
+      id: 'y_rich',
+      role: 'ai',
+      trace: {
+        summary: '已扫完 88 位客户动态 · 啃完 1 篇长文 · 跳过 5 条硬广',
+        steps: [
+          '扫描 88 位关注客户近 12 小时朋友圈，过滤掉 5 条公司硬广',
+          '点开周明转发的《东南亚建厂隐性成本复盘》（3800 字）提炼出电价与税务审计卡点',
+          '顺手捕捉到王总海钓“空军”小彩蛋，整理成早报'
+        ]
+      },
+      traceOpen: false,
+      text: bodyText
+    }
+  ];
+}
+
+function loadYangkeQuiet() {
+  state.wxConnected = true;
+  document.getElementById('status-clock').textContent = state.reportTime;
+  state.yangkeMessages = [
+    { id: 'ts_yq', role: 'time', text: `今天 ${state.reportTime}` },
+    {
+      id: 'y_quiet',
+      role: 'ai',
+      text: `早，昨晚关注的 **${state.scopeCount} 位** 客户里没啥正经商机（4 条硬广我直接跳过了），不过挑出两个挺有意思的小彩蛋：
+
+- **王总又去海钓“空军”了**：配文嘴硬说「今天鱼口不错，就是风太大」，放大看他桶里干干净净的——老客之间开句这种玩笑，比发十条节日群发管用
+- **今早冷空气刷屏**：圈里已经有 **3 位客户** 在转降温段子和吐槽早起难，今天跟人搭话顺嘴聊两句天气，比直接问「最近忙不忙」自然多了
+
+今天不用绷着刷朋友圈。要不要我给王总点个赞，或者先拟两句玩笑话你看看？`
+    }
+  ];
+}
+
+function loadYangkeVipAlert() {
+  state.wxConnected = true;
+  document.getElementById('status-clock').textContent = '14:22';
+  state.yangkeMessages = [
+    { id: 'ts_yv', role: 'time', text: '刚刚 14:22' },
+    {
+      id: 'y_vip',
+      role: 'ai',
+      text: `叮，重点客户 **周明** 刚发朋友圈了！转了篇《东南亚建厂隐性成本复盘》，配文一句「明年预算要重算了」，隔着屏幕都能闻到焦虑味。
+
+我替你把正文速读完了，真正卡他脖子的是 **越南电价涨 18%** 和 **本地 ERP 税务审计**——正好撞在咱们拿手的点上（也贴合你「12月前拿下周明」的目标）。
+
+要不要我先替你点个赞，或者顺着这两个点拟 3 条评论发你看看？`
+    }
+  ];
+}
+
+function loadYangkeOffline() {
+  state.wxConnected = false;
+  document.getElementById('status-clock').textContent = '11:20';
+  state.yangkeMessages = [
+    { id: 'ts_off', role: 'time', text: '刚刚 11:20 · 已同步发微信推送提醒' },
+    {
+      id: 'y_off_1',
+      role: 'ai_actions',
+      text: `刚才发现你的微信 **「张航」** 掉线了，可能是手机上误点了退出登录。
+
+**放心，你的 ${state.scopeCount} 位关注名单、重点客户和 ${state.reportTime} 早报时间全都好好留着，不用重选**，连上就能接着跑：`,
+      buttons: [
+        { id: 'off_fast', label: '发确认到手机微信（免扫码）', sub: '切到微信点一下「确认登录」3 秒恢复', action: 'off_fast_confirm', done: false, doneText: '已在手机微信确认恢复' },
+        { id: 'off_qr', label: '重新扫码连回微信', sub: '若已完全退出，发给身边人或电脑扫一下', action: 'ob_start_qr', done: false, doneText: '已生成新登录二维码' }
+      ]
+    }
+  ];
+}
+
+function loadYangkeOnboard() {
+  state.wxConnected = false;
+  document.getElementById('status-clock').textContent = '09:10';
+  state.yangkeMessages = [
+    { id: 'ts_yo', role: 'time', text: '今天 09:10' },
+    {
+      id: 'y_ob_1',
+      role: 'ai_actions',
+      text: `你好，我是 **Soker**。连上微信后，我每天早上帮你看客户朋友圈和转发文章：**有真事才找你，广告直接跳过**。`,
+      buttons: [
+        { id: 'ob_conn', label: '连接微信', sub: '一会儿把码发给身边人或电脑扫一下就行', action: 'ob_start_qr', done: false, doneText: '已生成登录二维码' }
+      ]
+    }
+  ];
+}
+
+// ==========================================
+// TAB 3: GOALS (LONG-TERM AGENT TRACKING)
+// ==========================================
+function openGoalChatSheet(goalId, recommendedObj = null) {
+  const isNewRec = !!recommendedObj;
+  const g = isNewRec ? recommendedObj : state.goals.find(x => x.id === goalId);
+  if (!g) return;
+
+  const prefill = isNewRec
+    ? (g.prefill || `${g.title}（${g.cadence}）`)
+    : `${g.title}，${g.cadence}`;
+
+  if (!isNewRec && (!g.history || g.history.length === 0)) {
+    g.history = [{ role: 'ai', text: g.ammo || g.nextAction }];
+  }
+
+  const draw = (currentDraft = prefill) => {
+    const paused = !isNewRec && g.status === 'paused';
+    const bubbles = isNewRec
+      ? [{ role: 'ai', text: `这个任务我可以帮你一直盯着：${g.desc}。
+
+下面已经替你写好指令了，你可以直接改几个字，或者点发送立刻开跑：` }]
+      : g.history;
+
+    const latestNote = isNewRec
+      ? g.desc
+      : (bubbles[bubbles.length - 1]?.text || g.nextAction);
+
+    openSheet(`
+      <div class="space-y-4 pb-1">
+        <!-- Quiet Header with Single Clean More Button -->
+        <div class="flex items-center justify-between relative">
+          <div class="text-[15px] font-semibold text-[#111111]">${isNewRec ? g.title : (g.typeTag || '调整任务')}</div>
+          ${!isNewRec ? `
+            <div class="relative">
+              <button id="ts-more-btn" class="tactile w-8 h-8 rounded-full bg-[#F5F5F7] hover:bg-[#ECECEF] flex items-center justify-center text-[#111111]" title="更多操作">
+                <i data-lucide="more-horizontal" class="w-4 h-4"></i>
+              </button>
+              <div id="ts-more-menu" class="hidden absolute right-0 top-10 z-40 w-32 py-1.5 rounded-2xl bg-white shadow-[0_12px_32px_-6px_rgba(0,0,0,0.16)] border border-black/[0.06] text-[13px] msg-spring">
+                <button id="ts-done" class="w-full px-3.5 py-2 text-left text-[#111111] hover:bg-[#F5F5F7] transition-colors">标记完成</button>
+                <button id="ts-pause" class="w-full px-3.5 py-2 text-left text-[#111111] hover:bg-[#F5F5F7] transition-colors">${paused ? '恢复任务' : '暂停任务'}</button>
+                <div class="my-1 border-t border-black/[0.05]"></div>
+                <button id="ts-del" class="w-full px-3.5 py-2 text-left text-rose-500 hover:bg-rose-50/60 transition-colors">删除任务</button>
+              </div>
+            </div>
+          ` : `<span class="text-[12px] text-neutral-400">${g.cadence}</span>`}
+        </div>
+
+        <!-- Full Unclipped Secondary Context (Zero max-h clipping!) -->
+        <div class="border-l-2 border-neutral-200 pl-3 text-[13px] text-neutral-500 leading-[1.6] whitespace-pre-line">${latestNote}</div>
+
+        <!-- HERO: Crisp Elevated White Editable Chat Composer -->
+        <div class="rounded-[20px] bg-white border-[1.5px] border-[#18181B] shadow-[0_8px_24px_-12px_rgba(0,0,0,0.14)] p-3 space-y-2.5">
+          <textarea id="ts-composer" rows="3" placeholder="直接修改任务要求，发给 Soker..." class="w-full bg-transparent text-[15px] font-medium text-[#111111] leading-[1.55] outline-none resize-none">${currentDraft}</textarea>
+          <div class="flex items-center justify-between pt-1">
+            ${!isNewRec && g.linkedDraftKey
+              ? `<button id="ts-go-act" class="text-[12.5px] font-medium text-neutral-500 hover:text-[#111111] underline underline-offset-4 tactile">直接去养客推进 →</button>`
+              : `<span></span>`
+            }
+            <button id="ts-send" class="tactile px-4 py-1.5 rounded-full bg-[#111111] text-white text-[13px] font-medium shrink-0">发送</button>
+          </div>
+        </div>
+      </div>
+    `);
+
+    const box = document.getElementById('ts-composer');
+    box.focus();
+    box.setSelectionRange(box.value.length, box.value.length);
+
+    const handleSend = () => {
+      const txt = box.value.trim();
+      if (!txt) return;
+      if (isNewRec) {
+        recommendedObj.added = true;
+        state.goals.unshift({
+          id: 'g_' + Date.now(),
+          typeTag: recommendedObj.typeTag || '推荐任务',
+          title: txt,
+          source: recommendedObj.tag + ' · 刚派发',
+          status: 'active',
+          progressText: '刚启动',
+          progressPct: 15,
+          nextAction: recommendedObj.desc,
+          cadence: recommendedObj.cadence,
+          ammo: recommendedObj.ammo || recommendedObj.desc,
+          history: [
+            { role: 'user', text: txt },
+            { role: 'ai', text: `收到！已经按「${txt}」开始替你跑了，有进展我第一时间叫你。` }
+          ]
+        });
+        updateBadges();
+        closeSheet();
+        setMascotMood('celebrate', '新任务接单啦 ✓', 2000);
+        showToast('已发送给 Soker，任务开始执行');
+        render();
+        return;
+      }
+
+      // Update existing task naturally via chat!
+      g.history.push({ role: 'user', text: txt });
+      g.title = txt;
+      g.history.push({ role: 'ai', text: `好嘞，已经按你刚改的「${txt}」更新好策略了，接下来的盯盘和提醒都照这个来。` });
+      setMascotMood('celebrate', '任务已按新要求更新 ✓', 1800);
+      render();
+      draw('');
+
+    };
+
+    document.getElementById('ts-send').addEventListener('click', handleSend);
+    box.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
+    });
+
+    if (!isNewRec) {
+      const goActBtn = document.getElementById('ts-go-act');
+      if (goActBtn && g.linkedDraftKey) {
+        goActBtn.addEventListener('click', () => {
+          closeSheet();
+          const bank = DRAFT_BANK[g.linkedDraftKey];
+          const targetTab = bank ? bank.tab : 'yangke';
+          switchTab(targetTab);
+          const targetList = targetTab === 'huoke' ? state.huokeMessages : state.yangkeMessages;
+          targetList.push({ id: 'u_tk_' + Date.now(), role: 'user', text: `按任务「${g.title}」，帮我拟几句现在能发的` });
+          render(); scrollBottom();
+          pushDraftToActiveTab(g.linkedDraftKey);
+        });
+      }
+      document.getElementById('ts-more-btn').addEventListener('click', e => {
+        e.stopPropagation();
+        document.getElementById('ts-more-menu').classList.toggle('hidden');
+      });
+      document.getElementById('ts-done').addEventListener('click', () => {
+        g.status = 'done';
+        g.progressPct = 100;
+        updateBadges();
+        closeSheet();
+        setMascotMood('celebrate', '任务已完成 ✓', 2000);
+        showToast(`「${g.title}」已完成`);
+        render();
+      });
+      document.getElementById('ts-pause').addEventListener('click', () => {
+        g.status = paused ? 'active' : 'paused';
+        updateBadges();
+        syncRestingMascot();
+        closeSheet();
+        showToast(g.status === 'paused' ? '已暂停这项任务' : '已恢复这项任务');
+        render();
+      });
+      document.getElementById('ts-del').addEventListener('click', () => {
+        state.goals = state.goals.filter(x => x.id !== g.id);
+        updateBadges();
+        syncRestingMascot();
+        closeSheet();
+        showToast('已删除任务');
+        render();
+      });
+    }
+  };
+  draw(prefill);
+}
+
+// ==========================================
+// SHARED DRAFT / ARTICLE / HELPERS
+// ==========================================
+function markBtnInList(list, msgId, btnId) {
+  const m = list.find(x => x.id === msgId);
+  if (!m || !m.buttons) return;
+  const b = m.buttons.find(x => x.id === btnId);
+  if (b) b.done = true;
+}
+
+function markChipInList(list, msgId, chipId) {
+  const m = list.find(x => x.id === msgId);
+  if (!m || !m.chips) return;
+  const c = m.chips.find(x => x.id === chipId);
+  if (c) c.done = true;
+}
+
+function runWaitingStage(list, { kind, shortLabel, steps, onDone }) {
+  const originTab = state.activeTab;
+  const wid = 'wait_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+  const msg = { id: wid, role: 'ai_waiting', kind, pct: steps[0].pct, caption: steps[0].text, allSteps: steps, stepIdx: 0 };
+  list.push(msg);
+  state.bgTask = { originTab, shortLabel: shortLabel || '替你跑腿中', pct: steps[0].pct, kind };
+  syncRestingMascot();
+  render(); scrollBottom();
+
+  let i = 1;
+  const tick = () => {
+    const cur = list.find(x => x.id === wid);
+    if (!cur) { state.bgTask = null; syncRestingMascot(); return; }
+    if (i < steps.length) {
+      cur.pct = steps[i].pct;
+      cur.caption = steps[i].text;
+      cur.stepIdx = i;
+      if (state.bgTask) state.bgTask.pct = steps[i].pct;
+      syncRestingMascot();
+      i++;
+      render();
+      if (state.activeTab === originTab) scrollBottom();
+      setTimeout(tick, 1150);
+    } else {
+      const idx = list.findIndex(x => x.id === wid);
+      if (idx !== -1) list.splice(idx, 1);
+      state.bgTask = null;
+      updateAvatarProgressRing(false, 0);
+      onDone();
+    }
+  };
+  setTimeout(tick, 1100);
+}
+
+function pushDraftToActiveTab(draftKey, rewriteCasual = false) {
+  const bank = DRAFT_BANK[draftKey];
+  if (!bank) return;
+  state.lastDraftKey = draftKey;
+  const list = bank.tab === 'huoke' ? state.huokeMessages : state.yangkeMessages;
+  setMascotMood('thinking', '正在想 3 句顺口的话...', 900);
+  const opts = rewriteCasual
+    ? bank.options.map(o => ({ tag: o.tag + ' · 更口语', text: o.text.replace(/。$/, '～') }))
+    : bank.options;
+  state.pendingDraft = { key: draftKey, target: bank.target, channel: bank.channel, options: opts };
+
+  const lines = opts.map((o, i) => `- **${i + 1}. ${o.tag}**：${o.text}`).join('\n');
+  const tail = bank.channel.includes('朋友圈评论')
+    ? '你回我 **“发第 1 句”** 或 **“第 2 句再随意点”** 就行，你点头我再替你发出去，顺手把赞也点了。'
+    : '你回我 **“发第 1 句”** 或 **“改短一点”** 就行，你点头我再替你发出去。';
+
+  const thinkSteps = [
+    { pct: 28, text: `翻看 ${bank.target} 的朋友圈与关联长文…` },
+    { pct: 66, text: '抓出核心痛点，避开生硬推销腔…' },
+    { pct: 98, text: '按 3 种不同熟络度起草草稿…' }
+  ];
+  runWaitingStage(list, {
+    kind: 'think',
+    shortLabel: `拟 ${bank.target} 话术`,
+    steps: thinkSteps,
+    onDone: () => {
+      syncRestingMascot();
+      list.push({
+        id: 'draft_txt_' + Date.now(),
+        role: 'ai',
+        trace: {
+          summary: `替你翻完上下文并避开推销腔 · 3 步`,
+          steps: thinkSteps.map(s => s.text.replace(/…$/, ''))
+        },
+        traceOpen: false,
+        text: `${rewriteCasual ? '按你说的调得更自然口语了一点，你看哪句顺手：' : bank.intro}\n\n${lines}\n\n${tail}`
+      });
+      render();
+      if (state.activeTab === bank.tab) scrollBottom();
+    }
+  });
+}
+
+function openSendConfirmSheet(draftMsgId, optIdx) {
+  const activeList = state.activeTab === 'huoke' ? state.huokeMessages : state.yangkeMessages;
+  const m = activeList.find(x => x.id === draftMsgId);
+  if (!m || m.sentIdx !== null) return;
+  const opt = m.options[optIdx];
+  const isComment = m.channel.includes('朋友圈评论');
+
+  openSheet(`
+    <div class="space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="text-[11.5px] text-neutral-400">发送前最后确认 · ${m.channel}</div>
+          <div class="text-[16px] font-semibold text-[#111111] mt-0.5">发给 ${m.target}</div>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-[#EFEFF1] text-[11px] text-neutral-600">未发出</span>
+      </div>
+
+      <textarea id="confirm-draft-text" rows="3" class="w-full p-3.5 rounded-2xl bg-[#EFEFF1] text-[14px] text-[#111111] leading-relaxed outline-none resize-none">${opt.text}</textarea>
+
+      ${isComment ? `
+        <label class="flex items-center gap-2 text-[13px] text-neutral-700 cursor-pointer select-none">
+          <input id="confirm-also-like" type="checkbox" ${m.alsoLike ? 'checked' : ''} class="w-4 h-4 accent-[#111111]">
+          <span>发出评论的同时，顺手给这条朋友圈点个赞</span>
+        </label>
+      ` : ''}
+
+      <div class="flex items-center gap-2.5 pt-1">
+        <button id="btn-cancel-send" class="flex-1 py-3 rounded-full bg-[#EFEFF1] text-neutral-700 text-[14px] font-medium tactile">再想想</button>
+        <button id="btn-final-send" class="flex-[1.5] py-3 rounded-full bg-[#111111] text-white text-[14px] font-medium tactile">确认发出</button>
+      </div>
+    </div>
+  `);
+
+  document.getElementById('btn-cancel-send').addEventListener('click', closeSheet);
+  document.getElementById('btn-final-send').addEventListener('click', () => {
+    const edited = document.getElementById('confirm-draft-text').value.trim();
+    if (edited) m.options[optIdx].text = edited;
+    if (isComment) {
+      const cb = document.getElementById('confirm-also-like');
+      m.alsoLike = cb ? cb.checked : true;
+    }
+    m.sentIdx = optIdx;
+    closeSheet();
+    setMascotMood('celebrate', isComment && m.alsoLike ? '发出并点赞啦 ✓' : '发出啦 ✓', 2000);
+    activeList.push({
+      id: 'a_sent_' + Date.now(),
+      role: 'ai',
+      text: `${isComment && m.alsoLike ? '评论确认发出去了，赞也顺手点好啦！' : '确认发出去了！'}${m.target} 回复你的话，我第一时间叫你。`
+    });
+    render(); scrollBottom();
+  });
+}
+
+function openLikeConfirmSheet(items) {
+  const list = items.map(x => ({ ...x, on: true }));
+  const draw = () => {
+    const cnt = list.filter(x => x.on).length;
+    openSheet(`
+      <div class="space-y-4">
+        <div>
+          <div class="text-[16.5px] font-semibold text-[#111111]">确认要给谁点赞？</div>
+          <div class="text-xs text-neutral-400 mt-0.5">只勾选你想点赞的朋友圈，点黑色按钮后才会执行</div>
+        </div>
+        <div class="divide-y divide-neutral-100 border-y border-neutral-100">
+          ${list.map((it, idx) => `
+            <label class="flex items-center justify-between py-3 cursor-pointer gap-3">
+              <div>
+                <div class="text-[14.5px] font-medium text-[#111111]">${it.name}</div>
+                <div class="text-[12px] text-neutral-500 mt-0.5">${it.snippet}</div>
+              </div>
+              <input type="checkbox" data-lk-idx="${idx}" ${it.on ? 'checked' : ''} class="w-4 h-4 accent-[#111111] shrink-0">
+            </label>
+          `).join('')}
+        </div>
+        <div class="flex items-center gap-2.5">
+          <button id="lk-cancel" class="flex-1 py-3 rounded-full bg-[#EFEFF1] text-neutral-700 text-[14px] font-medium tactile">先不点</button>
+          <button id="lk-ok" ${cnt === 0 ? 'disabled' : ''} class="flex-[1.5] py-3 rounded-full bg-[#111111] text-white text-[14px] font-medium tactile disabled:opacity-40">确认点赞（${cnt} 条）</button>
+        </div>
+      </div>
+    `);
+    document.querySelectorAll('[data-lk-idx]').forEach(cb => cb.addEventListener('change', () => {
+      list[parseInt(cb.dataset.lkIdx, 10)].on = cb.checked;
+      draw();
+    }));
+    document.getElementById('lk-cancel').addEventListener('click', closeSheet);
+    document.getElementById('lk-ok').addEventListener('click', () => {
+      const picked = list.filter(x => x.on).map(x => x.name);
+      closeSheet();
+      setMascotMood('celebrate', `已赞 ${picked.length} 条 ✓`, 1900);
+      state.yangkeMessages.push({
+        id: 'a_lk_cfm_' + Date.now(),
+        role: 'ai',
+        text: `好，已经替你给 **${picked.join('、')}** 点好赞啦。`
+      });
+      render(); scrollBottom();
+    });
+  };
+  draw();
+}
+
+function openDailyInteractSheet() {
+  openSheet(`
+    <div class="space-y-4">
+      <div>
+        <div class="text-[16.5px] font-semibold text-[#111111]">今天这几位，你想先动谁？</div>
+        <div class="text-xs text-neutral-400 mt-0.5">点「看草稿」只会先商量文案，绝不会直接替你发出</div>
+      </div>
+      <div class="space-y-2">
+        <div class="p-3 rounded-2xl bg-[#EFEFF1] flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[14px] font-medium text-[#111111]">赵景明 · 周日在城里想看后车门</div>
+            <div class="text-[11.5px] text-neutral-500">建议私信约时间</div>
+          </div>
+          <button data-di-draft="zhao_dm:帮我看看怎么回赵景明" class="px-3 py-1.5 rounded-full bg-white text-[12px] font-medium text-[#111111] shrink-0 tactile">看私信草稿</button>
+        </div>
+        <div class="p-3 rounded-2xl bg-[#EFEFF1] flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[14px] font-medium text-[#111111]">周明 · 转发东南亚建厂成本长文</div>
+            <div class="text-[11.5px] text-neutral-500">卡在越南电价涨 18% 与税务审计</div>
+          </div>
+          <button data-di-draft="zhou_comment:帮我看看怎么评周明" class="px-3 py-1.5 rounded-full bg-white text-[12px] font-medium text-[#111111] shrink-0 tactile">看评论草稿</button>
+        </div>
+        <div class="p-3 rounded-2xl bg-[#EFEFF1] flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[14px] font-medium text-[#111111]">陈雨桐 · 下周带娃自驾问补电</div>
+            <div class="text-[11.5px] text-neutral-500">适合评论给实用建议</div>
+          </div>
+          <button data-di-draft="chen_comment:帮我看看怎么回陈雨桐" class="px-3 py-1.5 rounded-full bg-white text-[12px] font-medium text-[#111111] shrink-0 tactile">看评论草稿</button>
+        </div>
+        <div class="p-3 rounded-2xl bg-[#EFEFF1] flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[14px] font-medium text-[#111111]">王总 · 海钓“空军”还嘴硬说风大</div>
+            <div class="text-[11.5px] text-neutral-500">轻松开句玩笑拉近关系</div>
+          </div>
+          <button data-di-draft="wang_joke:帮我看看怎么逗一下王总" class="px-3 py-1.5 rounded-full bg-white text-[12px] font-medium text-[#111111] shrink-0 tactile">看调侃草稿</button>
+        </div>
+      </div>
+      <button id="di-go-like" class="tactile w-full py-3 rounded-full bg-[#EFEFF1] text-[#111111] text-[13.5px] font-medium">👍 不想评论，去挑几条顺手点赞 →</button>
+    </div>
+  `);
+  document.querySelectorAll('[data-di-draft]').forEach(b => b.addEventListener('click', () => {
+    const [key, userTxt] = b.dataset.diDraft.split(':');
+    closeSheet();
+    state.yangkeMessages.push({ id: 'u_di_' + Date.now(), role: 'user', text: userTxt });
+    render(); scrollBottom();
+    pushDraftToActiveTab(key);
+  }));
+  document.getElementById('di-go-like').addEventListener('click', () => {
+    openLikeConfirmSheet([
+      { name: '周明', snippet: '转发《东南亚建厂隐性成本复盘》' },
+      { name: '陈雨桐', snippet: '下周带娃自驾往北，问哪段好补电' },
+      { name: '王总', snippet: '海钓“空军”配文「今天风太大」' }
+    ]);
+  });
+}
+
+function openHuokeManageSheet() {
+  openSheet(`
+    <div class="space-y-4">
+      <div>
+        <div class="text-[16.5px] font-semibold text-[#111111]">处理今天捞到的 3 条抖音线索</div>
+        <div class="text-xs text-neutral-400 mt-0.5">草稿均需二次确认才发送，转入养客或目标实时同步</div>
+      </div>
+      <div class="space-y-2.5">
+        <div class="p-3.5 rounded-2xl bg-[#EFEFF1] space-y-2">
+          <div class="text-[14px] font-medium text-[#111111]">@陈厂长-苏州精密 <span class="text-[11px] text-amber-700 font-normal">· 高意向</span></div>
+          <div class="text-[12px] text-neutral-500">留言「明年打算搬两条线去越南，税务审计谁懂？」</div>
+          <div class="flex flex-wrap gap-1.5 pt-0.5">
+            <button id="hk-s-dm" class="px-3 py-1.5 rounded-full bg-white text-[12px] font-medium tactile">看私信草稿</button>
+            <button id="hk-s-wx" class="px-3 py-1.5 rounded-full bg-white text-[12px] font-medium tactile">🤝 已加微信转养客</button>
+            <button id="hk-s-gl" class="px-3 py-1.5 rounded-full bg-white text-[12px] font-medium tactile">🎯 挂进长期目标</button>
+          </div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-[#EFEFF1] flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[14px] font-medium text-[#111111]">@大鹏带俩娃</div>
+            <div class="text-[12px] text-neutral-500">问七座车装俩安全座椅后能否塞露营车</div>
+          </div>
+          <button id="hk-s-dp" class="px-3 py-1.5 rounded-full bg-white text-[12px] font-medium shrink-0 tactile">看回复草稿</button>
+        </div>
+      </div>
+    </div>
+  `);
+  document.getElementById('hk-s-dm').addEventListener('click', () => {
+    closeSheet();
+    state.huokeMessages.push({ id: 'u_dc_' + Date.now(), role: 'user', text: '帮我看看怎么破冰 @陈厂长' });
+    render(); scrollBottom();
+    pushDraftToActiveTab('dy_chen');
+  });
+  document.getElementById('hk-s-dp').addEventListener('click', () => {
+    closeSheet();
+    state.huokeMessages.push({ id: 'u_dp_' + Date.now(), role: 'user', text: '帮我看看怎么回 @大鹏带俩娃' });
+    render(); scrollBottom();
+    pushDraftToActiveTab('dy_dapeng');
+  });
+  document.getElementById('hk-s-wx').addEventListener('click', () => {
+    closeSheet();
+    state.scopeCount += 1;
+    if (!state.vips.find(v => v.name.includes('陈厂长'))) {
+      state.vips.unshift({ id: 'v_chen_dy', name: '陈厂长（苏州精密）', note: '抖音获客转入 · 越南建厂', on: true });
+    }
+    setMascotMood('celebrate', `已转入养客（留意 ${state.scopeCount} 位）`, 2200);
+    showToast('已自动加入「养客」重点关注名单');
+    state.huokeMessages.push({ id: 'a_tr_' + Date.now(), role: 'ai', text: `搞定！已经把 **陈厂长（苏州精密）** 转进「养客」重点名单（现在留意 **${state.scopeCount} 位**），他发朋友圈我就第一时间叫你。` });
+    render(); scrollBottom();
+  });
+  document.getElementById('hk-s-gl').addEventListener('click', () => {
+    closeSheet();
+    if (!state.goals.find(g => g.title.includes('陈厂长'))) {
+      state.goals.unshift({
+        id: 'g_' + Date.now(),
+        title: '本月跟进抖音线索：陈厂长-苏州精密',
+        source: '来自获客 · 跨模块联动',
+        status: 'active',
+        progressText: '刚建立 · 待发破冰私信',
+        progressPct: 15,
+        nextAction: '先发抖音破冰私信，加上微信后自动转入朋友圈盯盘',
+        cadence: '每 2 天提醒一次进展',
+        history: [{ role: 'ai', text: '已从抖音获客接过来啦！加到他微信后告诉我一声，我帮你无缝切到朋友圈养客。' }]
+      });
+    }
+    updateBadges();
+    setMascotMood('celebrate', '已挂进长期目标 ✓', 2000);
+    showToast('已添加到「目标」Tab，点底部目标即可查看');
+    render();
+  });
+}
+
+function openArticleSheet() {
+  setMascotMood('thinking', '翻出长文深读笔记...', 1200);
+  openSheet(`
+    <div class="space-y-4">
+      <div>
+        <div class="text-[11.5px] text-neutral-400">周明转发 · 公众号长文深读</div>
+        <div class="text-[17px] font-semibold text-[#111111] mt-1">《东南亚建厂隐性成本复盘》</div>
+      </div>
+      <div class="p-3.5 rounded-2xl bg-[#EFEFF1] text-[13.5px] leading-relaxed text-[#111111] space-y-2">
+        <div><strong>1. 越南工业电价</strong>：近 12 个月累计上调 <strong>18%</strong>，夜班精密加工能耗超预期。</div>
+        <div><strong>2. 本地 ERP 税务审计</strong>：跨境关联交易凭证趋严，多家工厂被要求补账。</div>
+        <div><strong>3. 目标联动</strong>：这条正好贴合你的「12月前拿下周明」长期目标。</div>
+      </div>
+      <div class="space-y-2">
+        <button id="art-to-draft" class="tactile w-full py-3 rounded-full bg-[#EFEFF1] text-[#111111] text-[14px] font-medium">顺着这两个点，看看 3 条评论草稿</button>
+        <button id="art-to-like" class="tactile w-full py-2.5 rounded-full bg-white border border-black/10 text-neutral-700 text-[13px] font-medium">👍 不评论，去确认给周明点个赞</button>
+      </div>
+    </div>
+  `);
+  document.getElementById('art-to-draft').addEventListener('click', () => {
+    closeSheet();
+    state.yangkeMessages.push({ id: 'u_art_' + Date.now(), role: 'user', text: '顺着电价和税务审计，给周明拟 3 条评论' });
+    render(); scrollBottom();
+    pushDraftToActiveTab('zhou_comment');
+  });
+  document.getElementById('art-to-like').addEventListener('click', () => {
+    openLikeConfirmSheet([{ name: '周明', snippet: '转发《东南亚建厂隐性成本复盘》' }]);
+  });
+}
+
+// ==========================================
+// RENDER ENGINE
+// ==========================================
+function renderChatList(list) {
+  return list.map(m => {
+    if (m.role === 'time') return `<div class="text-center text-[12px] text-neutral-400 py-1">${m.text}</div>`;
+    if (m.role === 'user') return `<div class="flex justify-end msg-spring"><div class="user-bubble px-4 py-3 text-[14.5px] leading-[1.55] max-w-[82%]">${m.text}</div></div>`;
+    if (m.role === 'ai') {
+      const traceHtml = m.trace ? `
+        <div class="mb-2.5 pb-2 border-b border-black/5">
+          <button data-toggle-trace="${m.id}" class="flex items-center gap-1 text-[11.5px] text-neutral-400 hover:text-neutral-700 transition-colors">
+            <span>${m.trace.summary}</span>
+            <span class="text-[10px]">${m.traceOpen ? '▴' : '▾'}</span>
+          </button>
+          ${m.traceOpen ? `
+            <div class="mt-2 space-y-1 text-[12px] text-neutral-500 pl-0.5">
+              ${m.trace.steps.map(st => `<div class="flex items-start gap-1.5"><span class="text-emerald-600 text-[11px] mt-0.5">✓</span><span>${st}</span></div>`).join('')}
+            </div>
+          ` : ''}
+        </div>
+      ` : '';
+      return `<div class="flex justify-start msg-spring"><div class="muse-bubble md-body px-4 py-3.5 text-[14.5px] leading-[1.6] max-w-[90%]">${traceHtml}${renderMarkdown(m.text)}</div></div>`;
+    }
+
+    if (m.role === 'ai_actions') {
+      return `
+        <div class="flex justify-start msg-spring">
+          <div class="muse-bubble md-body px-4 py-3.5 text-[14.5px] leading-[1.6] max-w-[90%] space-y-3">
+            <div>${renderMarkdown(m.text)}</div>
+            <div class="space-y-2">
+              ${m.buttons.map(b => `
+                <button data-act-btn="${m.id}:${b.id}:${b.action}" ${b.done ? 'disabled' : ''} class="inner-action-btn w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 ${b.done ? 'opacity-60' : ''}">
+                  <div>
+                    <div class="text-[14px] font-medium text-[#111111]">${b.done ? `✓ ${b.doneText}` : b.label}</div>
+                    ${!b.done && b.sub ? `<div class="text-[11.5px] text-neutral-500 mt-0.5">${b.sub}</div>` : ''}
+                  </div>
+                  ${b.done ? '' : '<span class="text-[#111111] text-[15px] shrink-0">→</span>'}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (m.role === 'ai_chips') {
+      return `
+        <div class="flex flex-col items-start gap-2 msg-spring">
+          <div class="muse-bubble md-body px-4 py-3.5 text-[14.5px] leading-[1.6] max-w-[90%]">${renderMarkdown(m.text)}</div>
+          <div class="flex flex-wrap items-center gap-1.5 max-w-[94%] pl-0.5">
+            ${m.chips.map(c => `
+              <button data-chip-btn="${m.id}:${c.id}:${c.action}" ${c.done ? 'disabled' : ''} class="light-chip px-3 py-1.5 text-[12px] leading-none ${c.done ? 'opacity-55 text-emerald-700 border-emerald-200 bg-emerald-50/40' : ''}">
+                ${c.done ? c.doneText : c.label}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    if (m.role === 'ai_drafts') {
+      const isComment = m.channel.includes('朋友圈评论');
+      const locked = m.sentIdx !== null;
+      return `
+        <div class="flex justify-start msg-spring">
+          <div class="muse-bubble md-body px-4 py-3.5 text-[14.5px] leading-[1.6] max-w-[92%] space-y-2.5">
+            <div>${renderMarkdown(m.intro)}</div>
+            <div class="space-y-2">
+              ${m.options.map((o, idx) => {
+                const isSent = m.sentIdx === idx;
+                return `
+                  <div class="inner-surface p-3 space-y-1.5 ${locked && !isSent ? 'opacity-45' : ''}">
+                    <div class="text-[11px] font-medium text-neutral-400">${o.tag}</div>
+                    <div class="text-[13.5px] text-[#111111] leading-[1.55]">${o.text}</div>
+                    <div class="pt-0.5 flex items-center justify-between">
+                      ${isSent
+                        ? `<span class="text-[12px] font-medium text-emerald-700">✓ ${isComment && m.alsoLike ? '已确认发出并顺手点赞' : `已确认发出（${m.channel}）`}</span>`
+                        : locked ? `<span class="text-[11px] text-neutral-300">—</span>`
+                        : `<button data-pick-draft="${m.id}:${idx}" class="text-[12.5px] font-medium text-[#111111] underline underline-offset-4 hover:opacity-60 tactile">选用这句（可微调再发）</button>`
+                      }
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            ${!locked ? `<div class="text-[11.5px] text-neutral-400">点「选用这句」不会直接发出，会先让你确认和微调</div>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    if (m.role === 'ai_qr_mini') {
+      const isDone = m.status === 'done';
+      return `
+        <div class="flex justify-start msg-spring">
+          <div class="muse-bubble md-body px-4 py-3.5 text-[14.5px] leading-[1.6] max-w-[90%] space-y-3">
+            <div>${renderMarkdown(m.text)}</div>
+            <div class="inner-surface p-3.5 space-y-3">
+              <div class="flex items-center justify-between text-[12px]">
+                <span class="font-medium text-[#111111]">${isDone ? '✓ 已连上微信「张航」' : '微信登录二维码'}</span>
+                ${!isDone ? `<span class="text-neutral-500">发给身边人或电脑扫</span>` : ''}
+              </div>
+              <div class="bg-[#FAFAFB] rounded-[12px] py-3 flex flex-col items-center justify-center relative">
+                <svg viewBox="0 0 100 100" class="w-28 h-28 ${isDone ? 'opacity-20' : 'opacity-95'}">
+                  <rect x="6" y="6" width="26" height="26" rx="4" fill="none" stroke="#111111" stroke-width="5"/><rect x="14" y="14" width="10" height="10" rx="1.5" fill="#111111"/>
+                  <rect x="68" y="6" width="26" height="26" rx="4" fill="none" stroke="#111111" stroke-width="5"/><rect x="76" y="14" width="10" height="10" rx="1.5" fill="#111111"/>
+                  <rect x="6" y="68" width="26" height="26" rx="4" fill="none" stroke="#111111" stroke-width="5"/><rect x="14" y="76" width="10" height="10" rx="1.5" fill="#111111"/>
+                  <rect x="42" y="42" width="16" height="16" rx="3" fill="#111111"/><rect x="70" y="70" width="18" height="18" rx="2" fill="#111111"/>
+                </svg>
+                ${isDone ? `<div class="absolute text-xs font-medium text-emerald-700">✓ 绑定完成</div>` : ''}
+              </div>
+              ${!isDone ? `
+                <div class="flex items-center justify-between text-[12.5px]">
+                  <button data-ob-share class="font-medium text-[#111111] underline underline-offset-4">转发二维码</button>
+                  <button data-ob-scan="${m.id}" class="px-3.5 py-1.5 rounded-full bg-[#111111] text-white text-xs font-medium tactile">模拟：扫码并完成绑定</button>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    if (m.role === 'ai_waiting') {
+      const pct = Math.min(100, Math.max(8, m.pct || 12));
+      let stageSvg = '';
+
+      if (m.kind === 'like') {
+        // 1. Sleek Tap-to-Like: Matte-black Soker gently taps a minimalist glass Moment card; crisp monochrome heart pulses with subtle amber halo!
+        stageSvg = `
+          <svg viewBox="0 0 220 44" class="w-full h-[40px]">
+            <!-- Poised Matte-Black Soker IP -->
+            <g transform="translate(8, 3)">
+              <rect x="2" y="13" width="5" height="9" rx="2.5" fill="#18181B"/>
+              <rect class="mini-ear-breath" x="3" y="15" width="2.4" height="5" rx="1.2" fill="#FEF08A"/>
+              <rect x="11" y="25" width="13" height="12" rx="5.5" fill="#18181B"/>
+              <ellipse cx="19" cy="17.5" rx="12" ry="11" fill="#202024"/>
+              <ellipse cx="21" cy="17.5" rx="3.4" ry="4.4" fill="#FFFFFF"/>
+              <ellipse cx="27.5" cy="18" rx="3.1" ry="4.1" fill="#FFFFFF"/>
+              <circle cx="22.2" cy="17.7" r="1.4" fill="#111111"/><circle cx="28.4" cy="18.2" r="1.3" fill="#111111"/>
+              <!-- Gently tapping round vinyl paw -->
+              <ellipse class="perf-paw-tap" cx="31" cy="27" rx="5.2" ry="3.2" fill="#18181B"/>
+            </g>
+            <!-- Minimalist white glass Moment card -->
+            <rect x="52" y="7" width="156" height="30" rx="10" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="1"/>
+            <circle cx="67" cy="22" r="6" fill="#EFEFF1"/>
+            <line x1="79" y1="18" x2="132" y2="18" stroke="#18181B" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+            <line x1="79" y1="25.5" x2="116" y2="25.5" stroke="#D4D4D8" stroke-width="2" stroke-linecap="round"/>
+            <!-- Crisp geometric heart + subtle optical ripple -->
+            <circle class="perf-heart-ripple" cx="188" cy="22" r="8" fill="none" stroke="#FBBF24" stroke-width="1.3"/>
+            <path class="perf-heart-fill" d="M188 26.8 C188 26.8 182.2 23.2 182.2 19.6 C182.2 17.8 183.6 16.6 185.2 16.6 C186.4 16.6 187.4 17.3 188 18.3 C188.6 17.3 189.6 16.6 190.8 16.6 C192.4 16.6 193.8 17.8 193.8 19.6 C193.8 23.2 188 26.8 188 26.8 Z" stroke-width="1.5" stroke-linejoin="round"/>
+          </svg>
+        `;
+      } else if (m.kind === 'comment') {
+        // 2. AirDrop-style Comment Glide: Soker holding white S tablet, a crisp luminous message pill glides smoothly into destination bubble!
+        stageSvg = `
+          <svg viewBox="0 0 220 44" class="w-full h-[40px]">
+            <g transform="translate(8, 3)">
+              <rect x="2" y="13" width="5" height="9" rx="2.5" fill="#18181B"/>
+              <rect class="mini-ear-breath" x="3" y="15" width="2.4" height="5" rx="1.2" fill="#FEF08A"/>
+              <rect x="11" y="25" width="13" height="12" rx="5.5" fill="#18181B"/>
+              <ellipse cx="19" cy="17.5" rx="12" ry="11" fill="#202024"/>
+              <ellipse cx="21" cy="17.5" rx="3.4" ry="4.4" fill="#FFFFFF"/>
+              <ellipse cx="27.5" cy="18" rx="3.1" ry="4.1" fill="#FFFFFF"/>
+              <circle cx="22.2" cy="17.7" r="1.4" fill="#111111"/><circle cx="28.4" cy="18.2" r="1.3" fill="#111111"/>
+              <!-- Sleek white S tablet -->
+              <rect x="29" y="17" width="13" height="16" rx="3.5" fill="#FFFFFF" stroke="#D4D4D8" stroke-width="1"/>
+              <text x="35.5" y="27.5" text-anchor="middle" font-size="7" font-weight="700" fill="#A1A1AA">S</text>
+            </g>
+            <!-- Track line + smoothly gliding AirDrop message pill -->
+            <line x1="58" y1="22" x2="152" y2="22" stroke="#E4E4E7" stroke-width="1.2" stroke-dasharray="3 3"/>
+            <g class="perf-airdrop" transform="translate(56, 15)">
+              <rect x="0" y="0" width="28" height="14" rx="7" fill="#18181B"/>
+              <line x1="7" y1="7" x2="21" y2="7" stroke="#FEF08A" stroke-width="1.8" stroke-linecap="round"/>
+            </g>
+            <!-- Destination minimalist comment card -->
+            <rect x="156" y="10" width="52" height="24" rx="8" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="1"/>
+            <line x1="165" y1="19" x2="198" y2="19" stroke="#18181B" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="165" y1="25.5" x2="186" y2="25.5" stroke="#D4D4D8" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        `;
+      } else if (m.kind === 'think') {
+        // 3. Authentic Soker IP typing smoothly on his silver S laptop (exact image_99e28f.jpg vibe!)
+        stageSvg = `
+          <svg viewBox="0 0 220 44" class="w-full h-[40px]">
+            <g transform="translate(10, 2)">
+              <!-- Glowing ear on right -->
+              <rect x="29" y="13" width="5" height="9" rx="2.5" fill="#18181B"/>
+              <rect class="mini-ear-breath" x="30.6" y="15" width="2.4" height="5" rx="1.2" fill="#FEF08A"/>
+              <ellipse cx="19" cy="17" rx="12" ry="11" fill="#202024"/>
+              <ellipse cx="15" cy="18" rx="3.4" ry="4.4" fill="#FFFFFF"/>
+              <ellipse cx="22" cy="18.5" rx="3.6" ry="4.5" fill="#FFFFFF"/>
+              <g class="mini-pupil-scan">
+                <circle cx="15" cy="19.8" r="1.4" fill="#111111"/><circle cx="21.8" cy="20.2" r="1.4" fill="#111111"/>
+              </g>
+              <!-- Alternating typing little round black paws -->
+              <ellipse class="perf-type-l" cx="17" cy="32" rx="3.8" ry="2.8" fill="#18181B"/>
+              <ellipse class="perf-type-r" cx="24" cy="32" rx="3.8" ry="2.8" fill="#18181B"/>
+              <!-- Silver S laptop -->
+              <path d="M1 23 L14 25 L16 37 L3 37 Z" fill="#E4E4E7" stroke="#D4D4D8" stroke-width="0.9"/>
+              <text x="8.5" y="33.5" text-anchor="middle" font-size="6.5" font-weight="700" fill="#A1A1AA">S</text>
+              <rect x="13" y="35.5" width="17" height="2.6" rx="1.3" fill="#D4D4D8"/>
+            </g>
+            <!-- Clean editorial reading sheet with subtle optical scan line -->
+            <rect x="64" y="7" width="144" height="30" rx="10" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="1"/>
+            <line x1="76" y1="16" x2="178" y2="16" stroke="#18181B" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+            <line x1="76" y1="22.5" x2="194" y2="22.5" stroke="#D4D4D8" stroke-width="2" stroke-linecap="round"/>
+            <line x1="76" y1="29" x2="148" y2="29" stroke="#D4D4D8" stroke-width="2" stroke-linecap="round"/>
+            <rect class="perf-airdrop" x="76" y="13" width="24" height="18" rx="4" fill="rgba(251,191,36,0.18)"/>
+          </svg>
+        `;
+      } else if (m.kind === 'douyin') {
+        // 4. Precision Ear-Light Acoustic Wave scanning 3 clean cards and elevating the high-intent match!
+        stageSvg = `
+          <svg viewBox="0 0 220 44" class="w-full h-[40px]">
+            <g transform="translate(8, 3)">
+              <rect x="10" y="25" width="13" height="12" rx="5.5" fill="#18181B"/>
+              <ellipse cx="18" cy="17.5" rx="12" ry="11" fill="#202024"/>
+              <ellipse cx="19" cy="17.5" rx="3.4" ry="4.4" fill="#FFFFFF"/>
+              <ellipse cx="25.5" cy="18" rx="3.1" ry="4.1" fill="#FFFFFF"/>
+              <g class="mini-pupil-scan">
+                <circle cx="20" cy="17.7" r="1.4" fill="#111111"/><circle cx="26.3" cy="18.2" r="1.3" fill="#111111"/>
+              </g>
+              <rect x="29" y="13" width="5" height="9" rx="2.5" fill="#18181B"/>
+              <rect class="mini-ear-breath" x="30.8" y="15" width="2.4" height="5" rx="1.2" fill="#FEF08A"/>
+            </g>
+            <!-- Precision concentric sound/signal arcs from glowing ear -->
+            <path class="perf-wave-1" d="M47 13 A14 14 0 0 1 47 31" fill="none" stroke="#F59E0B" stroke-width="1.5" stroke-linecap="round"/>
+            <path class="perf-wave-2" d="M54 9 A20 20 0 0 1 54 35" fill="none" stroke="#D4D4D8" stroke-width="1.3" stroke-linecap="round"/>
+            <!-- 3 minimalist lead strips, middle one elevates & glows amber when matched -->
+            <rect x="86" y="7" width="118" height="8" rx="4" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="0.9"/>
+            <rect class="perf-card-hi" x="86" y="18" width="122" height="10" rx="5" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="1.3"/>
+            <circle cx="94" cy="23" r="2" fill="#F59E0B"/>
+            <line x1="101" y1="23" x2="168" y2="23" stroke="#18181B" stroke-width="1.8" stroke-linecap="round"/>
+            <rect x="86" y="31" width="104" height="7" rx="3.5" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="0.9"/>
+          </svg>
+        `;
+      } else {
+        // 5. Apple Wallet-style Card Filing: Soker calmly organizes 3 sleek contact cards gliding into stack!
+        stageSvg = `
+          <svg viewBox="0 0 220 44" class="w-full h-[40px]">
+            <g transform="translate(8, 3)">
+              <rect x="2" y="13" width="5" height="9" rx="2.5" fill="#18181B"/>
+              <rect class="mini-ear-breath" x="3" y="15" width="2.4" height="5" rx="1.2" fill="#FEF08A"/>
+              <rect x="11" y="25" width="13" height="12" rx="5.5" fill="#18181B"/>
+              <ellipse cx="19" cy="17.5" rx="12" ry="11" fill="#202024"/>
+              <ellipse cx="21" cy="17.5" rx="3.4" ry="4.4" fill="#FFFFFF"/>
+              <ellipse cx="27.5" cy="18" rx="3.1" ry="4.1" fill="#FFFFFF"/>
+              <circle cx="22.2" cy="17.7" r="1.4" fill="#111111"/><circle cx="28.4" cy="18.2" r="1.3" fill="#111111"/>
+            </g>
+            <!-- 3 crisp cards gliding smoothly into place -->
+            <rect class="perf-w1" x="62" y="8" width="138" height="8" rx="4" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="1"/>
+            <rect class="perf-w2" x="70" y="18" width="130" height="8" rx="4" fill="#FFFFFF" stroke="#D4D4D8" stroke-width="1"/>
+            <rect class="perf-w3" x="78" y="28" width="122" height="8" rx="4" fill="#18181B"/>
+          </svg>
+        `;
+      }
+
+      return `
+        <div class="flex justify-start msg-spring">
+          <div class="muse-bubble px-3.5 py-2.5 w-[82%] space-y-2">
+            ${stageSvg}
+            <div class="h-[2px] rounded-full shimmer-rail">
+              <div class="shimmer-fill rounded-full" style="width:${pct}%"></div>
+            </div>
+            <div class="flex items-center justify-between gap-2 text-[11.5px]">
+              <span class="text-neutral-600 truncate">${m.caption}</span>
+              <span class="text-neutral-400 tabular-nums shrink-0">${pct}%</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    return '';
+  }).join('');
+}
+
+function renderGoalsTab() {
+  const activeTasks = state.goals.filter(g => g.status !== 'done');
+  const doneTasks = state.goals.filter(g => g.status === 'done');
+  const recs = state.recommendedTasks.filter(r => !r.added);
+  const recIcons = { rt1: 'star', rt2: 'flame', rt3: 'briefcase', rt4: 'sun' };
+
+  return `
+    <div class="msg-spring pb-4">
+      <!-- Page Title & Minimal Tracking Status (1:1 Real Muse) -->
+      <div class="px-1 pb-4">
+        <div class="text-[24px] font-semibold tracking-tight text-[#111111]">任务</div>
+        <div class="mt-3">
+          <div class="text-[13.5px] font-medium text-[#111111]">追踪</div>
+          <div class="text-[13.5px] text-neutral-500 mt-0.5">
+            ${activeTasks.length ? `Soker 正在后台持续跟进 ${activeTasks.length} 项任务` : '尚无正在追踪的任务'}
+          </div>
+        </div>
+      </div>
+
+      <!-- Divider + Active Tasks List -->
+      <div class="border-t border-black/[0.07] pt-4 pb-5">
+        <div class="flex items-center gap-2 px-1 mb-3">
+          <span class="w-4 h-4 rounded-full bg-blue-50 flex items-center justify-center">
+            <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+          </span>
+          <span class="text-[13.5px] font-medium text-blue-600">进行中</span>
+        </div>
+
+        <div class="space-y-4">
+          ${activeTasks.map(g => {
+            const paused = g.status === 'paused';
+            const iconMap = {
+              '重要客户': 'star',
+              '时事热点': 'flame',
+              '职业相关': 'briefcase',
+              '轻松陪伴': 'sun',
+              '定时提醒': 'clock',
+              '跨天蹲守': 'radar'
+            };
+            const dotColor = paused
+              ? 'bg-neutral-300'
+              : (g.typeTag === '重要客户' ? 'bg-amber-500 dot-pulse' : g.typeTag === '时事热点' ? 'bg-emerald-500 dot-pulse' : 'bg-blue-500 dot-pulse');
+            const ic = iconMap[g.typeTag] || 'sparkles';
+            return `
+              <button data-goal-chat="${g.id}" class="w-full flex items-start gap-3 px-1 text-left group ${paused ? 'opacity-50' : ''} tactile">
+                <div class="relative mt-0.5 w-8 h-8 rounded-full bg-[#F3F3F5] flex items-center justify-center text-[#111111] shrink-0">
+                  <i data-lucide="${ic}" class="w-[15px] h-[15px] stroke-[1.8]"></i>
+                  <span class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full ring-2 ring-white ${dotColor}"></span>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="text-[15px] font-medium text-[#111111] leading-snug">
+                    ${g.title}${paused ? '<span class="ml-1 text-[11px] font-normal text-neutral-400">（已暂停）</span>' : ''}
+                  </div>
+                  <div class="text-[12.5px] text-neutral-500 leading-[1.45] mt-1 line-clamp-2">${g.nextAction}</div>
+                  <div class="text-[11px] text-neutral-400 mt-1">${g.cadence}</div>
+                </div>
+                <span class="p-1 text-neutral-300 group-hover:text-neutral-600 shrink-0 mt-1">
+                  <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        ${doneTasks.length ? `
+          <div class="mt-5 pt-3 border-t border-black/[0.05] space-y-2.5">
+            ${doneTasks.map(g => `
+              <div class="flex items-center gap-3 px-1 opacity-45">
+                <span class="w-[18px] h-[18px] rounded-[5px] bg-[#111111] text-white flex items-center justify-center text-[11px] shrink-0">✓</span>
+                <span class="text-[14px] line-through text-neutral-600 truncate">${g.title}</span>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+      </div>
+
+      <!-- Lower Section: Minimal Recommended Tasks (1:1 Real Muse "创建目标" rows) -->
+      <div class="border-t border-black/[0.07] pt-5">
+        <div class="text-[16px] font-semibold text-[#111111] px-1 mb-2">推荐任务</div>
+        ${recs.length ? `
+          <div class="divide-y divide-black/[0.04]">
+            ${recs.map(r => `
+              <button data-add-rec="${r.id}" class="w-full py-3.5 px-1 flex items-center justify-between gap-3 text-left hover:bg-neutral-50/70 rounded-xl transition-colors tactile">
+                <div class="flex items-center gap-3 min-w-0">
+                  <i data-lucide="${recIcons[r.id] || 'sparkles'}" class="w-[18px] h-[18px] stroke-[1.6] text-neutral-400 shrink-0"></i>
+                  <span class="text-[15px] text-[#111111] truncate">${r.title}</span>
+                </div>
+                <i data-lucide="plus" class="w-[18px] h-[18px] stroke-[1.7] text-neutral-400 shrink-0"></i>
+              </button>
+            `).join('')}
+          </div>
+        ` : `
+          <div class="py-3 px-1 text-[13px] text-neutral-400">推荐任务都加上啦，也可以直接在下面输入框说一句新任务。</div>
+        `}
+      </div>
+    </div>
+  `;
+}
+
+function render() {
+  const vp = document.getElementById('main-viewport');
+  if (state.activeTab === 'huoke') vp.innerHTML = renderChatList(state.huokeMessages);
+  else if (state.activeTab === 'yangke') vp.innerHTML = renderChatList(state.yangkeMessages);
+  else vp.innerHTML = renderGoalsTab();
+
+  const activeList = state.activeTab === 'huoke' ? state.huokeMessages : state.yangkeMessages;
+
+  // Bindings: action buttons
+  vp.querySelectorAll('[data-act-btn]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [mid, bid, act] = btn.dataset.actBtn.split(':');
+      if (act === 'open_dy_auth') openDouyinAuthSheet(mid, bid);
+      else if (act === 'off_fast_confirm') {
+        markBtnInList(state.yangkeMessages, mid, bid);
+        setMascotMood('thinking', '等待手机微信点确认...');
+        render(); scrollBottom();
+        setTimeout(() => {
+          state.wxConnected = true;
+          setMascotMood('celebrate', '连回来啦 ✓', 2200);
+          state.yangkeMessages.push({
+            id: 'y_re_ok_' + Date.now(),
+            role: 'ai',
+            text: `连回来啦！你的 **${state.scopeCount} 位客户**、重点提醒和明早 **${state.reportTime} 早报** 已经无缝接上，放心吧。`
+          });
+          render(); scrollBottom();
+        }, 900);
+      }
+      else if (act === 'ob_start_qr') {
+        markBtnInList(state.yangkeMessages, mid, bid);
+        state.yangkeMessages.push({
+          id: 'ob_qr_' + Date.now(),
+          role: 'ai_qr_mini',
+          text: '把下面这张码 **发给身边的同事或家人**（或发到电脑），对着对方屏幕用微信「扫一扫」就行：',
+          status: 'active'
+        });
+        setMascotMood('thinking', '等待微信扫码...');
+        render(); scrollBottom();
+      }
+    });
+  });
+
+  vp.querySelectorAll('[data-ob-share]').forEach(b => b.addEventListener('click', () => showToast('已调起分享面板，可发给身边人或电脑')));
+  vp.querySelectorAll('[data-ob-scan]').forEach(b => b.addEventListener('click', () => {
+    const m = state.yangkeMessages.find(x => x.id === b.dataset.obScan);
+    if (m) m.status = 'done';
+    state.wxConnected = true;
+    setMascotMood('celebrate', '微信连上啦 ✓', 2000);
+    state.yangkeMessages.push({
+      id: 'y_ob_done_' + Date.now(),
+      role: 'ai_chips',
+      text: `连上啦！已经同步好你的 **${state.scopeCount} 位客户**，每天 **${state.reportTime}** 准时发早报。要不要现在先看一眼今天的早报？`,
+      chips: [{ id: 'go_r', label: '看一眼今天早报', action: 'load_rich_now', done: false, doneText: '✓ 已展开' }]
+    });
+    render(); scrollBottom();
+  }));
+
+  // Bindings: lightweight chips
+  vp.querySelectorAll('[data-chip-btn]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [mid, cid, act] = btn.dataset.chipBtn.split(':');
+      if (act !== 'open_daily_interact' && act !== 'open_huoke_sheet') markChipInList(activeList, mid, cid);
+
+      if (act === 'open_daily_interact') {
+        openDailyInteractSheet();
+      } else if (act === 'open_huoke_sheet') {
+        openHuokeManageSheet();
+      } else if (act === 'confirm_like_wang') {
+        openLikeConfirmSheet([{ name: '王总', snippet: '海钓“空军”配文「今天风太大」' }]);
+      } else if (act === 'draft_dy_chen') {
+        state.huokeMessages.push({ id: 'u_dc_' + Date.now(), role: 'user', text: '帮我给陈厂长拟几句抖音破冰私信' });
+        render(); scrollBottom();
+        pushDraftToActiveTab('dy_chen');
+      } else if (act === 'draft_dy_dapeng') {
+        state.huokeMessages.push({ id: 'u_dp_' + Date.now(), role: 'user', text: '帮我回一下 @大鹏带俩娃 的评论' });
+        render(); scrollBottom();
+        pushDraftToActiveTab('dy_dapeng');
+      } else if (act === 'transfer_to_yangke') {
+        state.scopeCount += 1;
+        if (!state.vips.find(v => v.name.includes('陈厂长'))) {
+          state.vips.unshift({ id: 'v_chen_dy', name: '陈厂长（苏州精密）', note: '抖音获客转入 · 越南建厂', on: true });
+        }
+        setMascotMood('celebrate', `已转入养客（留意 ${state.scopeCount} 位）`, 2200);
+        showToast('已自动加入「养客」重点关注名单');
+        state.huokeMessages.push({ id: 'a_tr_' + Date.now(), role: 'ai', text: `搞定！已经把 **陈厂长（苏州精密）** 转进「养客」重点名单（现在留意 **${state.scopeCount} 位**），他只要发朋友圈我就第一时间叫你。` });
+        render(); scrollBottom();
+      } else if (act === 'add_chen_goal') {
+        if (!state.goals.find(g => g.title.includes('陈厂长'))) {
+          state.goals.unshift({
+            id: 'g_' + Date.now(),
+            title: '本月跟进抖音线索：陈厂长-苏州精密',
+            source: '来自获客 · 跨模块联动',
+            status: 'active',
+            progressText: '刚建立 · 待发破冰私信',
+            progressPct: 15,
+            nextAction: '先发抖音破冰私信，加上微信后自动转入朋友圈盯盘',
+            cadence: '每 2 天提醒一次进展',
+            history: [{ role: 'ai', text: '已从抖音获客接过来啦！加到他微信后告诉我一声，我帮你无缝切到朋友圈养客。' }]
+          });
+        }
+        updateBadges();
+        setMascotMood('celebrate', '已挂进长期目标 ✓', 2000);
+        showToast('已添加到「目标」Tab，点底部目标即可查看');
+        render();
+      } else if (act === 'batch_like_3') {
+        setMascotMood('celebrate', '3 位都赞好啦 ✓', 1800);
+        state.yangkeMessages.push({ id: 'a_bl3_' + Date.now(), role: 'ai', text: '好，已经顺手给 **赵景明、周明、陈雨桐** 这 3 条动态都点好赞了。想给哪位进一步留言随时点上面就行。' });
+        render(); scrollBottom();
+      } else if (act === 'quick_like_wang') {
+        setMascotMood('celebrate', '赞好啦 ✓', 1600);
+        state.yangkeMessages.push({ id: 'a_lkw_' + Date.now(), role: 'ai', text: '好，已经替你给 **王总** 的海钓朋友圈点了个赞，主打一个无声鼓励哈哈。' });
+        render(); scrollBottom();
+      } else if (act === 'quick_like_zhou') {
+        setMascotMood('celebrate', '赞好啦 ✓', 1600);
+        state.yangkeMessages.push({ id: 'a_lkz_' + Date.now(), role: 'ai', text: '好，已经替你给 **周明** 的这条朋友圈点了个赞。晚点想聊的时候再叫我拟话术。' });
+        render(); scrollBottom();
+      } else if (act === 'draft_zhao') {
+        state.yangkeMessages.push({ id: 'u_dz_' + Date.now(), role: 'user', text: '帮我给赵景明拟约时间的私信' });
+        render(); scrollBottom();
+        pushDraftToActiveTab('zhao_dm');
+      } else if (act === 'draft_zhou') {
+        state.yangkeMessages.push({ id: 'u_dzh_' + Date.now(), role: 'user', text: '帮我给周明拟 3 条评论' });
+        render(); scrollBottom();
+        pushDraftToActiveTab('zhou_comment');
+      } else if (act === 'draft_chen') {
+        state.yangkeMessages.push({ id: 'u_dch_' + Date.now(), role: 'user', text: '帮我给陈雨桐拟评论' });
+        render(); scrollBottom();
+        pushDraftToActiveTab('chen_comment');
+      } else if (act === 'draft_wang_joke') {
+        state.yangkeMessages.push({ id: 'u_dw_' + Date.now(), role: 'user', text: '哈哈，帮我给王总拟几句轻松的玩笑话' });
+        render(); scrollBottom();
+        pushDraftToActiveTab('wang_joke');
+      } else if (act === 'read_zhou_article') {
+        render();
+        openArticleSheet();
+      } else if (act === 'load_rich_now') {
+        loadYangkeRich();
+        syncRestingMascot();
+        render();
+      }
+    });
+  });
+
+  // Draft bindings (100% safe: tapping "选用这句" opens editable confirmation sheet!)
+  vp.querySelectorAll('[data-pick-draft]').forEach(b => b.addEventListener('click', () => {
+    const [mid, idxStr] = b.dataset.pickDraft.split(':');
+    openSendConfirmSheet(mid, parseInt(idxStr, 10));
+  }));
+
+  // Goal bindings
+  vp.querySelectorAll('[data-goal-chat]').forEach(b => b.addEventListener('click', () => openGoalChatSheet(b.dataset.goalChat)));
+  vp.querySelectorAll('[data-goal-pause]').forEach(b => b.addEventListener('click', () => {
+    const g = state.goals.find(x => x.id === b.dataset.goalPause);
+    if (!g) return;
+    g.status = g.status === 'paused' ? 'active' : 'paused';
+    updateBadges();
+    syncRestingMascot();
+    showToast(g.status === 'paused' ? '已暂停该目标跟进' : '已恢复该目标跟进');
+    render();
+  }));
+  vp.querySelectorAll('[data-goal-done]').forEach(b => b.addEventListener('click', () => {
+    const g = state.goals.find(x => x.id === b.dataset.goalDone);
+    if (!g) return;
+    g.status = 'done';
+    g.progressPct = 100;
+    updateBadges();
+    setMascotMood('celebrate', '任务已完成 ✓', 2200);
+    showToast(`太棒了！「${g.title}」已完成`);
+    render();
+  }));
+
+  vp.querySelectorAll('[data-add-rec]').forEach(b => b.addEventListener('click', () => {
+    const r = state.recommendedTasks.find(x => x.id === b.dataset.addRec);
+    if (!r || r.added) return;
+    openGoalChatSheet(null, r);
+  }));
+
+  vp.querySelectorAll('[data-toggle-trace]').forEach(b => b.addEventListener('click', () => {
+    const m = activeList.find(x => x.id === b.dataset.toggleTrace);
+    if (m) { m.traceOpen = !m.traceOpen; render(); }
+  }));
+
+  if (window.lucide) window.lucide.createIcons();
+}
+
+// ==========================================
+// INPUT BAR (Adapts to Huoke / Yangke / Goals!)
+// ==========================================
+const chatInput = document.getElementById('chat-input');
+chatInput.addEventListener('input', () => {
+  const has = chatInput.value.trim().length > 0;
+  document.getElementById('btn-mic').classList.toggle('hidden', has);
+  document.getElementById('btn-send').classList.toggle('hidden', !has);
+});
+
+function sendText() {
+  const txt = chatInput.value.trim();
+  if (!txt) return;
+  chatInput.value = '';
+  document.getElementById('btn-mic').classList.remove('hidden');
+  document.getElementById('btn-send').classList.add('hidden');
+
+  if (state.activeTab === 'goals') {
+    state.goals.unshift({
+      id: 'g_' + Date.now(),
+      title: txt,
+      source: '刚刚新建 · 全链路盯盘',
+      status: 'active',
+      progressText: '刚启动 · Soker 正在拆解节奏',
+      progressPct: 10,
+      nextAction: '已纳入抖音巡逻与每日早报高优关注，有相关信号第一时间推你',
+      cadence: '每周自动复盘进展',
+      history: [{ role: 'ai', text: `收到新目标「${txt}」！我已经开始在后台盯紧相关线索和动态了，随时点进来可以改节奏。` }]
+    });
+    updateBadges();
+    setMascotMood('celebrate', '新目标已接单 ✓', 2000);
+    showToast('已新增长期目标，Soker 开始跟进');
+    render();
+    return;
+  }
+
+  const list = state.activeTab === 'huoke' ? state.huokeMessages : state.yangkeMessages;
+  list.push({ id: 'u_' + Date.now(), role: 'user', text: txt });
+  render(); scrollBottom();
+
+  // 0) Defer / Remind Me Later ("中午12点提醒我回周明" -> auto-creates a Task!)
+  if (txt.includes('提醒我') || txt.includes('稍后') || txt.includes('一会儿提醒')) {
+    state.goals.unshift({
+      id: 'g_rem_' + Date.now(),
+      typeTag: '定时提醒',
+      title: txt,
+      source: '来自养客早报 · 一句话创建',
+      status: 'active',
+      progressText: '等待到点提醒',
+      progressPct: 20,
+      nextAction: '到点我会带着上下文和 3 句草稿准时叫你，不会忘',
+      cadence: '到点单次提醒',
+      ammo: '已帮你把相关客户上下文打包存好，到点直接点开就能发。',
+      linkedDraftKey: txt.includes('周明') ? 'zhou_comment' : txt.includes('赵') ? 'zhao_dm' : 'chen_comment',
+      history: []
+    });
+    updateBadges();
+    setMascotMood('celebrate', '已记进任务，到点叫你 ✓', 2200);
+    setTimeout(() => {
+      list.push({ id: 'a_rem_' + Date.now(), role: 'ai', text: `好嘞，已经把 **「${txt}」** 挂进底部「任务」里了，到点我带着上下文准时叫你，现在放心忙你的！` });
+      render(); scrollBottom();
+    }, 320);
+    return;
+  }
+
+  // 1) Confirm sending a drafted option ("发第1句" / "就第一句" / "发1" / "好，发吧")
+  const numMatch = txt.match(/(?:第)?\s*([123一二三])\s*(?:句|条)?/);
+  if (state.pendingDraft && (txt.includes('发') || txt.includes('就这') || txt.includes('可以')) && (numMatch || txt.includes('发吧'))) {
+    const mapIdx = { '1': 0, '一': 0, '2': 1, '二': 1, '3': 2, '三': 2 };
+    const idx = numMatch ? (mapIdx[numMatch[1]] ?? 0) : 0;
+    const pd = state.pendingDraft;
+    state.pendingDraft = null;
+    const isComment = pd.channel.includes('朋友圈评论');
+    runWaitingStage(list, {
+      kind: 'comment',
+      shortLabel: `发给 ${pd.target}`,
+      steps: [
+        { pct: 25, text: `正在打开 ${pd.target} 的${pd.channel}…` },
+        { pct: 65, text: '填入第 ' + (idx + 1) + ' 句并核对无误…' },
+        { pct: 100, text: isComment ? '发出评论并顺手点赞中…' : '纸飞机送达中…' }
+      ],
+      onDone: () => {
+        setMascotMood('celebrate', isComment ? '发出并点赞啦 ✓' : '发出啦 ✓', 2000);
+        list.push({
+          id: 'a_sent_' + Date.now(),
+          role: 'ai',
+          text: `好嘞，第 ${idx + 1} 句已经替你发给 **${pd.target}** 了${isComment ? '，赞也顺手点好了' : ''}。对方要是回复你，我第一时间叫你。`
+        });
+        render(); scrollBottom();
+      }
+    });
+    return;
+  }
+
+  // 2) Rewrite tone ("随意" / "口语" / "短一点" / "换")
+  if (state.lastDraftKey && (txt.includes('随意') || txt.includes('口语') || txt.includes('短') || txt.includes('换'))) {
+    pushDraftToActiveTab(state.lastDraftKey, true);
+    return;
+  }
+
+  if (state.activeTab === 'yangke' && !state.wxConnected) {
+    setMascotMood('facepalm', '微信掉线了 · 先连一下', 2600);
+    setTimeout(() => {
+      list.push({ id: 'a_off_blk_' + Date.now(), role: 'ai', text: '我现在和你的微信断开了，暂时操作不了呢——先点上面白按钮连回来，我马上替你去跑腿！' });
+      render(); scrollBottom();
+    }, 280);
+    return;
+  }
+
+  // 3) Pure-chat Like ("点赞" / "点个赞") -> Soker running & pushing 👍!
+  if (txt.includes('赞')) {
+    const who = txt.includes('王') ? '**王总**' : txt.includes('周') ? '**周明**' : '**周明、陈雨桐、王总** 这 3 条动态';
+    runWaitingStage(list, {
+      kind: 'like',
+      shortLabel: '点赞跑腿中',
+      steps: [
+        { pct: 22, text: '正在翻开朋友圈…' },
+        { pct: 58, text: '找到这几条动态啦…' },
+        { pct: 92, text: '正在替你给这 3 位客户点赞…' }
+      ],
+      onDone: () => {
+        setMascotMood('celebrate', '都点好赞啦 ✓', 2000);
+        state.activityFeed.unshift({
+          id: 'af_' + Date.now(),
+          time: '刚刚',
+          category: '养客 · 点赞执行',
+          summary: `已按你的要求给 ${who.replace(/\*\*/g, '')} 完成了朋友圈点赞。`
+        });
+        list.push({
+          id: 'a_lk_' + Date.now(),
+          role: 'ai',
+          text: `好嘞，已经替你给 ${who} 点好赞啦。以后如果每天早报都想默认顺手点赞，跟我说一声就行，不然我每次都会先问你。`
+        });
+        render(); scrollBottom();
+      }
+    });
+    return;
+  }
+
+  // 4) Pure-chat Draft requests
+  if (state.activeTab === 'huoke') {
+    if (txt.includes('加微信') || txt.includes('转养客')) {
+      state.scopeCount += 1;
+      if (!state.vips.find(v => v.name.includes('陈厂长'))) {
+        state.vips.unshift({ id: 'v_chen_dy', name: '陈厂长（苏州精密）', note: '抖音获客转入 · 越南建厂', on: true });
+      }
+      setMascotMood('celebrate', `已转入养客（留意 ${state.scopeCount} 位）`, 2200);
+      setTimeout(() => {
+        list.push({ id: 'a_tr_' + Date.now(), role: 'ai', text: `搞定！已经把 **陈厂长（苏州精密）** 转进「养客」重点名单（现在留意 **${state.scopeCount} 位**），他发朋友圈我就第一时间叫你。` });
+        render(); scrollBottom();
+      }, 320);
+      return;
+    }
+    if (txt.includes('目标')) {
+      state.goals.unshift({
+        id: 'g_' + Date.now(),
+        title: '本月跟进抖音线索：陈厂长-苏州精密',
+        source: '来自获客 · 跨模块联动',
+        status: 'active',
+        progressText: '刚建立 · 待发破冰私信',
+        progressPct: 15,
+        nextAction: '先发抖音破冰私信，加上微信后自动转入朋友圈盯盘',
+        cadence: '每 2 天提醒一次进展',
+        history: [{ role: 'ai', text: '已从抖音获客接过来啦！加到他微信后告诉我一声，我帮你无缝切到朋友圈养客。' }]
+      });
+      updateBadges();
+      setMascotMood('celebrate', '已挂进长期目标 ✓', 2000);
+      setTimeout(() => {
+        list.push({ id: 'a_gl_' + Date.now(), role: 'ai', text: '好，已经把 **陈厂长-苏州精密** 挂进底部「目标」里长期盯着了，每 2 天提醒你一次进展。' });
+        render(); scrollBottom();
+      }, 320);
+      return;
+    }
+    if (txt.includes('陈') || txt.includes('私信') || txt.includes('破冰')) { pushDraftToActiveTab('dy_chen'); return; }
+    if (txt.includes('大鹏') || txt.includes('七座') || txt.includes('评论')) { pushDraftToActiveTab('dy_dapeng'); return; }
+    state.douyinPersona = txt;
+    setMascotMood('hunting', '已按新画像开始巡逻', 2000);
+    setTimeout(() => {
+      list.push({ id: 'a_hk_' + Date.now(), role: 'ai', text: `收到！已经把抖音找客画像更新为「**${txt}**」，下一轮巡逻就会按这个方向捞线索。` });
+      render(); scrollBottom();
+    }, 320);
+    return;
+  }
+
+  // Semantic emotional triggers (not limited to actions!)
+  if (txt.includes('王总') || txt.includes('钓') || txt.includes('玩笑') || txt.includes('逗')) {
+    setMascotMood('laugh', '哈哈哈哈太逗了', 2600);
+    pushDraftToActiveTab('wang_joke');
+    return;
+  }
+  if (txt.includes('哈哈') || txt.includes('笑死') || txt.includes('好玩')) {
+    setMascotMood('laugh', '哈哈哈我也笑出声', 3000);
+    setTimeout(() => {
+      list.push({ id: 'a_lg_' + Date.now(), role: 'ai', text: '哈哈哈哈跟客户聊得轻松点本来就更容易熟，今天心情不错吧！' });
+      render(); scrollBottom();
+    }, 320);
+    return;
+  }
+  if (txt.includes('尴尬') || txt.includes('太尬') || txt.includes('搞砸') || txt.includes('捂脸') || txt.includes('丢人')) {
+    setMascotMood('facepalm', '哎呀捂脸，我来救场', 3200);
+    setTimeout(() => {
+      list.push({ id: 'a_fp_' + Date.now(), role: 'ai', text: '哎呀没事没事，朋友圈互动没那么严肃～发我看看具体哪句，我帮你顺手圆回来！' });
+      render(); scrollBottom();
+    }, 320);
+    return;
+  }
+  if (txt.includes('累') || txt.includes('忙') || txt.includes('头疼') || txt.includes('难搞') || txt.includes('焦虑')) {
+    setMascotMood('sweat', '辛苦啦，琐事交给我', 3200);
+    setTimeout(() => {
+      list.push({ id: 'a_sw_' + Date.now(), role: 'ai', text: '最近跑客户够辛苦的，刷朋友圈和挑重点这种费神活儿交给我，你只管歇口气、大事我叫你。' });
+      render(); scrollBottom();
+    }, 320);
+    return;
+  }
+  if (txt.includes('拿下') || txt.includes('成交') || txt.includes('约到') || txt.includes('太棒')) {
+    setMascotMood('starry', '哇塞太牛了！！', 3200);
+    setTimeout(() => {
+      list.push({ id: 'a_st_' + Date.now(), role: 'ai', text: '哇塞恭喜！！这一单稳了，要不要顺手把「目标」里的进度也给你标成达成？' });
+      render(); scrollBottom();
+    }, 320);
+    return;
+  }
+  if (txt.includes('周明') || txt.includes('出海') || txt.includes('长文')) { pushDraftToActiveTab('zhou_comment'); return; }
+  if (txt.includes('赵') || txt.includes('约')) { pushDraftToActiveTab('zhao_dm'); return; }
+  if (txt.includes('陈雨桐') || txt.includes('补电')) { pushDraftToActiveTab('chen_comment'); return; }
+  if (txt.includes('？') || txt.includes('?') || txt.includes('怎么') || txt.includes('为什么')) {
+    setMascotMood('curious', '让我想想这个问题…', 2800);
+    setTimeout(() => {
+      list.push({ id: 'a_cu_' + Date.now(), role: 'ai', text: '好问题！你告诉我具体是哪位客户或哪条动态，我帮你举着放大镜翻翻背景再给你出主意。' });
+      render(); scrollBottom();
+    }, 320);
+    return;
+  }
+
+  setMascotMood('magnifier', '我仔细记下了', 1800);
+  setTimeout(() => {
+    list.push({ id: 'a_yk_' + Date.now(), role: 'ai', text: '收到！想让我给谁拟评论（比如「帮我给周明拟句评论」）、顺手点个赞，或者随便聊聊客户情况都行。' });
+    render(); scrollBottom();
+  }, 320);
+}
+
+document.getElementById('btn-send').addEventListener('click', sendText);
+chatInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendText(); });
+
+// ==========================================
+// BOTTOM 3 TABS + QUICK BAR + HEADER ACTIONS
+// ==========================================
+document.querySelectorAll('.nav-tab').forEach(btn => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+
+function setQuickActive(key) {
+  document.querySelectorAll('.quick-btn').forEach(b => {
+    const a = b.dataset.quick === key;
+    b.classList.toggle('bg-[#111111]', a);
+    b.classList.toggle('text-white', a);
+    b.classList.toggle('font-medium', a);
+    b.classList.toggle('text-neutral-500', !a);
+  });
+}
+
+document.querySelectorAll('.quick-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const k = btn.dataset.quick;
+    setQuickActive(k);
+    if (k === 'yangke_rich') { loadYangkeRich(); switchTab('yangke'); }
+    else if (k === 'yangke_quiet') { loadYangkeQuiet(); switchTab('yangke'); }
+    else if (k === 'yangke_vip') { loadYangkeVipAlert(); switchTab('yangke'); setMascotMood('alert', '周明刚发朋友圈！'); }
+    else if (k === 'huoke_live') { loadHuokeLive(); switchTab('huoke'); }
+    else if (k === 'huoke_auth') { loadHuokeUnauthed(); switchTab('huoke'); }
+    else if (k === 'goals_view') { switchTab('goals'); }
+    else if (k === 'wx_onboard') { loadYangkeOnboard(); switchTab('yangke'); }
+    else if (k === 'wx_offline') { loadYangkeOffline(); switchTab('yangke'); setMascotMood('facepalm', '微信掉线了 · 点我重连'); }
+  });
+});
+
+// Right-1 Sparkles & Avatar Tap: Open Interactive 8-Expression Showcase Sheet!
+function openExpressionGallery() {
+  const exprs = [
+    { mood: 'magnifier', icon: '·', name: '专注扫视', sub: '啃长文 / 抖音筛查 / 查资料', pill: '正在专注查阅…' },
+    { mood: 'curious', icon: '·', name: '托腮思考', sub: '分析线索 / 开放问题', pill: '正在梳理思路…' },
+    { mood: 'starry', icon: '·', name: '高光信号', sub: '重点客户动态 / 成交拿下', pill: '发现高价值动态' },
+    { mood: 'celebrate', icon: '·', name: '克制微笑', sub: '点赞完成 / 评论已发 / 达成', pill: '已完成 ✓' },
+    { mood: 'laugh', icon: '·', name: '会心一笑', sub: '老客轻松彩蛋 / 闲聊', pill: '挺有意思的' },
+    { mood: 'facepalm', icon: '·', name: '轻托救场', sub: '微信掉线 / 尴尬圆场', pill: '微信已断开 · 点我重连' },
+    { mood: 'sweat', icon: '·', name: '温和安抚', sub: '跑客户太累 / 压力大', pill: '琐事交给我来盯' },
+    { mood: 'watching', icon: '·', name: '静默巡航', sub: '平时安稳盯盘', pill: `留意 ${state.scopeCount} 位 · 一切安稳` }
+  ];
+  openSheet(`
+    <div class="space-y-3.5">
+      <div>
+        <div class="text-[16.5px] font-semibold text-[#111111]">Soker 顶部头像 · 8 种实时表情</div>
+        <div class="text-xs text-neutral-400 mt-0.5">点下面任意一个，抬头看顶部 Soker 头像立刻变脸；平时聊天说「哈哈」「好尴尬」「太累了」「拿下了」也会自动触发</div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        ${exprs.map(e => `
+          <button data-try-expr="${e.mood}:${e.pill}" class="tactile p-3 rounded-2xl bg-[#EFEFF1] hover:bg-[#E5E5E8] text-left space-y-0.5">
+            <div class="text-[14px] font-medium text-[#111111]">${e.icon} ${e.name}</div>
+            <div class="text-[11px] text-neutral-500 leading-snug">${e.sub}</div>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  `);
+  document.querySelectorAll('[data-try-expr]').forEach(b => b.addEventListener('click', () => {
+    const [m, p] = b.dataset.tryExpr.split(':');
+    setMascotMood(m, p);
+    showToast(`已切换：${p}`);
+  }));
+}
+
+// External Demo Button for 8 Expressions (outside phone)
+document.getElementById('btn-demo-exprs').addEventListener('click', openExpressionGallery);
+
+// Center Soker Avatar Tap -> 1:1 Real Muse Centered Agent Hub ("动态" Process Control + "连接" Channels)
+function openConnectionCenter(initialTab = 'feed') {
+  let hubTab = initialTab;
+  const draw = () => {
+    openSheet(`
+      <div class="space-y-5 pb-2">
+        <!-- Centered Soker IP Avatar + Name + Live Status (1:1 Real Muse Profile Sheet) -->
+        <div class="flex flex-col items-center text-center pt-1">
+          <div class="w-[68px] h-[68px] rounded-full bg-[#F5F5F7] shadow-[0_6px_18px_-4px_rgba(0,0,0,0.12)] flex items-center justify-center border border-black/[0.04]">
+            <svg viewBox="0 0 64 64" class="w-16 h-16">
+              <defs>
+                <radialGradient id="hubBlack" cx="35%" cy="26%" r="70%">
+                  <stop offset="0%" stop-color="#47474E"/>
+                  <stop offset="46%" stop-color="#202024"/>
+                  <stop offset="100%" stop-color="#0D0D0F"/>
+                </radialGradient>
+              </defs>
+              <path d="M21 58 C21 48, 24 44, 31 44 C38 44, 41 48, 41 58 Z" fill="url(#hubBlack)"/>
+              <g transform="translate(49.5, 31) rotate(12)">
+                <rect x="-4.5" y="-7.5" width="9" height="15" rx="4.5" fill="url(#hubBlack)"/>
+                <rect class="mini-ear-breath" x="-1.8" y="-5" width="4.2" height="10" rx="2.1" fill="#FEF08A"/>
+              </g>
+              <ellipse cx="30" cy="30" rx="20.5" ry="18.5" fill="url(#hubBlack)"/>
+              <ellipse cx="22.5" cy="30" rx="6.2" ry="7.6" transform="rotate(6 22.5 30)" fill="#FFFFFF"/>
+              <ellipse cx="35.5" cy="31" rx="6.6" ry="7.8" transform="rotate(-4 35.5 31)" fill="#FFFFFF"/>
+              <circle cx="23.4" cy="30.5" r="2.6" fill="#111111"/>
+              <circle cx="35" cy="31.5" r="2.7" fill="#111111"/>
+            </svg>
+          </div>
+          <div class="text-[19px] font-semibold text-[#111111] mt-2.5">Soker</div>
+          <div class="flex items-center gap-1.5 text-[12.5px] text-neutral-500 mt-0.5">
+            <span class="w-1.5 h-1.5 rounded-full ${state.wxConnected ? 'bg-emerald-500' : 'bg-rose-500 dot-pulse'}"></span>
+            <span>${state.wxConnected ? `运行中 · 留意 ${state.scopeCount} 位客户` : '微信已断开 · 需重连'}</span>
+          </div>
+        </div>
+
+        <!-- Clean 2-Segment Muse Pill Switcher: 动态 (Process Control) / 连接 (Channels) -->
+        <div class="flex p-1 rounded-full bg-[#EFEFF1] text-[13px]">
+          <button id="hub-tab-feed" class="flex-1 py-1.5 rounded-full transition-all ${hubTab === 'feed' ? 'bg-white text-[#111111] font-medium shadow-xs' : 'text-neutral-500'}">动态 · 过程管控</button>
+          <button id="hub-tab-conn" class="flex-1 py-1.5 rounded-full transition-all ${hubTab === 'conn' ? 'bg-white text-[#111111] font-medium shadow-xs' : 'text-neutral-500'}">连接管理</button>
+        </div>
+
+        ${hubTab === 'feed' ? `
+          <div class="space-y-3 max-h-[320px] overflow-y-auto no-scrollbar">
+            ${state.activityFeed.map(item => `
+              <div class="pb-3 border-b border-black/[0.05] last:border-b-0 space-y-1">
+                <div class="flex items-center justify-between text-[11.5px]">
+                  <span class="font-medium text-[#111111]">${item.category}</span>
+                  <span class="text-neutral-400">${item.time}</span>
+                </div>
+                <div class="text-[13px] text-neutral-600 leading-[1.58]">${item.summary}</div>
+              </div>
+            `).join('')}
+          </div>
+        ` : `
+          <div class="divide-y divide-black/[0.06] border-t border-black/[0.06] text-[14px]">
+            <div class="py-3.5 flex items-center justify-between gap-3">
+              <div>
+                <div class="font-medium text-[#111111] flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full ${state.douyinAuthed ? 'bg-emerald-500' : 'bg-neutral-300'}"></span>
+                  <span>抖音获客通道</span>
+                </div>
+                <div class="text-[12px] text-neutral-400 mt-0.5">${state.douyinAuthed ? '已授权 · 每日巡逻评论区' : '未授权'}</div>
+              </div>
+              <button id="cc-dy" class="text-[12.5px] font-medium text-[#111111] underline underline-offset-4 shrink-0">${state.douyinAuthed ? '重走授权' : '去授权'}</button>
+            </div>
+
+            <div class="py-3.5 flex items-center justify-between gap-3">
+              <div>
+                <div class="font-medium text-[#111111] flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full ${state.wxConnected ? 'bg-emerald-500' : 'bg-rose-500 dot-pulse'}"></span>
+                  <span>微信养客连接</span>
+                </div>
+                <div class="text-[12px] text-neutral-400 mt-0.5">${state.wxConnected ? `在线 ·「张航」· 留意 ${state.scopeCount} 位` : '已掉线 · 名单和早报均已保留'}</div>
+              </div>
+              <button id="cc-wx" class="text-[12.5px] font-medium ${state.wxConnected ? 'text-[#111111]' : 'text-rose-600'} underline underline-offset-4 shrink-0">${state.wxConnected ? '重新绑定' : '去重连'}</button>
+            </div>
+
+            <div class="py-3.5 flex items-center justify-between gap-3">
+              <div>
+                <div class="font-medium text-[#111111] flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                  <span>早报时间与微信推送</span>
+                </div>
+                <div class="text-[12px] text-neutral-400 mt-0.5">每日 ${state.reportTime} 送达 · 掉线超 3 分钟微信提醒</div>
+              </div>
+              <button id="cc-time-cycle" class="text-[12.5px] font-medium text-[#111111] underline underline-offset-4 shrink-0">改时间</button>
+            </div>
+          </div>
+        `}
+      </div>
+    `);
+
+    document.getElementById('hub-tab-feed').addEventListener('click', () => { hubTab = 'feed'; draw(); });
+    document.getElementById('hub-tab-conn').addEventListener('click', () => { hubTab = 'conn'; draw(); });
+
+    if (hubTab === 'conn') {
+      document.getElementById('cc-time-cycle').addEventListener('click', () => {
+        const times = ['08:00', '08:30', '09:00'];
+        state.reportTime = times[(times.indexOf(state.reportTime) + 1) % times.length];
+        document.getElementById('status-clock').textContent = state.reportTime;
+        showToast(`早报时间已改为每日 ${state.reportTime}`);
+        draw();
+      });
+      document.getElementById('cc-dy').addEventListener('click', () => { closeSheet(); loadHuokeUnauthed(); switchTab('huoke'); });
+      document.getElementById('cc-wx').addEventListener('click', () => {
+        closeSheet();
+        if (!state.wxConnected) { loadYangkeOffline(); switchTab('yangke'); setMascotMood('facepalm', '微信掉线了 · 点我重连'); }
+        else { loadYangkeOnboard(); switchTab('yangke'); }
+      });
+    }
+  };
+  draw();
+}
+
+document.getElementById('btn-avatar').addEventListener('click', () => openConnectionCenter('feed'));
+
+// Customer Notebook ("客户本": 在养着 / 新线索) + Person Memory Card
+function openCustomerNotebook(initialSub = 'nurturing') {
+  let sub = initialSub;
+  const draw = () => {
+    openSheet(`
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-[17px] font-semibold text-[#111111]">客户本</div>
+            <div class="text-[12px] text-neutral-400 mt-0.5">Soker 读完朋友圈和抖音替你攒的人物记忆</div>
+          </div>
+        </div>
+
+        <!-- 2 Minimal Sub-Tabs -->
+        <div class="flex p-1 rounded-full bg-[#EFEFF1] text-[13px]">
+          <button id="nb-tab-new" class="flex-1 py-1.5 rounded-full transition-all ${sub === 'leads' ? 'bg-white text-[#111111] font-medium shadow-xs' : 'text-neutral-500'}">新线索（${state.douyinLeads.length}）</button>
+          <button id="nb-tab-nur" class="flex-1 py-1.5 rounded-full transition-all ${sub === 'nurturing' ? 'bg-white text-[#111111] font-medium shadow-xs' : 'text-neutral-500'}">在养着（${state.scopeCount}）</button>
+        </div>
+
+        ${sub === 'nurturing' ? `
+          <div class="divide-y divide-black/[0.05] max-h-[340px] overflow-y-auto no-scrollbar">
+            ${state.vips.map(v => `
+              <button data-open-person="${v.id}" class="w-full py-3 text-left flex items-start justify-between gap-3 hover:bg-neutral-50/70 rounded-xl px-1 transition-colors">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-[15px] font-medium text-[#111111]">${v.name}</span>
+                    ${v.on ? '<span class="px-1.5 py-0.5 rounded-md bg-[#111111] text-white text-[10px]">重点</span>' : ''}
+                    ${v.fromHuoke ? '<span class="px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200/70 text-[10px] font-medium">来自获客</span>' : ''}
+                  </div>
+                  <div class="text-[12.5px] text-neutral-500 mt-0.5 line-clamp-1">${v.focus || v.note}</div>
+                </div>
+                <span class="text-neutral-300 text-sm shrink-0 mt-0.5">›</span>
+              </button>
+            `).join('')}
+          </div>
+          <div class="pt-1 text-center text-[12px] text-neutral-400">
+            按最近动态与重点排序 · 共留意 ${state.scopeCount} 位微信客户
+          </div>
+        ` : `
+          <div class="divide-y divide-black/[0.05] max-h-[340px] overflow-y-auto no-scrollbar">
+            ${state.douyinLeads.length ? state.douyinLeads.map(l => `
+              <div class="py-3 px-1 flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[14.5px] font-medium text-[#111111]">${l.name}</span>
+                    <span class="text-[10.5px] px-1.5 py-0.5 rounded-md bg-[#EFEFF1] text-neutral-600">${l.level}</span>
+                  </div>
+                  <div class="text-[12.5px] text-neutral-500 mt-0.5 leading-snug">${l.snippet}</div>
+                </div>
+                <div class="flex flex-col items-end gap-1.5 shrink-0">
+                  <button data-lead-addwx="${l.id}" class="tactile px-2.5 py-1 rounded-full bg-[#EFEFF1] hover:bg-[#111111] hover:text-white text-[11.5px] font-medium text-[#111111] transition-colors">已加微信</button>
+                  <button data-lead-ignore="${l.id}" class="text-[11px] text-neutral-400 hover:text-neutral-700">忽略</button>
+                </div>
+              </div>
+            `).join('') : `<div class="py-6 text-center text-[13px] text-neutral-400">抖音新线索都已转入「在养着」啦～</div>`}
+          </div>
+        `}
+      </div>
+    `);
+
+    document.getElementById('nb-tab-nur').addEventListener('click', () => { sub = 'nurturing'; draw(); });
+    document.getElementById('nb-tab-new').addEventListener('click', () => { sub = 'leads'; draw(); });
+
+    document.querySelectorAll('[data-open-person]').forEach(b => b.addEventListener('click', () => {
+      openPersonMemoryCard(b.dataset.openPerson);
+    }));
+    document.querySelectorAll('[data-lead-ignore]').forEach(b => b.addEventListener('click', () => {
+      state.douyinLeads = state.douyinLeads.filter(x => x.id !== b.dataset.leadIgnore);
+      showToast('已忽略该线索，以后减少推送同类账号');
+      draw();
+    }));
+    document.querySelectorAll('[data-lead-addwx]').forEach(b => b.addEventListener('click', () => {
+      const lead = state.douyinLeads.find(x => x.id === b.dataset.leadAddwx);
+      if (!lead) return;
+      const defaultWx = lead.name.includes('陈厂长') ? 'wxid_chen_sz_precision' : 'wxid_lead_' + lead.id;
+      openSheet(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <button id="link-back" class="text-[13px] text-neutral-500 hover:text-[#111111]">‹ 返回新线索</button>
+            <span class="text-[11.5px] text-neutral-400">关联微信好友</span>
+          </div>
+          <div>
+            <div class="text-[16.5px] font-semibold text-[#111111]">把 ${lead.name} 转入「在养着」</div>
+            <div class="text-[12.5px] text-neutral-500 mt-1">输入刚加到的微信号，Soker 会自动在你的微信通讯录里查到对应好友，并自动标上「来自获客」来源。</div>
+          </div>
+          <div class="space-y-2">
+            <input id="link-wxid-inp" type="text" value="${defaultWx}" placeholder="输入微信号或微信备注名" class="w-full px-3.5 py-3 rounded-2xl bg-[#EFEFF1] text-[14px] text-[#111111] outline-none">
+            <div class="px-3 py-2 rounded-xl bg-emerald-50/70 text-[12px] text-emerald-800 flex items-center justify-between">
+              <span>✓ 已在通讯录匹配到好友：<strong>${lead.name.replace(/^@/, '')}</strong></span>
+              <span class="text-emerald-600">可关联</span>
+            </div>
+          </div>
+          <button id="link-confirm" class="tactile w-full py-3 rounded-full bg-[#111111] text-white text-[14px] font-medium">确认关联并转入「在养着」</button>
+        </div>
+      `);
+      document.getElementById('link-back').addEventListener('click', () => openCustomerNotebook('leads'));
+      document.getElementById('link-confirm').addEventListener('click', () => {
+        const wxVal = document.getElementById('link-wxid-inp').value.trim() || defaultWx;
+        state.douyinLeads = state.douyinLeads.filter(x => x.id !== lead.id);
+        state.scopeCount += 1;
+        state.vips.unshift({
+          id: 'v_tr_' + Date.now(),
+          name: lead.name.replace(/^@/, ''),
+          note: '抖音线索转化 · 已自动匹配微信好友',
+          wxid: wxVal,
+          fromHuoke: true,
+          on: true,
+          focus: `初始来源（抖音获客）：${lead.snippet}`,
+          lastTouch: '刚刚通过微信号关联转入养客'
+        });
+        state.activityFeed.unshift({
+          id: 'af_' + Date.now(),
+          time: '刚刚',
+          category: '客户流转 · 获客 → 养客',
+          summary: `已通过微信号 ${wxVal} 自动匹配到微信好友「${lead.name.replace(/^@/, '')}」，标记「来自获客」并纳入重点朋友圈盯盘。`
+        });
+        setMascotMood('celebrate', '已关联并转入在养着 ✓', 2000);
+        showToast('已按微信号匹配并标上「来自获客」');
+        openCustomerNotebook('nurturing');
+      });
+    }));
+  };
+  draw();
+}
+
+function openPersonMemoryCard(personId) {
+  const p = state.vips.find(x => x.id === personId);
+  if (!p) return;
+  openSheet(`
+    <div class="space-y-4">
+      <div class="flex items-center justify-between">
+        <button id="pm-back" class="text-[13px] text-neutral-500 hover:text-[#111111]">‹ 返回客户本</button>
+        <button id="pm-toggle-vip" class="px-3 py-1 rounded-full text-[12px] font-medium tactile ${p.on ? 'bg-[#111111] text-white' : 'bg-[#EFEFF1] text-neutral-700'}">${p.on ? '★ 重点关注中' : '设为重点关注'}</button>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-[19px] font-semibold text-[#111111]">${p.name}</span>
+          ${p.fromHuoke ? '<span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200/70 text-[11px] font-medium">来自获客</span>' : ''}
+        </div>
+        <div class="text-[12.5px] text-neutral-400 mt-0.5">${p.note}${p.wxid ? ` · 微信号：${p.wxid}` : ''}</div>
+      </div>
+      <div class="space-y-2.5">
+        <div class="p-3.5 rounded-2xl bg-[#EFEFF1] space-y-1">
+          <div class="text-[11.5px] text-neutral-500">Soker 记住的他最近在关注</div>
+          <div class="text-[14px] text-[#111111] leading-relaxed">${p.focus || '近期朋友圈比较安静，有新动态我会记在这里。'}</div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-[#FAFAFB] border border-black/[0.06] space-y-1">
+          <div class="text-[11.5px] text-neutral-400">最近互动</div>
+          <div class="text-[13.5px] text-neutral-700">${p.lastTouch || '暂无互动记录'}</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 pt-1">
+        <button id="pm-go-chat" class="tactile flex-1 py-2.5 rounded-full bg-[#111111] text-white text-[13px] font-medium">去养客聊聊他</button>
+        <button id="pm-add-task" class="tactile flex-1 py-2.5 rounded-full bg-[#EFEFF1] text-[#111111] text-[13px] font-medium">给他建跟进任务</button>
+      </div>
+      <button id="pm-remove" class="w-full py-1.5 text-[12px] text-neutral-400 hover:text-rose-500">不再留意这位客户</button>
+    </div>
+  `);
+  document.getElementById('pm-back').addEventListener('click', () => openCustomerNotebook('nurturing'));
+  document.getElementById('pm-toggle-vip').addEventListener('click', () => {
+    p.on = !p.on;
+    showToast(p.on ? `已将 ${p.name} 设为重点实时提醒` : `已调回常规早报关注`);
+    openPersonMemoryCard(personId);
+  });
+  document.getElementById('pm-go-chat').addEventListener('click', () => {
+    closeSheet();
+    switchTab('yangke');
+    const dk = p.name.includes('周明') ? 'zhou_comment' : p.name.includes('赵') ? 'zhao_dm' : p.name.includes('陈雨桐') ? 'chen_comment' : 'wang_joke';
+    state.yangkeMessages.push({ id: 'u_pm_' + Date.now(), role: 'user', text: `帮我看看怎么跟 ${p.name} 聊两句` });
+    render(); scrollBottom();
+    pushDraftToActiveTab(dk);
+  });
+  document.getElementById('pm-add-task').addEventListener('click', () => {
+    closeSheet();
+    state.goals.unshift({
+      id: 'g_pm_' + Date.now(),
+      typeTag: '跨天蹲守',
+      title: `蹲守 ${p.name}：发新动态或长文立刻叫我`,
+      source: '来自客户本 · 重点蹲守',
+      status: 'active',
+      progressText: '已开始蹲守',
+      progressPct: 15,
+      nextAction: p.focus || '有新动态将第一时间带着破冰话术提醒你',
+      cadence: '实时监测动态',
+      ammo: p.focus || '已纳入高优蹲守名单，一旦触发立即备好 3 句草稿。',
+      linkedDraftKey: p.name.includes('周明') ? 'zhou_comment' : 'zhao_dm',
+      history: []
+    });
+    updateBadges();
+    switchTab('goals');
+    setMascotMood('celebrate', `已开始蹲守 ${p.name} ✓`, 1900);
+  });
+  document.getElementById('pm-remove').addEventListener('click', () => {
+    state.vips = state.vips.filter(x => x.id !== personId);
+    state.scopeCount = Math.max(0, state.scopeCount - 1);
+    showToast(`已停止留意 ${p.name}`);
+    openCustomerNotebook('nurturing');
+  });
+}
+
+// Top-Right `👥`: Context-aware Customer Notebook (opens 新线索 on 获客, 在养着 on 养客/任务)
+document.getElementById('btn-right-2').addEventListener('click', () => {
+  openCustomerNotebook(state.activeTab === 'huoke' ? 'leads' : 'nurturing');
+});
+
+// Top-Left `=`: Ultra-Clean Account Sheet (Centered Avatar + Nickname + Bottom Logout ONLY — Zero Redundancy!)
+document.getElementById('btn-menu').addEventListener('click', () => {
+  openSheet(`
+    <div class="space-y-8 pt-2 pb-2">
+      <!-- Centered User Avatar & Nickname -->
+      <div class="flex flex-col items-center text-center">
+        <div class="w-16 h-16 rounded-full bg-[#1C1C1E] text-white flex items-center justify-center font-semibold text-[22px] shadow-sm">张</div>
+        <div class="text-[18px] font-semibold text-[#111111] mt-3">张航</div>
+        <div class="text-[12.5px] text-neutral-400 mt-0.5">138****6219</div>
+      </div>
+
+      <!-- Bottom Clean Logout -->
+      <div>
+        <button id="pref-logout" class="tactile w-full py-3 rounded-full bg-[#F5F5F7] text-rose-500 text-[14px] font-medium hover:bg-rose-50/70 transition-colors">退出登录</button>
+      </div>
+    </div>
+  `);
+  document.getElementById('pref-logout').addEventListener('click', () => { closeSheet(); showToast('演示：已退出当前账号'); });
+});
+
+document.getElementById('btn-plus').addEventListener('click', () => document.getElementById('btn-menu').click());
+document.getElementById('btn-mic').addEventListener('click', () => showToast('演示：在「任务」页可直接点推荐任务或打字派任务'));
+
+document.querySelectorAll('.say-btn').forEach(b => b.addEventListener('click', () => {
+  chatInput.value = b.dataset.say;
+  sendText();
+}));
+
+document.getElementById('btn-demo-waits').addEventListener('click', () => {
+  switchTab('yangke');
+  state.yangkeMessages = [
+    { id: 'ts_w', role: 'time', text: '灵动胶囊 · 光学呼吸等待态预览' },
+    { id: 'w_intro', role: 'ai', text: '统一采用克制的哑光黑微头像 + 发光耳光学呼吸 + 极细光泽进度线，不同任务自动匹配对应状态：' },
+    { id: 'w1', role: 'ai_waiting', kind: 'like', pct: 64, caption: '正在替你给这 3 位客户点赞…' },
+    { id: 'w2', role: 'ai_waiting', kind: 'comment', pct: 52, caption: '正在发出第 1 句评论…' },
+    { id: 'w3', role: 'ai_waiting', kind: 'think', pct: 76, caption: '正在通读长文并起草 3 句回复…' },
+    { id: 'w4', role: 'ai_waiting', kind: 'douyin', pct: 48, caption: '逛逛评论区，挑出真有需求的老板…' },
+    { id: 'w5', role: 'ai_waiting', kind: 'sync', pct: 80, caption: '正在把你的微信分组理顺…' }
+  ];
+  setMascotMood('thinking', '展示 5 套等待小剧场');
+  render();
+});
+
+// Init
+loadHuokeLive();
+loadYangkeRich();
+updateBadges();
+switchTab('yangke');
+</script>
+</body>
+</html>

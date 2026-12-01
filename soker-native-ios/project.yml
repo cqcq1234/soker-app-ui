@@ -1,0 +1,61 @@
+name: Soker
+options:
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+targets:
+  Soker:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+        excludes: [Resources/SokerPrompt.md]
+      - path: Sources/Resources/SokerPrompt.md
+        buildPhase: resources
+    postBuildScripts:
+      - name: Stage simulator conversation configuration
+        path: Scripts/stage-debug-secrets.sh
+        basedOnDependencyAnalysis: false
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Soker
+        CFBundleDevelopmentRegion: zh_CN
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSMicrophoneUsageDescription: 把你说的话填进输入框，你看过再发送。
+        NSSpeechRecognitionUsageDescription: 在设备上把你说的话转为可编辑的文字。
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.soker.native
+        TARGETED_DEVICE_FAMILY: "1"
+  SokerTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests/Domain]
+    dependencies: [{target: Soker}]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.soker.native.tests
+        GENERATE_INFOPLIST_FILE: YES
+  SokerUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests/UI]
+    dependencies: [{target: Soker}]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.soker.native.uitests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Soker:
+    build:
+      targets:
+        Soker: all
+    test:
+      targets:
+        - SokerTests
+        - SokerUITests

@@ -1,0 +1,8 @@
+/Secrets.plist
+/.env
+/.env.local
+/DerivedData/
+/build/
+
+/Backend/__pycache__/
+/Backend/*.sqlite3*

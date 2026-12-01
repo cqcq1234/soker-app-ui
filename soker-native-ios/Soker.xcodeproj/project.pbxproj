@@ -1,0 +1,672 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 63;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0420BC285EF02F473D91F087 /* CustomersAndTasks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AE2EDA1190E9BB8F15C65F9 /* CustomersAndTasks.swift */; };
+		04B0D38654C1FDE8C4CB7B59 /* AgentHub.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5C0C724D5CE1BE083A5693D /* AgentHub.swift */; };
+		07673923C9A4E0820487B719 /* RemoteLLMEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90E633BA7FCD5562DC244DC2 /* RemoteLLMEngine.swift */; };
+		158E3FB9A06D5BDD524FB630 /* TasksScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AB45A9C304A06A2F6A512A0 /* TasksScreen.swift */; };
+		1AF909AB29EA3B979ED9D8AF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 695F0CE3E2FA692D19321822 /* Assets.xcassets */; };
+		1B0CAE749C900BCD56C04D3D /* GatewaySokerService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5147CB809CAD4661F2208BC7 /* GatewaySokerService.swift */; };
+		1BCCDC4CA8115E4C1B3D65A8 /* NurturePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5726C8C12FBC56AA586B90E9 /* NurturePolicy.swift */; };
+		1F2857E16C2A5DF94504AB4B /* WeChatCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = E08C123BB5464DD0BE253909 /* WeChatCopy.swift */; };
+		270C6F19C24245B543F78C73 /* SokerStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77ABB465D26B3BDAC1045B05 /* SokerStoreTests.swift */; };
+		2B6C64160A4F2E83FBD96635 /* SokerUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAB5672CFEFD2EB481C22C52 /* SokerUITests.swift */; };
+		31B15ECEB71AAC5F76441619 /* SokerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 843A36BC9B5BB55C42055F42 /* SokerStore.swift */; };
+		348F09504D4EF233EB6AFE9C /* CustomerNotebook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61DADDF9B9F77B338CB51D2F /* CustomerNotebook.swift */; };
+		49105CA63279E373C40A13FC /* WaitingStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8F1FC647DA689C08D48C175 /* WaitingStage.swift */; };
+		52EF857FCFB4AD7EC8BBDCD5 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29139E9B3522982744A01306 /* Components.swift */; };
+		548D1D6C3C705DE09DF9E6BD /* OnDeviceDictation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 297BC1F37E391F268F444546 /* OnDeviceDictation.swift */; };
+		5508B7A7A735EF9033921398 /* WeChatBubble.swift in Sources */ = {isa = PBXBuildFile; fileRef = D15A5F0E2343461691A00008 /* WeChatBubble.swift */; };
+		6100091820ACFFEACDE52778 /* SokerEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9DECB715AC4365251DDB5E8 /* SokerEngineTests.swift */; };
+		6111E51DBD40768E5B3EF3A5 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9D289EC19B5490A8DAD45ED /* Models.swift */; };
+		6E5237F227542D68E09AA6AD /* SokerPrompt.md in Resources */ = {isa = PBXBuildFile; fileRef = 3F239F58738E9720EA15F4AB /* SokerPrompt.md */; };
+		7DCB7F8869BE3B0B922CF097 /* Conversation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1E19DA1CF20A93129519B4A /* Conversation.swift */; };
+		7E73D86035E3006E1C0E85C0 /* SokerRoot.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFCA7E7B4B13A4FF566A23B8 /* SokerRoot.swift */; };
+		7F5691527097BB7988B1A8AB /* SokerAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAD5F6FAB58BBFD05D0FB9EB /* SokerAvatar.swift */; };
+		7FBA25C77D40AFA6CF5AD493 /* WeChatFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9414F1ED60A7977A323926B /* WeChatFlow.swift */; };
+		90EBC49F3F6C2E0A94F145D8 /* SokerService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30B1D6C274DADE9574E63C89 /* SokerService.swift */; };
+		9790E686ED3C4BE8805FD805 /* LocalFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81998A9D3572895CADE0DE8B /* LocalFixtures.swift */; };
+		A2F745D5565C68807EFE205D /* LocalSmartMockEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC028524E6F0DB99FAFDD635 /* LocalSmartMockEngine.swift */; };
+		CC2CDD19E368C12D05790694 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 924061217794A66D5D95FA6E /* DesignTokens.swift */; };
+		D07D18D3FC1492A1F88F3A6A /* SokerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB84ADE017361FE8E91256C3 /* SokerApp.swift */; };
+		DBBD40BF22A86A5D81E8BAC6 /* ChatScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D92464E37EF2DA9D0B0EF78 /* ChatScreen.swift */; };
+		E64B1017871B44F393B5A2CF /* SokerEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 106028D8FC55558EC736BF8E /* SokerEngine.swift */; };
+		FCE33AECA41EAF864C5FD443 /* ProactivePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27AC5AD6E662A8744A12328F /* ProactivePolicy.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		AB27D28B1E73F3100B5541BC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4B6E7E79BA66D8775D39BACF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CD69E9D156ED39E1C81DCE25;
+			remoteInfo = Soker;
+		};
+		CB4E4DE838F4EB5B776D4D56 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4B6E7E79BA66D8775D39BACF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CD69E9D156ED39E1C81DCE25;
+			remoteInfo = Soker;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		106028D8FC55558EC736BF8E /* SokerEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SokerEngine.swift; sourceTree = "<group>"; };
+		1D92464E37EF2DA9D0B0EF78 /* ChatScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatScreen.swift; sourceTree = "<group>"; };
+		27AC5AD6E662A8744A12328F /* ProactivePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProactivePolicy.swift; sourceTree = "<group>"; };
+		29139E9B3522982744A01306 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
+		297BC1F37E391F268F444546 /* OnDeviceDictation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceDictation.swift; sourceTree = "<group>"; };
+		30B1D6C274DADE9574E63C89 /* SokerService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SokerService.swift; sourceTree = "<group>"; };
+		3F239F58738E9720EA15F4AB /* SokerPrompt.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = SokerPrompt.md; sourceTree = "<group>"; };
+		5147CB809CAD4661F2208BC7 /* GatewaySokerService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GatewaySokerService.swift; sourceTree = "<group>"; };
+		5726C8C12FBC56AA586B90E9 /* NurturePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NurturePolicy.swift; sourceTree = "<group>"; };
+		61DADDF9B9F77B338CB51D2F /* CustomerNotebook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomerNotebook.swift; sourceTree = "<group>"; };
+		695F0CE3E2FA692D19321822 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		6AB45A9C304A06A2F6A512A0 /* TasksScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasksScreen.swift; sourceTree = "<group>"; };
+		6AE2EDA1190E9BB8F15C65F9 /* CustomersAndTasks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomersAndTasks.swift; sourceTree = "<group>"; };
+		77ABB465D26B3BDAC1045B05 /* SokerStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SokerStoreTests.swift; sourceTree = "<group>"; };
+		7A68F52B5B1E8353CEECB9B3 /* Soker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Soker.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		81998A9D3572895CADE0DE8B /* LocalFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalFixtures.swift; sourceTree = "<group>"; };
+		843A36BC9B5BB55C42055F42 /* SokerStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SokerStore.swift; sourceTree = "<group>"; };
+		90E633BA7FCD5562DC244DC2 /* RemoteLLMEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteLLMEngine.swift; sourceTree = "<group>"; };
+		91A304AED897FCDE7A865A4C /* SokerTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SokerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		924061217794A66D5D95FA6E /* DesignTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignTokens.swift; sourceTree = "<group>"; };
+		A5C0C724D5CE1BE083A5693D /* AgentHub.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentHub.swift; sourceTree = "<group>"; };
+		A9DECB715AC4365251DDB5E8 /* SokerEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SokerEngineTests.swift; sourceTree = "<group>"; };
+		AAB5672CFEFD2EB481C22C52 /* SokerUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SokerUITests.swift; sourceTree = "<group>"; };
+		AAD5F6FAB58BBFD05D0FB9EB /* SokerAvatar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SokerAvatar.swift; sourceTree = "<group>"; };
+		AB84ADE017361FE8E91256C3 /* SokerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SokerApp.swift; sourceTree = "<group>"; };
+		B9AAE85CC20075979AF3DDD9 /* SokerUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SokerUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C1E19DA1CF20A93129519B4A /* Conversation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Conversation.swift; sourceTree = "<group>"; };
+		CFCA7E7B4B13A4FF566A23B8 /* SokerRoot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SokerRoot.swift; sourceTree = "<group>"; };
+		D15A5F0E2343461691A00008 /* WeChatBubble.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeChatBubble.swift; sourceTree = "<group>"; };
+		D9414F1ED60A7977A323926B /* WeChatFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeChatFlow.swift; sourceTree = "<group>"; };
+		E08C123BB5464DD0BE253909 /* WeChatCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeChatCopy.swift; sourceTree = "<group>"; };
+		E8F1FC647DA689C08D48C175 /* WaitingStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaitingStage.swift; sourceTree = "<group>"; };
+		E9D289EC19B5490A8DAD45ED /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		EC028524E6F0DB99FAFDD635 /* LocalSmartMockEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalSmartMockEngine.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		05BFF4FCB5EBA90604FD5ABB /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				7A68F52B5B1E8353CEECB9B3 /* Soker.app */,
+				91A304AED897FCDE7A865A4C /* SokerTests.xctest */,
+				B9AAE85CC20075979AF3DDD9 /* SokerUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		155145021A0AE4736F04C24A /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				68FFFAF40C709568062680D4 /* Domain */,
+				AD29E888B480197D6540EE8B /* UI */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		1765768A7DD4A74D53CB6C04 = {
+			isa = PBXGroup;
+			children = (
+				4DE179A6F2287211DC428CB0 /* Sources */,
+				155145021A0AE4736F04C24A /* Tests */,
+				05BFF4FCB5EBA90604FD5ABB /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		1F01142EEA026B2A41D4EBE3 /* Design */ = {
+			isa = PBXGroup;
+			children = (
+				29139E9B3522982744A01306 /* Components.swift */,
+				924061217794A66D5D95FA6E /* DesignTokens.swift */,
+				AAD5F6FAB58BBFD05D0FB9EB /* SokerAvatar.swift */,
+				E8F1FC647DA689C08D48C175 /* WaitingStage.swift */,
+			);
+			path = Design;
+			sourceTree = "<group>";
+		};
+		31463AE76BF01C254C6BDA93 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				A5C0C724D5CE1BE083A5693D /* AgentHub.swift */,
+				1D92464E37EF2DA9D0B0EF78 /* ChatScreen.swift */,
+				61DADDF9B9F77B338CB51D2F /* CustomerNotebook.swift */,
+				AB84ADE017361FE8E91256C3 /* SokerApp.swift */,
+				CFCA7E7B4B13A4FF566A23B8 /* SokerRoot.swift */,
+				6AB45A9C304A06A2F6A512A0 /* TasksScreen.swift */,
+				D15A5F0E2343461691A00008 /* WeChatBubble.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		4DE179A6F2287211DC428CB0 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				1F01142EEA026B2A41D4EBE3 /* Design */,
+				D61433CACD1BEC7BD786DAC8 /* Domain */,
+				796326BD76A5CAE70DEC5015 /* Resources */,
+				F2C801C9E60C12533DD42B8B /* Services */,
+				31463AE76BF01C254C6BDA93 /* Views */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		68FFFAF40C709568062680D4 /* Domain */ = {
+			isa = PBXGroup;
+			children = (
+				A9DECB715AC4365251DDB5E8 /* SokerEngineTests.swift */,
+				77ABB465D26B3BDAC1045B05 /* SokerStoreTests.swift */,
+			);
+			path = Domain;
+			sourceTree = "<group>";
+		};
+		796326BD76A5CAE70DEC5015 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				695F0CE3E2FA692D19321822 /* Assets.xcassets */,
+				3F239F58738E9720EA15F4AB /* SokerPrompt.md */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		AD29E888B480197D6540EE8B /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				AAB5672CFEFD2EB481C22C52 /* SokerUITests.swift */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
+		D61433CACD1BEC7BD786DAC8 /* Domain */ = {
+			isa = PBXGroup;
+			children = (
+				C1E19DA1CF20A93129519B4A /* Conversation.swift */,
+				6AE2EDA1190E9BB8F15C65F9 /* CustomersAndTasks.swift */,
+				EC028524E6F0DB99FAFDD635 /* LocalSmartMockEngine.swift */,
+				E9D289EC19B5490A8DAD45ED /* Models.swift */,
+				5726C8C12FBC56AA586B90E9 /* NurturePolicy.swift */,
+				27AC5AD6E662A8744A12328F /* ProactivePolicy.swift */,
+				106028D8FC55558EC736BF8E /* SokerEngine.swift */,
+				843A36BC9B5BB55C42055F42 /* SokerStore.swift */,
+				E08C123BB5464DD0BE253909 /* WeChatCopy.swift */,
+				D9414F1ED60A7977A323926B /* WeChatFlow.swift */,
+			);
+			path = Domain;
+			sourceTree = "<group>";
+		};
+		F2C801C9E60C12533DD42B8B /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				5147CB809CAD4661F2208BC7 /* GatewaySokerService.swift */,
+				81998A9D3572895CADE0DE8B /* LocalFixtures.swift */,
+				297BC1F37E391F268F444546 /* OnDeviceDictation.swift */,
+				90E633BA7FCD5562DC244DC2 /* RemoteLLMEngine.swift */,
+				30B1D6C274DADE9574E63C89 /* SokerService.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		6752248944E726AB996B9442 /* SokerTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 73CC22540A79A3FE2013764F /* Build configuration list for PBXNativeTarget "SokerTests" */;
+			buildPhases = (
+				9DC5361FF1E4226DCE8305C8 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				068F6FE9990A2F7D618489DD /* PBXTargetDependency */,
+			);
+			name = SokerTests;
+			packageProductDependencies = (
+			);
+			productName = SokerTests;
+			productReference = 91A304AED897FCDE7A865A4C /* SokerTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		9B44F185E015B6B1F7D10E88 /* SokerUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BE68555A7BE2E72373BC4B0E /* Build configuration list for PBXNativeTarget "SokerUITests" */;
+			buildPhases = (
+				DCE0B620EA4B6C92C0213664 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A38E5FCCCB6C4D347CE1938C /* PBXTargetDependency */,
+			);
+			name = SokerUITests;
+			packageProductDependencies = (
+			);
+			productName = SokerUITests;
+			productReference = B9AAE85CC20075979AF3DDD9 /* SokerUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		CD69E9D156ED39E1C81DCE25 /* Soker */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B00DC937516C12D5D71C7E08 /* Build configuration list for PBXNativeTarget "Soker" */;
+			buildPhases = (
+				7B70CDCBEB73596BA110DAC8 /* Sources */,
+				C0057C03B53CEED21DE4FBD5 /* Resources */,
+				56EE7F7260AFA3DCA0A3F6F8 /* Stage simulator conversation configuration */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Soker;
+			packageProductDependencies = (
+			);
+			productName = Soker;
+			productReference = 7A68F52B5B1E8353CEECB9B3 /* Soker.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		4B6E7E79BA66D8775D39BACF /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					9B44F185E015B6B1F7D10E88 = {
+						TestTargetID = CD69E9D156ED39E1C81DCE25;
+					};
+				};
+			};
+			buildConfigurationList = 917D8105077BC0A238B0171B /* Build configuration list for PBXProject "Soker" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 1765768A7DD4A74D53CB6C04;
+			minimizedProjectReferenceProxies = 1;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				CD69E9D156ED39E1C81DCE25 /* Soker */,
+				6752248944E726AB996B9442 /* SokerTests */,
+				9B44F185E015B6B1F7D10E88 /* SokerUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		C0057C03B53CEED21DE4FBD5 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1AF909AB29EA3B979ED9D8AF /* Assets.xcassets in Resources */,
+				6E5237F227542D68E09AA6AD /* SokerPrompt.md in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		56EE7F7260AFA3DCA0A3F6F8 /* Stage simulator conversation configuration */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Stage simulator conversation configuration";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "#!/bin/sh\nset -eu\n\nresource_dir=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\ndestination=\"$resource_dir/Secrets.plist\"\n\nif [ \"$CONFIGURATION\" = Debug ] && [ \"$PLATFORM_NAME\" = iphonesimulator ] && [ -f \"$SRCROOT/Secrets.plist\" ]; then\n    mkdir -p \"$resource_dir\"\n    install -m 600 \"$SRCROOT/Secrets.plist\" \"$destination\"\nelse\n    rm -f \"$destination\"\nfi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		7B70CDCBEB73596BA110DAC8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				04B0D38654C1FDE8C4CB7B59 /* AgentHub.swift in Sources */,
+				DBBD40BF22A86A5D81E8BAC6 /* ChatScreen.swift in Sources */,
+				52EF857FCFB4AD7EC8BBDCD5 /* Components.swift in Sources */,
+				7DCB7F8869BE3B0B922CF097 /* Conversation.swift in Sources */,
+				348F09504D4EF233EB6AFE9C /* CustomerNotebook.swift in Sources */,
+				0420BC285EF02F473D91F087 /* CustomersAndTasks.swift in Sources */,
+				CC2CDD19E368C12D05790694 /* DesignTokens.swift in Sources */,
+				1B0CAE749C900BCD56C04D3D /* GatewaySokerService.swift in Sources */,
+				9790E686ED3C4BE8805FD805 /* LocalFixtures.swift in Sources */,
+				A2F745D5565C68807EFE205D /* LocalSmartMockEngine.swift in Sources */,
+				6111E51DBD40768E5B3EF3A5 /* Models.swift in Sources */,
+				1BCCDC4CA8115E4C1B3D65A8 /* NurturePolicy.swift in Sources */,
+				548D1D6C3C705DE09DF9E6BD /* OnDeviceDictation.swift in Sources */,
+				FCE33AECA41EAF864C5FD443 /* ProactivePolicy.swift in Sources */,
+				07673923C9A4E0820487B719 /* RemoteLLMEngine.swift in Sources */,
+				D07D18D3FC1492A1F88F3A6A /* SokerApp.swift in Sources */,
+				7F5691527097BB7988B1A8AB /* SokerAvatar.swift in Sources */,
+				E64B1017871B44F393B5A2CF /* SokerEngine.swift in Sources */,
+				7E73D86035E3006E1C0E85C0 /* SokerRoot.swift in Sources */,
+				90EBC49F3F6C2E0A94F145D8 /* SokerService.swift in Sources */,
+				31B15ECEB71AAC5F76441619 /* SokerStore.swift in Sources */,
+				158E3FB9A06D5BDD524FB630 /* TasksScreen.swift in Sources */,
+				49105CA63279E373C40A13FC /* WaitingStage.swift in Sources */,
+				5508B7A7A735EF9033921398 /* WeChatBubble.swift in Sources */,
+				1F2857E16C2A5DF94504AB4B /* WeChatCopy.swift in Sources */,
+				7FBA25C77D40AFA6CF5AD493 /* WeChatFlow.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9DC5361FF1E4226DCE8305C8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6100091820ACFFEACDE52778 /* SokerEngineTests.swift in Sources */,
+				270C6F19C24245B543F78C73 /* SokerStoreTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DCE0B620EA4B6C92C0213664 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2B6C64160A4F2E83FBD96635 /* SokerUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		068F6FE9990A2F7D618489DD /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CD69E9D156ED39E1C81DCE25 /* Soker */;
+			targetProxy = CB4E4DE838F4EB5B776D4D56 /* PBXContainerItemProxy */;
+		};
+		A38E5FCCCB6C4D347CE1938C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CD69E9D156ED39E1C81DCE25 /* Soker */;
+			targetProxy = AB27D28B1E73F3100B5541BC /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		2E1D2924CDA2FF14C20302DF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.soker.native;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		3D786937AFCB763CCBD9FA6C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.soker.native;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		7D4F33FF718A1DF8DC7B327A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		8CA3262FF55BB78C168F4B79 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.soker.native.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Soker.app/Soker";
+			};
+			name = Debug;
+		};
+		A9689233CD9DB1CD35FE654B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.soker.native.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Soker;
+			};
+			name = Debug;
+		};
+		ACFDE9E4B1C85F762E4FF512 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.soker.native.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Soker;
+			};
+			name = Release;
+		};
+		B55CAEA9AE3599F6A969F3E8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		DB0AD4739B8BFB45CEDCECD9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.soker.native.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Soker.app/Soker";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		73CC22540A79A3FE2013764F /* Build configuration list for PBXNativeTarget "SokerTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8CA3262FF55BB78C168F4B79 /* Debug */,
+				DB0AD4739B8BFB45CEDCECD9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		917D8105077BC0A238B0171B /* Build configuration list for PBXProject "Soker" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7D4F33FF718A1DF8DC7B327A /* Debug */,
+				B55CAEA9AE3599F6A969F3E8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B00DC937516C12D5D71C7E08 /* Build configuration list for PBXNativeTarget "Soker" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3D786937AFCB763CCBD9FA6C /* Debug */,
+				2E1D2924CDA2FF14C20302DF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		BE68555A7BE2E72373BC4B0E /* Build configuration list for PBXNativeTarget "SokerUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A9689233CD9DB1CD35FE654B /* Debug */,
+				ACFDE9E4B1C85F762E4FF512 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 4B6E7E79BA66D8775D39BACF /* Project object */;
+}
