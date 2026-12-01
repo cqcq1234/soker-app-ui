@@ -22,7 +22,12 @@ final class SokerStore {
     var lastConfirmedDraft: [SokerTab: DraftSet] = [:]
     var taskFeedback: String?
 
+    @ObservationIgnored var concurrentQuestions: [UUID: Task<Void, Never>] = [:]
     @ObservationIgnored var authorizationTask: Task<Void, Never>?
+    var authorizationStart = Date.now
+    var authorizationDuration: Double = 1
+    var authorizationReady = false
+    @ObservationIgnored var settingsTask: Task<Void, Never>?
     @ObservationIgnored var firstLookTask: Task<Void, Never>?
     @ObservationIgnored var channelPoll: Task<Void, Never>?
     var isLiveChannel: Bool { service is GatewaySokerService }
@@ -63,6 +68,7 @@ final class SokerStore {
         switch data.weChat.phase {
         case .syncing, .loginSucceeded: data.weChat.phase = .syncFailed
         case .preparingLogin, .verifyingLogin: data.weChat.phase = .loginExpired
+        case .preparingRestore: data.weChat.phase = .fastFailed
         case .preparingPush: data.weChat.phase = .pushExpired
         default: break
         }
@@ -99,8 +105,19 @@ final class SokerStore {
     var watchedPeople: [CustomerMemory] { data.people.filter(\.watched) }
     var groups: [ScopeTag] { service.groups }
 
+    func memberIDs(in group: ScopeTag) -> Set<String> {
+        Set(data.directory.filter { group.memberIDs.contains($0.id) || $0.tags.contains(group.id) }.map(\.id))
+    }
+
+    var initialScopeSelection: Set<String> {
+        let validIDs = Set(groups.map(\.id))
+        let saved = data.weChat.scope.intersection(validIDs)
+        if !saved.isEmpty { return saved }
+        return Set(groups.filter { $0.isRecommended && !memberIDs(in: $0).isEmpty }.map(\.id))
+    }
+
     var scopeIDs: Set<String> {
-        let chosen = groups.filter { data.weChat.scope.contains($0.id) }.flatMap(\.memberIDs)
+        let chosen = groups.filter { data.weChat.scope.contains($0.id) }.flatMap(memberIDs(in:))
         let stopped = data.people.filter { !$0.watched }.map(\.id)
         return Set(chosen).union(watchedPeople.map(\.id)).subtracting(stopped)
     }
@@ -145,7 +162,7 @@ final class SokerStore {
             guard !Task.isCancelled, let self else { return }
             self.replyTimers[slot.id] = nil
             guard let index = self.replySlots[tab]?.firstIndex(where: { $0.id == slot.id }) else { return }
-            if self.entries(for: tab).contains(where: { $0.id == slot.id }) {
+            if self.work[tab]?.replyID != slot.id && self.entries(for: tab).contains(where: { $0.id == slot.id }) {
                 self.discardReply(slot.id, on: tab)
             } else {
                 self.replySlots[tab]?[index].canExpand = true
@@ -273,12 +290,16 @@ final class SokerStore {
         temporaryMood = nil
         temporaryStatus = nil
         taskFeedback = nil
+        for question in concurrentQuestions.values { question.cancel() }
+        concurrentQuestions.removeAll()
         authorizationTask?.cancel()
         authorizationTask = nil
         firstLookTask?.cancel()
         firstLookTask = nil
         channelPoll?.cancel()
         channelPoll = nil
+        settingsTask?.cancel()
+        settingsTask = nil
         sessionID = UUID()
         service.resetSession()
         data = Self.firstRun(now: now())
@@ -322,8 +343,9 @@ final class SokerStore {
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains("--soker-live") {
             let gateway = GatewaySokerService(environment: ProcessInfo.processInfo.environment)
-            return SokerStore(service: gateway, persistenceKey: arguments.contains("--soker-reset") ? nil : "soker.live.state.v1",
-                              engine: remote)
+            let store = SokerStore(service: gateway, persistenceKey: "soker.live.state.v1", engine: remote)
+            if arguments.contains("--soker-reset") { store.signOut(); store.data.signedIn = true }
+            return store
         }
         #if DEBUG
         
@@ -352,10 +374,21 @@ final class SokerStore {
     #if DEBUG
     private func configureLocalScenario(_ scenario: String, service: LocalSokerService) {
         switch scenario {
+        case "linked-article":
+            guard let raw = ProcessInfo.processInfo.environment["SOKER_TEST_MOMENT"],
+                  let moment = try? JSONDecoder().decode(Moment.self, from: Data(raw.utf8)) else { return }
+            let report = NurturePolicy.report(.rich, moments: [moment], scopeCount: 1, tone: .crisp,
+                                              quietStreak: 0, now: now(), focusedIDs: [moment.contactID])
+            data.chats[.nurture] = [report.entry]
+            data.reportTargets = report.targets
         case "first", "reuse":
             data = Self.firstRun(now: now())
             data.weChat.hasAccount = scenario == "reuse"
             data.lastReportRead = true
+        case "many-tags":
+            service.groups = (1...30).map { ScopeTag(id: "tag-\($0)", name: "客户分组 \($0)", memberIDs: ["zhou"], recommended: $0 == 1) }
+            data.weChat.scope = []
+            setWeChatPhase(.scope)
         case "offline", "offline-pending":
             let elapsed: TimeInterval = scenario == "offline" ? 185 : 60
             receiveWeChatHealth(isConnected: false, observedAt: now().addingTimeInterval(-elapsed))

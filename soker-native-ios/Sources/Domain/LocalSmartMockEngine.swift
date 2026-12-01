@@ -1,6 +1,15 @@
 import Foundation
 
 struct LocalSmartMockEngine: SokerEngineProtocol {
+    /// Advice and questions about an action do not authorize that action.
+    nonisolated static func isQuestion(_ text: String) -> Bool {
+        let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return words.hasSuffix("？") || words.hasSuffix("?") || words.hasSuffix("吗") ||
+            words.containsAny(["为什么", "怎么办", "如何", "什么是", "是什么意思", "哪种", "有何", "有啥", "怎么理解", "怎么样", "怎么做",
+                               "怎么看", "怎么写", "怎么选", "怎么判断", "有什么", "有必要", "应不应该", "是不是", "区别", "分析一下", "解释一下", "我应该", "会不会", "利弊", "还是应该"]) ||
+            ["请问", "我想问", "举例", "举个例子", "请举例", "帮我分析", "我在想", "告诉我", "请解释", "教我", "给我解释", "介绍一下", "讲个", "聊聊", "你觉得", "你认为", "为什么", "说说", "讲讲", "解释", "比较", "对比", "如果", "怎样", "怎么", "应该", "是否"].contains(where: words.hasPrefix)
+    }
+
     func respond(to input: SokerEngineInput) async -> SokerEngineResponse {
         plan(for: input).response
     }
@@ -20,64 +29,115 @@ private struct Turn {
     var tab: SokerTab { input.currentTab }
 
     mutating func resolve() -> LocalConversationPlan {
-        let compact = text.condensed.trimmingCharacters(in: CharacterSet(charactersIn: "。！!"))
-        if text.containsAny(["别发", "先不发", "不要发", "取消草稿", "算了"]) {
-            memory.pendingIntent = nil
-            return reply("好，这次先放着。", operation: .clearDraft)
-        }
-        if text.containsAny(["别点", "不点", "不要点", "别给", "先不用"]) {
-            memory.pendingIntent = nil
-            return reply("好，这次先放着。")
+        let compact = text.condensed.trimmingCharacters(in: CharacterSet(charactersIn: "。！!？?"))
+        if let id = context.selectedMomentID {
+            guard let moment = context.moments.first(where: { $0.id == id && $0.visible && $0.article != nil }) else {
+                return reply("这条分享现在看不到了，先不写评论。", operation: .clearDraft)
+            }
+            return prepareDraft(named: [moment.target], kind: .comment)
         }
         if let choice = confirmation(compact) {
             memory.pendingIntent = nil
             return send(choice.index, edit: choice.edit)
         }
-        if let pending = context.pendingDraft, text.containsAny(["随意", "改短", "简短", "短点", "客气", "口语", "换种", "改成", "干练"]) {
-            return draftPlan(rewrite(pending, with: text), isRewrite: true)
+        if let pending = context.pendingDraft {
+            let editWords = ["再随意", "改短", "简短", "短点", "别太客气", "太客气", "口语一点", "换种", "换语气", "换个语气",
+                             "换个口吻", "改口吻", "改成", "干练点", "更自然", "重写"]
+            if editWords.contains(where: compact.hasPrefix) ||
+                (!LocalSmartMockEngine.isQuestion(text) && text.containsAny(editWords)) {
+                return draftPlan(rewrite(pending, with: text), isRewrite: true)
+            }
+        }
+        let courteousRequest = ["请", "能帮", "能否", "能不能", "可以", "你能", "你可以", "麻烦", "帮", "替", "给", "把", "模拟", "试着", "顺手"].contains(where: compact.hasPrefix)
+        let adviceOnly = text.containsAny(["如何", "怎么", "应该", "为什么", "区别", "合适", "会不会", "风险", "还是", "如果", "假如", "要不要", "有没有必要", "是什么", "有什么", "有哪些", "分析一下"])
+        let draftObject = text.containsAny(["评论", "私信", "回话", "开场白"])
+        let asksForDraft = courteousRequest && draftObject && !adviceOnly &&
+            text.containsAny(["拟", "写", "起草", "发", "留", "评论一下", "私信一下"])
+        let likeEnding = compact.range(of: #"(?:点(?:一?个|一?下|点)?[赞讚]|[赞讚]一下)(?:一下|一个|吧|就好|就行|吗|嘛|呗|可以吗|好吗|，?谢谢)*$"#, options: .regularExpression) != nil
+        let likePrefix = ["先", "顺", "都", "点", "赞一下", "他们", "她们", "大家", "好", "我想", "这条", "这些", "这几", "那条"].contains(where: compact.hasPrefix)
+        let mentionsCustomer = context.directory.contains { compact.contains($0.displayName) }
+        let likeCommand = !adviceOnly && ((likeEnding && (courteousRequest || likePrefix || mentionsCustomer)) ||
+            (compact.hasPrefix("点赞") && mentionsCustomer))
+        let reminder = text.containsAny(["提醒我", "建个任务", "新建任务", "创建任务", "帮我记下"])
+        let transferRequest = tab == .acquisition && text.containsAny(["已加微信", "加了微信", "微信加上了", "转到养客", "转入养客"])
+        let searchRequest = tab == .acquisition && (compact.hasPrefix("找") || text.containsAny(["帮我找", "找线索", "找一找", "筛", "捞", "扫一遍", "看看线索"]))
+        let readRequest = tab == .nurture && text.containsAny(["读一下", "说说这篇", "解读", "读读", "深读", "看一下", "看看"]) && text.containsAny(["长文", "文章", "正文", "这篇"])
+        let operationalRequest = !adviceOnly && (reminder || transferRequest || searchRequest || readRequest)
+        if !adviceOnly && text.containsAny(["别点赞", "不点赞", "不要赞", "不用赞", "取消点赞", "取消评论", "不要评论", "别评论", "不要私信", "不要给", "不用给", "先别", "别点", "不点", "不要点", "别给", "先不用", "别发", "不要发"]) {
+            memory.pendingIntent = nil
+            return reply("好，这次先放着。", operation: .clearDraft)
+        }
+        if text.containsAny(["不要提醒", "不用提醒", "别提醒", "不要转", "别转", "取消转入"]) { return reply("好，这次先放着。") }
+        if LocalSmartMockEngine.isQuestion(text) && !asksForDraft && !likeCommand && !operationalRequest {
+            let people = namedTargets(text, for: .directMessage)
+            if people.count == 1 { remember(people) }
+            return reply("这台手机还没配置自由对话，配好后再问我一次。", operation: .remoteReply)
+        }
+        if text.containsAny(["别发", "先不发", "不要发", "取消草稿", "算了"]) {
+            memory.pendingIntent = nil
+            return reply("好，这次先放着。", operation: .clearDraft)
         }
         if let pending = memory.pendingIntent, case .reminder = pending, !text.contains("提醒"), DailyTime.parse(text) != nil {
             return continueIntent(pending)
         }
-        if text.containsAny(["提醒我", "建个任务", "新建任务", "帮我记下"]) || tab == .tasks {
+        if reminder || tab == .tasks {
             return task(text)
         }
-        if tab == .acquisition && text.containsAny(["已加微信", "加了微信", "微信加上了", "转到养客", "转入养客"]) {
+        if transferRequest {
             return transfer()
         }
-        if tab == .nurture && text.containsAny(["点赞", "点个赞", "点个讚", "点一下赞", "点一个赞", "都点个"]) {
+        if likeCommand && (tab == .nurture || (context.localPractice && tab == .acquisition)) {
+            if compact == "顺便点个赞", let pending = context.pendingDraft, pending.kind == .comment {
+                guard let samePost = context.moments.first(where: { $0.target.id == pending.target.id && $0.visible }) else {
+                    return reply("刚才那条动态现在看不到了，这次先不点。")
+                }
+                return like(named: [samePost.target], allowReport: false)
+            }
             let named = namedTargets(text, for: .like)
-            let singular = text.firstMatch(#"给[他她]点"#).isEmpty == false
-            if singular && named.isEmpty {
-                let remembered = rememberedTargets(for: .like)
-                return like(named: remembered.count == 1 ? remembered : [], allowReport: false)
+            if named.isEmpty && !text.containsAny(["他们", "她们", "大家", "都", "这几", "这些"]) && !hasNamedLikeRequest() {
+                if let id = memory.lastMentionedPost, let post = context.moments.first(where: { $0.id == id && $0.visible && $0.signal != .reply }) {
+                    return like(named: [post.target], allowReport: false)
+                }
+                let previous = conversationTargets(for: .like)
+                if previous.count == 1 { return like(named: previous, allowReport: false) }
             }
             return like(named: named, allowReport: !hasNamedLikeRequest())
         }
-        if text.containsAny(["拟", "写句", "评论", "私信", "聊两句", "聊聊", "回一句", "怎么回", "接话", "破冰", "给他发"]) {
+        if asksForDraft || text.containsAny(["拟评论", "拟私信", "拟句", "拟一", "拟三", "写句", "写评论", "写私信", "发私信", "发评论", "条评论", "条私信", "给他发", "聊两句", "回一句", "评论一下", "评论这条"]) || ["评论", "私信"].contains(compact) {
             let kind: ActionKind = text.contains("私信") || (tab == .acquisition && !text.contains("评论")) ? .directMessage : .comment
             var named = namedTargets(text, for: kind)
-            if named.isEmpty, text.containsAny(["给他", "给她", "这条", "同一个"]) {
-                named = rememberedTargets(for: kind)
+            if named.isEmpty, let id = memory.lastMentionedPost, let post = context.moments.first(where: { $0.id == id && $0.visible }) {
+                named = [post.target]
+            } else if named.isEmpty, text.containsAny(["给他", "给她", "这条", "同一个"]) || ["评论", "私信"].contains(compact) {
+                named = conversationTargets(for: kind)
             }
             return prepareDraft(named: named, kind: kind)
         }
-        if tab == .nurture && text.containsAny(["早报", "扫一遍", "今天谁", "看看朋友圈"]) {
+        if tab == .nurture && (["早报", "今日早报", "今天的早报"].contains(compact) || text.hasPrefix("今天谁") || text.containsAny(["扫一遍", "看看朋友圈"]) || (text.contains("早报") && text.containsAny(["来一份", "给我一份", "看看", "发份", "看一下", "生成"]))) {
             memory.pendingIntent = nil
             return reply("我把今天值得留意的动态理一下。", operation: .report)
         }
-        if tab == .nurture && text.containsAny(["长文", "文章", "正文", "深读", "读一下"]) {
+        if readRequest {
             memory.pendingIntent = nil
             return article()
         }
-        if let pending = memory.pendingIntent { return continueIntent(pending) }
-        if tab == .acquisition && text.containsAny(["找", "线索", "抖音", "制造", "七座", "扫", "筛", "查"]) {
+        if let pending = memory.pendingIntent {
+            switch pending {
+            case .like, .draft:
+                if !namedTargets(text, for: .directMessage).isEmpty { return continueIntent(pending) }
+            case .transfer(let leadID):
+                let handle = compact.range(of: #"^[a-zA-Z][a-zA-Z0-9_-]{4,32}$"#, options: .regularExpression) != nil
+                if (leadID != nil && handle) || !namedTargets(text, for: .directMessage).isEmpty { return continueIntent(pending) }
+            case .reminder: break
+            }
+        }
+        if searchRequest {
             return reply("我去看看相关的留言和主页。", operation: .search(text))
         }
 
         let named = namedTargets(text, for: .directMessage)
         if named.count == 1 { remember(named) }
-        return reply("想看哪位客户的近况，或者想先拟一句接话？告诉我名字就好。", operation: .remoteReply)
+        return reply("这台手机还没配置自由对话，配好后再问我一次。", operation: .remoteReply)
     }
 
     mutating func continueIntent(_ intent: ConversationMemory.PendingIntent) -> LocalConversationPlan {
@@ -131,7 +191,7 @@ private struct Turn {
         let names = targets.map(\.name)
         let response = SokerEngineResponse("给 **\(targets.count) 条** 动态点上赞了。这次互动也记下了。",
                                            mood: .celebrate, pill: "赞已点好",
-                                           activity: .init(category: "微信养客 · 点赞", summary: names.joined(separator: "、")),
+                                           activity: .init(category: tab == .acquisition ? "抖音获客 · 点赞" : "微信养客 · 点赞", summary: names.joined(separator: "、")),
                                            action: .init(type: .executeLike, targets: names))
         return plan(response, operation: .like(targets))
     }
@@ -152,7 +212,26 @@ private struct Turn {
             return reply("这条说的是让人难过的近况。先留一点空间，方便时轻声问候就好。", operation: .clearDraft, mood: .sweat)
         }
         let channel: ActionKind = target.id == "zhao-reply" || target.id.hasPrefix("dm:") ? .directMessage : kind
-        let options = LocalFixtures.draftOptions(target: target, kind: channel)
+        let options: [DraftOption]
+        let source = context.moments.first { $0.id == target.id }
+        if context.localPractice, let post = source, post.postedAt != nil {
+            let quote = String(post.copy.prefix(10))
+            options = [
+                .init(style: "顺着原话", text: "看到你说「\(quote)」，这件事最近进展怎么样？"),
+                .init(style: "轻松问问", text: "刚看到你分享的近况，有空想听你多聊两句。"),
+                .init(style: "接着聊聊", text: "你提的「\(quote)」我记下了，下次碰面接着聊呀。")
+            ]
+        } else if let moment = source, let article = moment.card.article,
+           article.title != LocalFixtures.article.title || target.id != "zhou-article" {
+            let topic = String((article.caption ?? article.title).prefix(12))
+            options = [
+                .init(style: "专业共鸣", text: "看到你提到「\(topic)」，这件事现在最难拿准的是哪一块？"),
+                .init(style: "轻松递话", text: "刚看见你转的这篇，有哪一点跟你最近的感受特别像？"),
+                .init(style: "顺势接话", text: "这篇我先记下了，下次碰面想听听你最在意的那一段。")
+            ]
+        } else {
+            options = LocalFixtures.draftOptions(target: target, kind: channel)
+        }
         return draftPlan(.init(target: target, kind: channel, options: options), isRewrite: false)
     }
 
@@ -162,6 +241,7 @@ private struct Turn {
                                            activity: .init(category: "\(tab == .acquisition ? "抖音获客" : "微信养客") · 拟稿",
                                                            summary: "给 \(draft.target.name) 备了三句\(draft.kind.title)。"))
         response.draftOptions = draft.options
+        response.suggestedReplies = draft.suggestions
         return plan(response, operation: .makeDraft(draft, isRewrite: isRewrite))
     }
 
@@ -235,16 +315,19 @@ private struct Turn {
         return plan(response, operation: .link(lead, contact))
     }
 
-    func article() -> LocalConversationPlan {
+    mutating func article() -> LocalConversationPlan {
         let links = context.moments.filter { $0.article != nil && $0.visible }
         let named = links.first { text.contains($0.name) || ($0.article.map { text.contains($0.title) } ?? false) }
         let remembered = links.first { memory.lastMentionedCustomers.contains($0.contactID) }
         guard let moment = named ?? remembered ?? links.first, let entry = NurturePolicy.deepRead(moment) else {
             return reply("告诉我文章标题，或者是哪位客户转的，我再去找。")
         }
-        let summary = moment.article?.body == nil ? "保留了 \(moment.name) 的标题和配文。" : "读过 \(moment.name) 转的文章，记下值得聊的地方。"
-        let response = SokerEngineResponse(entry.text, trace: entry.trace, mood: .curious, pill: "长文看完了",
-                                           activity: .init(category: "微信养客 · 深读", summary: summary))
+        remember([moment.target])
+        memory.lastMentionedPost = moment.id
+        let summary = moment.article?.readableBody == nil ? "保留了 \(moment.name) 的标题和配文。" : "读过 \(moment.name) 转的文章，记下值得聊的地方。"
+        let response = SokerEngineResponse(entry.text, trace: entry.trace, mood: .curious, pill: moment.article?.readableBody == nil ? "看到配文了" : "长文看完了",
+                                           activity: .init(category: "微信养客 · 深读", summary: summary),
+                                           suggestions: moment.sensitive ? [] : ["给\(moment.name)拟评论"])
         return plan(response, operation: .read(moment))
     }
 
@@ -259,6 +342,7 @@ private struct Turn {
 
     mutating func remember(_ targets: [InteractionTarget]) {
         memory.lastMentionedCustomers = targets.map(identity)
+        memory.lastMentionedPost = targets.count == 1 ? context.moments.first { $0.target.id == targets[0].id }?.id : nil
     }
 
     func identity(of target: InteractionTarget) -> String { target.customerID ?? target.id }
@@ -272,6 +356,14 @@ private struct Turn {
             .map { target(for: $0, kind: kind) }
     }
 
+    func conversationTargets(for kind: ActionKind) -> [InteractionTarget] {
+        let remembered = rememberedTargets(for: kind)
+        guard remembered.isEmpty,
+              let previous = input.conversationHistory.last(where: { $0.role == .assistant }), previous.report == nil
+        else { return remembered }
+        return namedTargets(previous.text, for: kind)
+    }
+
     func leadAliases(_ lead: Lead) -> [String] {
         let full = lead.name.trimmingCharacters(in: CharacterSet(charactersIn: "@"))
         let short = full.components(separatedBy: CharacterSet(charactersIn: "-做")).first ?? full
@@ -283,7 +375,7 @@ private struct Turn {
             return context.leads.filter { lead in leadAliases(lead).contains { text.contains($0) } }
                 .map { .init(id: $0.id, name: $0.name, tab: .acquisition) }
         }
-        let exact = context.directory.filter { text.contains($0.displayName) || text.contains($0.handle) }
+        let exact = context.directory.filter { text.contains($0.displayName) || (!$0.handle.isEmpty && text.contains($0.handle)) }
         let named = context.directory.filter { contact in
             text.contains(contact.name) && !exact.contains { $0.name == contact.name }
         }
@@ -299,13 +391,17 @@ private struct Turn {
         let latest = moments.first {
             $0.visible && $0.level != .discard && (kind != .like || $0.signal != .reply)
         }
-        if let latest, kind != .directMessage || latest.sensitive || latest.id == "zhao-reply" {
+        if let latest, kind != .directMessage || latest.sensitive || latest.id == "zhao-reply" || (context.localPractice && latest.postedAt != nil) {
             return latest.target
         }
         return .init(id: "dm:" + person.id, name: person.displayName, tab: .nurture, customerID: person.id)
     }
 
     func reportLikes() -> [InteractionTarget] {
+        if tab == .acquisition {
+            let mentioned = rememberedTargets(for: .like)
+            return mentioned.isEmpty ? context.leads.map { .init(id: $0.id, name: $0.name, tab: .acquisition) } : mentioned
+        }
         let targets = context.reportTargets.compactMap { target -> InteractionTarget? in
             if let moment = context.moments.first(where: { $0.target.id == target.id }) {
                 if moment.signal != .reply { return moment.target }
@@ -327,7 +423,7 @@ private struct Turn {
 
     func hasNamedLikeRequest() -> Bool {
         guard let name = text.firstMatch(#"给(.+?)(?:点(?:一?下|一?个)?赞|点赞)"#).first else { return false }
-        return !name.containsAny(["他们", "她们", "这几位", "这几条", "大家", "都", "早报", "我"])
+        return !name.containsAny(["他", "她", "它", "这几", "这条", "那条", "这篇", "这段", "相关内容", "上面", "刚才", "这位", "大家", "这些", "都", "早报", "我"])
     }
 
     func unique(_ values: [InteractionTarget]) -> [InteractionTarget] {

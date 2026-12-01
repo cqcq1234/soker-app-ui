@@ -14,10 +14,10 @@ enum LocalFixtures {
     ]
 
     static let tags: [ScopeTag] = [
-        .init(id: "manufacturing", name: "制造大客户", memberIDs: ["zhou", "wang", "wang-other"]),
-        .init(id: "interest", name: "意向客户", memberIDs: ["chen", "zhao", "zhou"]),
-        .init(id: "existing", name: "已成交老客", memberIDs: ["lin", "wang"]),
-        .init(id: "new", name: "新加好友", memberIDs: ["lead-chen-wx", "lead-dapeng-wx"])
+        .init(id: "manufacturing", name: "制造大客户", memberIDs: ["zhou", "wang", "wang-other"], recommended: true),
+        .init(id: "interest", name: "意向客户", memberIDs: ["chen", "zhao", "zhou"], recommended: true),
+        .init(id: "existing", name: "已成交老客", memberIDs: ["lin", "wang"], recommended: true),
+        .init(id: "new", name: "新加好友", memberIDs: ["lead-chen-wx", "lead-dapeng-wx"], recommended: false)
     ]
 
     static let leads: [Lead] = [
@@ -35,22 +35,39 @@ enum LocalFixtures {
               topic: "manufacturing", suggestion: "先问想算的是电费还是物流，避免发一份用不上的表。")
     ]
 
+    static let sampleArticleBody = """
+    做明年的建厂预算时，土地和人工通常会先列进去。有两项容易迟到的开支：开机以后每度电到底花多少钱，以及对账时要把多少张票据重新理一遍。
+
+    在这次复盘的样本里，越南工业电价上涨了 18%。把去年的总电费整行抄进明年预算，会漏掉这部分变化。不妨先列出每个班次的用电量，再按峰谷时段分别算一次。
+
+    另一笔账藏在本地税务审计里。采购发票、跨境物料记录和 ERP 里的生产记录要能彼此对上。月底抽一笔订单，从入库追到开票，能更早发现缺哪张单据、该找谁补。
+
+    两项都算过，再讨论厂房和设备的报价。这样预算会上要问的，就从“究竟贵了多少”变成了“哪笔开支还值得再核一次”。
+    """
+
     static let article = ArticleEvidence(
         title: "东南亚建厂隐性成本复盘", caption: "明年预算要重算了",
-        body: "样本复盘显示越南工业电价上涨 18%。有工厂在本地税务审计时，需要重新从 ERP 里整理票据与生产记录。",
+        body: sampleArticleBody,
         findings: "**越南电价涨 18%** 和 **本地税务审计**",
-        icebreaker: "可以问一句「你们明年更想先算电费，还是先理当地审计的账？」"
+        icebreaker: "先问他是电费还是审计的账最难算。如果卡在电费，可以一起把峰谷用电量列出来，再看明年要多留多少预算。",
+        publisher: "制造出海观察"
     )
 
     static let moments: [Moment] = [
         .init(id: "zhao-reply", contactID: "zhao", name: "赵景明", signal: .reply, shortAction: "回了你",
-              copy: "周日在城里，想亲手量量七座的后车门开口，正好约个时间。", hoursAgo: 2),
+              copy: "周日在城里，想亲手量量七座的后车门开口，正好约个时间。", hoursAgo: 2,
+              openingAdvice: "问他周日上午十点和下午三点哪个方便，再确认要量的尺寸。提前备好卷尺，到店就能一起量。",
+              situation: "他主动给了周日这个时间，还点名要量后车门。眼下影响决定的是实际开口够不够，光发一张配置表很难替他确认。"),
         .init(id: "zhou-article", contactID: "zhou", name: "周明", signal: .link, shortAction: "转了出海长文",
-              copy: "明年预算要重算了", hoursAgo: 3, article: article),
+              copy: "明年预算要重算了", hoursAgo: 3, article: article,
+              situation: "正文提到样本工厂的工业电价涨了 18%，本地税务审计还要补齐票据。他转发时提到预算，这两笔账都值得单独问问。"),
         .init(id: "chen-charge", contactID: "chen", name: "陈雨桐", signal: .question, shortAction: "问补电",
-              copy: "下周带娃往北自驾，想找沿途下高速方便补电的站。", hoursAgo: 6),
+              copy: "下周带娃往北自驾，想找沿途下高速方便补电的站。", hoursAgo: 6,
+              openingAdvice: "先问她从哪段上高速，再挑两个少绕路、带洗手间的快充站，把位置一起发给她。",
+              situation: "她正在安排行程，最在意的是带娃时充电方不方便。沿途能停哪里，比泛泛聊续航更能帮上忙。"),
         .init(id: "wang-fish", contactID: "wang", name: "王总（精密部件）", signal: .everyday, shortAction: "又去海钓",
-              copy: "空手回来，说都是风太大。", hoursAgo: 11),
+              copy: "今天鱼口不错，就是风太大。", hoursAgo: 11,
+              openingAdvice: "老朋友之间可以顺着风大聊两句，问问下次还去哪片水面。"),
         .init(id: "lin-private-article", contactID: "lin", name: "林疏影", signal: .link, shortAction: "转了长文",
               copy: "看完想给他多一点时间", hoursAgo: 26,
               article: .init(title: "和孩子一起度过升学季", caption: "看完想给他多一点时间",
@@ -122,11 +139,11 @@ enum LocalFixtures {
         let touches = ["今天早报读过他转的长文", "昨晚发了带娃自驾动态", "昨晚聊到海钓",
                        "今天刚回复了你的私信", "上次联系在 45 天前"]
         let people = directory.prefix(5).enumerated().map { index, contact in
-            CustomerMemory(contact: contact, focused: index < 3, focus: focuses[index], lastTouch: touches[index])
+            CustomerMemory(contact: contact, focused: ["zhou", "zhao"].contains(contact.id), focus: focuses[index], lastTouch: touches[index])
         }
         var data = SokerData(account: account, people: people, directory: directory, leads: leads, tasks: tasks)
         data.weChat.scope = ["manufacturing", "interest", "existing"]
-        let report = NurturePolicy.report(.rich, moments: moments, scopeCount: 6, tone: .playful, quietStreak: 0, now: now)
+        let report = NurturePolicy.report(.rich, moments: moments, scopeCount: 6, tone: .playful, quietStreak: 0, now: now, focusedIDs: Set(people.filter(\.focused).map(\.id)))
         data.chats[.nurture] = [.time("今天 08:30"), report.entry]
         data.reportTargets = report.targets
         data.chats[.acquisition] = [.time("今天 10:05"), leadBrief(leads)]
@@ -145,7 +162,7 @@ enum LocalFixtures {
         }
         let bullets = leads.map { "- **\($0.name)**（抖音评论）：留言「\($0.quote)」\($0.evidence)" }.joined(separator: "\n")
         return .assistant("""
-        刚在抖音评论区转了一圈，这 \(leads.count) 条线索 有原话，也有主页可以对照。
+        刚在抖音评论区转了一圈，这 \(leads.count) 条线索有原话，也有主页可以对照。
 
         \(bullets)
 

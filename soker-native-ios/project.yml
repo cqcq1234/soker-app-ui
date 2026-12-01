@@ -24,6 +24,8 @@ targets:
       properties:
         CFBundleDisplayName: Soker
         CFBundleDevelopmentRegion: zh_CN
+        CFBundleShortVersionString: "3.4"
+        CFBundleVersion: "34"
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSMicrophoneUsageDescription: 把你说的话填进输入框，你看过再发送。

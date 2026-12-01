@@ -5,7 +5,17 @@ enum DesignTokens {
         static let canvas = Color(hex: 0xFFFFFF)
         static let ink = Color(hex: 0x111111)
         static let quoteRule = Color(hex: 0xC7C7CC)
-        static let quoteInk = Color(hex: 0x48484A)
+        static let quoteInk = Color(hex: 0x4A4A52)
+        static let suggestion = Color(hex: 0xF4F4F6)
+        static let reportMeta = Color(hex: 0x737373)
+        static let reportBody = Color(hex: 0x27272A)
+        static let reportSecondary = Color(hex: 0x52525B)
+        static let timestamp = Color(hex: 0x8E8E93)
+        static let chevron = Color(hex: 0xA1A1AA)
+        static let articleLink = Color(hex: 0x1D4ED8)
+        static let scanGold = Color(hex: 0xC88A3B)
+        static let finder = Color(hex: 0xF7F7F9)
+        static let lightNote = canvas.opacity(0.62)
         static let assistant = Color(hex: 0xEFEFF1)
         static let user = Color(hex: 0x1C1C1E)
         static let outline = Color(hex: 0x18181B)
@@ -70,9 +80,19 @@ enum DesignTokens {
         static let relay: CGFloat = 62
         static let relayInset: CGFloat = 3
         static let relayStroke: CGFloat = 2.4
-        static let progressHeight: CGFloat = 2
-        static let stage: CGFloat = 40
-        static let stageWidth: CGFloat = 200
+        static let progressHeight: CGFloat = 3
+        static let stagePortrait: CGFloat = 56
+        static let sortCardWidth: CGFloat = 112
+        static let briefFraction: CGFloat = 0.94
+        static let optionFraction: CGFloat = 0.89
+        static let cardPaddingX: CGFloat = 13
+        static let sheetRow: CGFloat = 54
+        static let sheetButton: CGFloat = 48
+        static let pickerGutter: CGFloat = 22
+        static let pickerBottom: CGFloat = 30
+        static let pickerHandleGap: CGFloat = 18
+        static let handleWidth: CGFloat = 38
+        static let optionHeight: CGFloat = 46
         static let statusDot: CGFloat = 6
         static let taskDot: CGFloat = 8
         static let topVeil: CGFloat = 118
@@ -89,6 +109,7 @@ enum DesignTokens {
         static let compactSheet: CGFloat = 310
         static let initialTaskSheet: CGFloat = 480
         static let sheetSafeReserve: CGFloat = 42
+        static let scopeSheetFraction: CGFloat = 0.46
         static let hubDetent: CGFloat = 0.66
         static let notebookDetent: CGFloat = 0.69
     }
@@ -99,6 +120,8 @@ enum DesignTokens {
         static let editor: CGFloat = 20
         static let panel: CGFloat = 16
         static let badge: CGFloat = 5
+        static let option: CGFloat = 13
+        static let article: CGFloat = 11
         static let sheet: CGFloat = 27
     }
 
@@ -112,6 +135,11 @@ enum DesignTokens {
         static let row: CGFloat = 15
         static let group: CGFloat = 16
         static let sheetTitle: CGFloat = 19
+        static let pickerTitle: CGFloat = 18
+        static let pickerRow: CGFloat = 15.5
+        static let reportBody: CGFloat = 13.6
+        static let stageMeta: CGFloat = 12
+        static let reportIntro: CGFloat = 14.2
         static let account: CGFloat = 22
         static let pageTitle: CGFloat = 24
         static let bubbleLeading: CGFloat = 1.6
@@ -177,6 +205,15 @@ extension View {
             shape.fill(DesignTokens.Palette.canvas)
                 .shadow(color: DesignTokens.Palette.shade, radius: 8, x: 0, y: 3)
                 .overlay(shape.strokeBorder(DesignTokens.Palette.outline, lineWidth: DesignTokens.Space.outline))
+        }
+    }
+
+    func sokerCardSurface(radius: CGFloat = DesignTokens.Radius.inner) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius)
+        return background {
+            shape.fill(DesignTokens.Palette.canvas)
+                .shadow(color: DesignTokens.Palette.ink.opacity(0.04), radius: 2, y: 1)
+                .overlay(shape.strokeBorder(DesignTokens.Palette.ink.opacity(0.05), lineWidth: DesignTokens.Space.hairline))
         }
     }
 

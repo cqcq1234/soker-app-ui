@@ -46,10 +46,16 @@ struct ProactiveState: Codable {
 enum ChannelMarkdown {
     static func clean(_ markdown: String, plainOnly: Bool = false) -> String {
         let rules: [(String, String)] = [
+            (#"(?m)^[^\n]*\|[^\n]*\n[ \t]*\|?[ \t]*:?-{3,}:?[ \t]*(?:\|[ \t]*:?-{3,}:?[ \t]*)+\|?[ \t]*$(?:\n[^\n]*\|[^\n]*)*"#, ""),
+            (#"(?m)^[ \t]*(?:=+|(?:\x60{3,}|~{3,})[^\n]*)[ \t]*\z"#, ""),
+            (#"(?m)^[ \t]*#{1,6}[ \t]*([^\n#]+?)[ \t]+#+[ \t]*$"#, "$1"),
+            (#"(?m)^([ \t]*[-+*] +)\[[ xX]\] +"#, "$1"),
+            (#"(?m)^[ \t]*(?:[-+*]|[0-9]+[.)])[ \t]+(?=>)"#, ""),
+            (#"__([^_\n]+)__"#, "$1"),
             (#"(?ms)^[ \t]*(?:\x60{3}|~~~)[^\n]*\n.*?(?:\n?[ \t]*(?:\x60{3}|~~~)[ \t]*$|\z)"#, ""),
             (#"(?m)^[ \t]*(?:[-*_][ \t]*){3,}$"#, ""),
             (#"(?m)^[ \t]*\|.*$|^[ \t]*[^\n|]+\|[^\n]*\|[^\n]*$"#, ""),
-            (#"(?m)^[ \t]*#{1,6}[ \t]+"#, ""),
+            (#"(?m)^[ \t]*#{1,6}[ \t]*"#, ""),
             (#"!?\[([^\]\n]*)\]\([^\n)]*\)"#, "$1"),
             (#"</?[A-Za-z][^>\n]*>"#, ""),
             (#"(?m)^[ \t]*(?:>[ \t]*)+(?=\S)"#, "> "),
@@ -64,7 +70,7 @@ enum ChannelMarkdown {
         }
         copy = String(copy.filter { character in
             !character.unicodeScalars.contains {
-                $0.properties.isEmojiPresentation || $0.value == 0xFE0F || $0.value == 0x20E3 ||
+                ($0.properties.isEmoji && $0.value > 127) || $0.value == 0xFE0F || $0.value == 0x20E3 ||
                     (0x2600...0x27BF).contains($0.value)
             }
         })
@@ -89,6 +95,56 @@ enum ChannelMarkdown {
             .replacingOccurrences(of: #"(?m)^[ \t]+$"#, with: "", options: .regularExpression)
             .replacingOccurrences(of: #"\n{3,}"#, with: "\n\n", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    static let bannedWords = ["尊敬的用户", "汇总如下", "综上所述", "建议您", "赋能", "闭环", "触达", "颗粒度", "维度",
+                              "ocr", "云电脑", "云端微信", "rpa", "api", "抓取失败", "报错", "超时码"]
+
+    static func allows(_ text: String) -> Bool {
+        !bannedWords.contains { text.localizedCaseInsensitiveContains($0) }
+    }
+
+    static func evidence(_ value: String?) -> String? {
+        guard let value else { return nil }
+        let text = clean(value, plainOnly: true)
+        return !text.isEmpty && allows(text) ? text : nil
+    }
+
+    static func groundedQuotes(in markdown: String, sources: [String]) -> String? {
+        var lines = markdown.components(separatedBy: "\n")
+        let punctuation = CharacterSet(charactersIn: "「」『』“”\"。！？!?.,， \t")
+        var quoted = false
+        for index in lines.indices where lines[index].hasPrefix("> ") {
+            let proposed = String(lines[index].dropFirst(2))
+            let core = proposed.trimmingCharacters(in: punctuation)
+            guard !core.isEmpty else { return nil }
+            // Prefer the whole original caption, including its own punctuation.
+            let original = sources.first { $0.trimmingCharacters(in: punctuation) == core }
+                ?? [proposed, core].first { excerpt in sources.contains { $0.contains(excerpt) } }
+            guard let original else { return nil }
+            lines[index] = "> " + original
+            quoted = true
+        }
+        if !quoted, let source = sources.first, !lines.isEmpty {
+            lines.insert("\n> " + String(source.prefix(80)) + "\n", at: 1)
+        }
+        return clean(lines.joined(separator: "\n"))
+    }
+
+    static func suggestions(_ proposed: [String]) -> [String] {
+        var seen = Set<String>()
+        return Array(proposed.compactMap { candidate -> String? in
+            let text = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard (1...14).contains(text.count), !text.contains(where: \.isNewline), allows(text),
+                  clean(text, plainOnly: true) == text, seen.insert(text).inserted else { return nil }
+            return text
+        }.prefix(3))
+    }
+
+    static func contextualSuggestions(_ proposed: [String]?, choices: [String]) -> [String] {
+        let allowed = suggestions(choices)
+        let matches = suggestions(proposed ?? []).filter(allowed.contains)
+        return Array((matches + allowed.filter { !matches.contains($0) }).prefix(3))
     }
 
     static func plainText(_ markdown: String, supportsBold: Bool = false) -> String {

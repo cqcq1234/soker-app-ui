@@ -9,19 +9,30 @@ private typealias T = DesignTokens.TypeSize
 
 struct WeChatBubble: View {
     let store: SokerStore
+    let focusTimeInput: () -> Void
+    @State private var picker: CustomerPickerKind?
     @ScaledMetric(relativeTo: .body) private var bodySize = T.bubble
 
     var body: some View {
         let phase = store.data.weChat.phase
-        VStack(alignment: .leading, spacing: D.medium) {
-            BubbleCopy(text: WeChatCopy.text(phase, account: store.data.account.name, reportTime: store.data.reportTime.label), size: bodySize)
-            VStack(alignment: .leading, spacing: D.tight) {
-                module(phase)
+        VStack(alignment: .leading, spacing: D.cardPaddingX) {
+            BubbleCopy(text: WeChatCopy.text(phase, store: store), size: bodySize, fixedAuthorization: true)
+            if phase == .time {
+                ReportTimeOptions(choose: { store.chooseReportTime($0) }, custom: focusTimeInput)
+            } else if phase == .syncing, let work = store.work[.nurture] {
+                WaitingStage(work: work, inline: true, sortingTags: true)
+            } else if phase.showsConnectionWait {
+                ConnectionWait(phase: phase, duration: store.authorizationDuration, start: store.authorizationStart,
+                               ready: store.authorizationReady)
+            } else {
+                VStack(alignment: .leading, spacing: D.tight) { module(phase) }
+                    .padding(.horizontal, D.medium).padding(.vertical, D.tight)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .sokerCardSurface()
             }
-            .padding(.horizontal, D.medium)
-            .padding(.vertical, D.tight)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(P.canvas, in: RoundedRectangle(cornerRadius: DesignTokens.Radius.inner))
+        }
+        .fullScreenCover(item: $picker) { kind in
+            CustomerPickerPresentation(store: store, kind: kind)
         }
     }
 
@@ -36,8 +47,8 @@ struct WeChatBubble: View {
                 moduleAction("连接微信", sub: "把码发给身边人或电脑，扫一扫", icon: "arrow.right", action: store.startWeChatLogin)
                     .accessibilityIdentifier("wechat-begin")
             }
-        case .preparingLogin, .verifyingLogin, .loginSucceeded, .preparingPush:
-            ProgressView().controlSize(.small).frame(maxWidth: .infinity, minHeight: D.touch)
+        case .preparingLogin, .preparingRestore, .verifyingLogin, .loginSucceeded, .preparingPush, .syncing, .time:
+            EmptyView()
         case .loginCode(let code):
             QRModule(code: code, clock: store.now, confirmedLabel: store.isLiveChannel ? nil : "已扫码，检查进度") {
                 store.checkWeChatCode()
@@ -68,27 +79,13 @@ struct WeChatBubble: View {
             .padding(.top, D.small)
             moduleAction("是这个微信", icon: "arrow.right", action: store.syncWeChatContacts)
             moduleAction("换一个微信", action: store.startWeChatLogin)
-        case .syncing:
-            if let work = store.work[.nurture] { WaitingStage(work: work, inline: true) }
-            else { HStack(spacing: D.tight) {
-                ProgressView().controlSize(.small)
-                Text("正在读好友和分组").font(T.font(T.secondary)).foregroundStyle(P.secondary)
-            }
-            .frame(minHeight: D.touch) }
         case .syncFailed:
             moduleAction("重试同步", icon: "arrow.clockwise", action: store.syncWeChatContacts)
         case .scope:
-            ScopeModule(store: store)
+            moduleAction("选择关注客户", icon: "chevron.right") { picker = .scope }
         case .priority:
-            PriorityModule(store: store)
-        case .time:
-            HStack {
-                Text("每天几点收早报？").font(T.font(T.secondary, .medium))
-                Spacer(minLength: 0)
-                Image(systemName: "clock").foregroundStyle(P.secondary).accessibilityHidden(true)
-            }
-            .frame(minHeight: D.touch)
-            moduleAction("每天 08:30", icon: "arrow.right") { store.chooseReportTime(.init(hour: 8, minute: 30)) }
+            moduleAction("选择重要客户", icon: "chevron.right") { picker = .priority }
+            moduleAction("先跳过") { store.setPriorities([]) }
         case .pushCode(let code):
             QRModule(code: code, clock: store.now, confirmedLabel: store.isLiveChannel ? nil : "已扫码，检查绑定") {
                 store.checkWeChatCode()
@@ -117,63 +114,197 @@ struct WeChatBubble: View {
 
 }
 
-private struct ScopeModule: View {
+enum CustomerPickerKind: String, Identifiable {
+    case scope, priority
+    var id: Self { self }
+}
+
+struct CustomerPickerPresentation: View {
     let store: SokerStore
-    @State private var selection: Set<String> = []
+    let kind: CustomerPickerKind
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        let groups = store.groups
-        let count = Set(groups.filter { selection.contains($0.id) }.flatMap(\.memberIDs))
-            .union(store.data.directory.filter { !$0.tags.isDisjoint(with: selection) }.map(\.id)).count
-        VStack(spacing: D.xs) {
-            ForEach(groups) { group in
-                selectionRow(group.name, detail: "\(group.memberIDs.count) 位", selected: selection.contains(group.id)) {
-                    if selection.contains(group.id) { selection.remove(group.id) }
-                    else { selection.insert(group.id) }
-                }
+        GeometryReader { screen in
+            ZStack(alignment: .bottom) {
+                P.ink.opacity(0.26)
+                    .onTapGesture { dismiss() }
+                    .accessibilityHidden(true)
+                CustomerPicker(store: store, kind: kind)
+                    .frame(height: screen.size.height * D.scopeSheetFraction)
+                    .background(P.canvas, in: UnevenRoundedRectangle(topLeadingRadius: DesignTokens.Radius.sheet,
+                                                                     topTrailingRadius: DesignTokens.Radius.sheet))
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier(kind == .scope ? "scope-sheet" : "priority-sheet")
+                    .accessibilityAction(.escape) { dismiss() }
             }
-            PillAction(title: count == 0 ? "确认分组" : "先留意这 \(count) 位") { store.setScope(selection) }
-                .disabled(selection.isEmpty)
-                .accessibilityIdentifier("confirm-groups")
         }
-        .onAppear { selection = store.data.weChat.scope }
+        .ignoresSafeArea(.container)
+        .presentationBackground(.clear)
     }
 }
 
-private struct PriorityModule: View {
+struct CustomerPicker: View {
     let store: SokerStore
-    @State private var selection: Set<String> = []
+    let kind: CustomerPickerKind
+    @Environment(\.dismiss) private var dismiss
+    @State private var selection: Set<String>
+    @State private var tag: String?
+
+    init(store: SokerStore, kind: CustomerPickerKind) {
+        self.store = store
+        self.kind = kind
+        _selection = State(initialValue: kind == .scope ? store.initialScopeSelection : Set(store.watchedPeople.filter(\.focused).map(\.id)))
+    }
 
     var body: some View {
-        VStack(spacing: D.xs) {
-            ForEach(store.watchedPeople) { customer in
-                selectionRow(customer.contact.displayName, detail: nil, selected: selection.contains(customer.id)) {
-                    if selection.contains(customer.id) { selection.remove(customer.id) }
-                    else { selection.insert(customer.id) }
+        VStack(alignment: .leading, spacing: 0) {
+            Capsule().fill(P.silver).frame(width: D.handleWidth, height: D.xs)
+                .frame(maxWidth: .infinity).padding(.bottom, D.pickerHandleGap)
+                .contentShape(Rectangle())
+                .gesture(DragGesture().onEnded { drag in
+                    if drag.predictedEndTranslation.height > D.touch { dismiss() }
+                })
+                .accessibilityHidden(true)
+            Text(kind == .scope ? "选择关注客户" : "挑选重要客户")
+                .font(T.font(T.pickerTitle, .semibold)).accessibilityAddTraits(.isHeader)
+            Text(kind == .scope ? "多标签重叠的好友会自动去重，随时可改" : "只在有值得跟进的动态时提醒，硬广会跳过")
+                .font(T.font(T.detail)).foregroundStyle(P.timestamp)
+                .padding(.top, D.xs)
+            if kind == .priority {
+                ScrollView(.horizontal) {
+                    HStack(spacing: D.tight) {
+                        filterChip("全部", id: nil)
+                        ForEach(store.groups.filter { store.data.weChat.scope.contains($0.id) }) { group in
+                            filterChip(group.name, id: group.id)
+                        }
+                    }
+                }
+                .scrollIndicators(.hidden)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, D.medium)
+            }
+            ScrollView {
+                if kind == .scope {
+                    VStack(spacing: 0) {
+                        if store.groups.isEmpty {
+                            Text("这次没有读到微信标签，可以先继续。").font(T.font(T.secondary)).foregroundStyle(P.secondary)
+                        }
+                        ForEach(store.groups) { group in
+                            selectionRow(group.name, detail: "\(store.memberIDs(in: group).count) 位", selected: selection.contains(group.id)) {
+                                toggle(group.id)
+                            }.sokerHairline()
+                        }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    LazyVStack(spacing: 0) {
+                        ForEach(filteredPeople) { person in
+                            selectionRow(person.contact.displayName, detail: nil, selected: selection.contains(person.id)) {
+                                toggle(person.id)
+                            }.sokerHairline()
+                        }
+                    }
                 }
             }
-            PillAction(title: "确认重点") { store.setPriorities(selection) }
-                .disabled(selection.isEmpty)
-            PillAction(title: "先跳过", style: .text) { store.setPriorities([]) }
+            .scrollBounceBehavior(.basedOnSize)
+            .overlay(alignment: .top) { Rectangle().fill(P.stroke).frame(height: D.hairline) }
+            .padding(.top, kind == .scope ? D.gutter : D.medium)
+            Button {
+                dismiss()
+                if kind == .scope { store.setScope(selection) } else { store.setPriorities(selection) }
+            } label: {
+                Text(kind == .scope ? scopeActionTitle : "确认这 \(selection.count) 位重要客户")
+                    .font(T.font(T.row, .semibold)).foregroundStyle(P.canvas)
+                    .frame(maxWidth: .infinity, minHeight: D.sheetButton)
+                    .background(P.ink, in: Capsule())
+            }
+            .buttonStyle(PressStyle())
+            .padding(.top, D.large)
+            .disabled(kind == .scope && selectedCount == 0 && store.groups.contains { !store.memberIDs(in: $0).isEmpty })
+            .accessibilityIdentifier(kind == .scope ? "confirm-groups" : "confirm-priorities")
         }
-        .onAppear { selection = Set(store.watchedPeople.filter(\.focused).map(\.id)) }
+        .padding(.horizontal, D.pickerGutter)
+        .padding(.top, D.medium)
+        .padding(.bottom, D.pickerBottom)
+
+    }
+
+    private var scopeActionTitle: String {
+        if selectedCount > 0 { return "确认关注（\(selectedCount) 位）" }
+        return store.groups.contains { !store.memberIDs(in: $0).isEmpty } ? "请选择客户标签" : "继续"
+    }
+
+    private var selectedCount: Int {
+        store.groups.filter { selection.contains($0.id) }.reduce(into: Set<String>()) { $0.formUnion(store.memberIDs(in: $1)) }.count
+    }
+
+    private var filteredPeople: [CustomerMemory] {
+        guard let tag, let group = store.groups.first(where: { $0.id == tag }) else { return store.watchedPeople }
+        let ids = store.memberIDs(in: group)
+        return store.watchedPeople.filter { ids.contains($0.id) }
+    }
+
+    private func toggle(_ id: String) {
+        if !selection.insert(id).inserted { selection.remove(id) }
+    }
+
+    private func filterChip(_ title: String, id: String?) -> some View {
+        Button { tag = id } label: {
+            Text(title).font(T.font(T.secondary, .medium))
+                .foregroundStyle(tag == id ? P.canvas : P.secondary)
+                .padding(.horizontal, D.medium).padding(.vertical, D.tight)
+                .background(tag == id ? P.user : P.icon, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(tag == id ? [.isSelected] : [])
+        .accessibilityIdentifier("priority-filter-" + (id ?? "all"))
+    }
+}
+
+struct ReportTimeOptions: View {
+    let choose: (DailyTime) -> Void
+    let custom: () -> Void
+
+    var body: some View {
+        VStack(spacing: D.tight) {
+            option("早上 · 08:00") { choose(.init(hour: 8, minute: 0)) }
+            option("晚上 · 20:00") { choose(.init(hour: 20, minute: 0)) }
+            option("其他时间（自己输入）", action: custom)
+        }
+    }
+
+    private func option(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack {
+                Text(title).font(T.font(T.bubble, .medium)).foregroundStyle(P.ink)
+                Spacer(minLength: D.small)
+                Image(systemName: "chevron.right").font(T.font(T.detail, .light))
+                    .foregroundStyle(P.chevron).accessibilityHidden(true)
+            }
+            .padding(.horizontal, D.gutter)
+            .frame(height: D.optionHeight)
+            .sokerCardSurface(radius: DesignTokens.Radius.option)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressStyle())
     }
 }
 
 private func selectionRow(_ title: String, detail: String?, selected: Bool, action: @escaping () -> Void) -> some View {
     Button(action: action) {
         HStack(spacing: D.small) {
-            Text(title).font(T.font(T.secondary, .medium)).foregroundStyle(P.ink)
+            Text(title).font(T.font(T.pickerRow, .medium)).foregroundStyle(P.ink)
             Spacer(minLength: D.small)
             if let detail {
-                Text(detail).font(T.font(T.meta)).foregroundStyle(P.secondary)
+                Text(detail).font(T.font(T.secondary)).foregroundStyle(P.secondary)
             }
             Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                 .font(T.font(D.glyph, .medium))
                 .foregroundStyle(selected ? P.ink : P.tertiary)
                 .accessibilityHidden(true)
         }
-        .frame(minHeight: D.touch)
+        .frame(height: D.sheetRow)
         .contentShape(Rectangle())
     }
     .buttonStyle(PressStyle())

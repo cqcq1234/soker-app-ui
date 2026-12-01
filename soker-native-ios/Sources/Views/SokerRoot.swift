@@ -25,6 +25,7 @@ struct SokerRoot: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var surface: Surface?
     @State private var queuedTask: TaskEditorRoute?
+    @State private var focusTimeAfterDismiss = false
     @State private var drafts: [SokerTab: String] = [:]
     @State private var voiceFeedback: String?
     @StateObject private var dictation = OnDeviceDictation()
@@ -33,15 +34,18 @@ struct SokerRoot: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let safeTop = proxy.safeAreaInsets.top
             let usableWidth = min(contentWidthLimit, proxy.size.width)
-            ZStack(alignment: .top) {
-                P.canvas.ignoresSafeArea()
-                pages(contentWidth: usableWidth)
-                    .safeAreaInset(edge: .bottom, spacing: 0) { dock(width: usableWidth) }
-                topVeil(safeTop: safeTop)
+            VStack(spacing: 0) {
                 header(width: usableWidth)
+                    .padding(.bottom, D.medium)
+                    .frame(maxWidth: .infinity)
+                    .background(alignment: .bottom) { topVeil.offset(y: D.tight) }
+                    .zIndex(1)
+                pages(contentWidth: usableWidth)
+                    .clipped()
             }
+            .safeAreaInset(edge: .bottom, spacing: 0) { dock(width: usableWidth) }
+            .background(P.canvas.ignoresSafeArea())
             .sheet(item: $surface, onDismiss: openQueuedTask) { destination in
                 sheet(destination, availableHeight: proxy.size.height + proxy.safeAreaInsets.bottom)
                     .presentationBackground(P.canvas)
@@ -62,6 +66,9 @@ struct SokerRoot: View {
             if phase != .active { dictation.stop() }
         }
         .onDisappear { dictation.stop() }
+        .onChange(of: store.awaitingReportTime) { _, awaiting in
+            if awaiting && store.tab == .nurture { composerFocused = true }
+        }
     }
 
     private var contentWidthLimit: CGFloat {
@@ -75,12 +82,12 @@ struct SokerRoot: View {
         ZStack {
             ForEach([SokerTab.acquisition, .nurture]) { tab in
                 ChatScreen(store: store, tab: tab, width: contentWidth,
-                           topPadding: D.avatar + D.generous)
+                           focusTimeInput: focusReportTime)
                     .opacity(store.tab == tab ? 1 : 0)
                     .allowsHitTesting(store.tab == tab)
                     .accessibilityHidden(store.tab != tab)
             }
-            TasksScreen(store: store, topPadding: D.avatar + D.generous) { route in
+            TasksScreen(store: store, topPadding: D.tight) { route in
                 present(.task(route))
             }
             .frame(maxWidth: contentWidth)
@@ -90,13 +97,12 @@ struct SokerRoot: View {
         }
     }
 
-    private func topVeil(safeTop: CGFloat) -> some View {
+    private var topVeil: some View {
         Rectangle()
             .fill(reduceTransparency ? AnyShapeStyle(P.canvas) : AnyShapeStyle(DesignTokens.glass))
             .overlay(P.canvas.opacity(D.veilWhiteOpacity))
             .frame(height: D.topVeil)
             .mask(DesignTokens.veilMask)
-            .offset(y: -safeTop)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
@@ -163,7 +169,8 @@ struct SokerRoot: View {
         if store.data.weChat.phase.isOffline { return P.danger }
         if store.relay != nil || store.work[store.tab] != nil { return P.warm }
         if store.tab == .tasks { return P.info }
-        return store.tab == .acquisition || store.data.weChat.phase == .active ? P.live : P.tertiary
+        if store.tab == .acquisition { return store.data.douyinAuthorized ? P.live : P.tertiary }
+        return store.data.weChat.phase.hasLoginConfirmation ? P.live : P.tertiary
     }
 
     private func dock(width: CGFloat) -> some View {
@@ -223,7 +230,7 @@ struct SokerRoot: View {
             }
             .accessibilityLabel("快捷输入")
 
-            TextField("", text: binding, prompt: Text(tab.placeholder).foregroundStyle(P.placeholder))
+            TextField("", text: binding, prompt: Text(store.awaitingReportTime && tab == .nurture ? "输入每天几点收早报，如晚上 8 点半" : tab.placeholder).foregroundStyle(P.placeholder))
                 .font(T.font(T.bubble))
                 .textFieldStyle(.plain)
                 .focused($composerFocused)
@@ -326,6 +333,12 @@ struct SokerRoot: View {
         .animation(reduceMotion ? DesignTokens.Motion.reduced : DesignTokens.Motion.spring, value: store.tab)
     }
 
+    private func focusReportTime() {
+        switchTab(.nurture)
+        store.awaitingReportTime = true
+        composerFocused = true
+    }
+
     private func sendDraft() {
         let tab = store.tab
         let draft = drafts[tab, default: ""].trimmingCharacters(in: .whitespacesAndNewlines)
@@ -362,6 +375,10 @@ struct SokerRoot: View {
     }
 
     private func openQueuedTask() {
+        if focusTimeAfterDismiss {
+            focusTimeAfterDismiss = false
+            focusReportTime()
+        }
         if let route = queuedTask {
             queuedTask = nil
             switchTab(.tasks)
@@ -379,7 +396,10 @@ struct SokerRoot: View {
             }
             .presentationDetents([.height(D.compactSheet)])
         case .hub(let showConnections):
-            AgentHub(store: store, showConnections: showConnections) { surface = nil }
+            AgentHub(store: store, showConnections: showConnections, customTime: {
+                focusTimeAfterDismiss = true
+                surface = nil
+            }) { surface = nil }
                 .presentationDetents([.fraction(D.hubDetent), .large])
         case .notebook(let selection):
             CustomerNotebook(store: store, section: selection, dismiss: { surface = nil }) { id in

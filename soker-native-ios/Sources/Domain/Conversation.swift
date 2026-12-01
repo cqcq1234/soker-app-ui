@@ -9,9 +9,14 @@ extension SokerStore {
         """
     }
 
-    func submit(_ raw: String, on tab: SokerTab) {
+    func submit(_ raw: String, on tab: SokerTab, selectedMomentID: String? = nil) {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, data.signedIn else { return }
+        if tab == .tasks, LocalSmartMockEngine.isQuestion(text) {
+            select(.nurture)
+            submit(text, on: .nurture)
+            return
+        }
         data.proactive?.acknowledge()
         let history = entries(for: tab)
         let user = ChatEntry.user(text)
@@ -23,43 +28,90 @@ extension SokerStore {
             return
         }
         if tab == .nurture, handleNurtureSettings(text, replyID: replyID) { return }
-        if tab == .acquisition && !data.douyinAuthorized {
-            if ["连接抖音", "授权抖音", "同意授权"].contains(text.condensed) { authorizeDouyin(replyID: replyID) }
-            else { showEngineResponse(.init(Self.douyinInvitation), on: tab, replyID: replyID) }
-            return
-        }
-        guard work[tab] == nil else {
-            if data.pendingDrafts[tab] == nil, lastConfirmedDraft[tab] != nil, text.condensed.hasPrefix("发") {
-                showEngineResponse(.init("刚才那次已经收到了。这次先不重复发。"), on: tab, replyID: replyID)
-            } else {
-                showEngineResponse(.init("我手上这件还在做。等它结束，再接你这句。"), on: tab, replyID: replyID)
-            }
+        if tab == .acquisition, !data.douyinAuthorized, ["连接抖音", "授权抖音", "同意授权"].contains(text.condensed) {
+            authorizeDouyin(replyID: replyID)
             return
         }
         var memory = data.conversations?[tab] ?? ConversationMemory()
         if tab == .nurture, memory.lastMentionedCustomers.isEmpty, let id = conversationCustomerID {
             memory.lastMentionedCustomers = [id]
         }
+        var command = text
+        if tab == .nurture, let shared = recordPracticePost(text) {
+            memory.lastMentionedCustomers = [shared.post.contactID]
+            memory.lastMentionedPost = shared.post.id
+            if shared.followUp.isEmpty {
+                var conversations = data.conversations ?? [:]
+                conversations[tab] = memory
+                data.conversations = conversations
+                let note = shared.post.sensitive ? "这条近况我记住了，方便时可以轻声问候。" :
+                    "记下了**\(shared.post.name)**的这条动态。要点个赞，还是先拟几句评论？"
+                showEngineResponse(.init(note, suggestions: shared.post.sensitive ? [] : ["给这条点个赞", "给这条拟评论"]), on: tab, replyID: replyID)
+                return
+            }
+            command = shared.followUp
+        }
+        let moments = tab == .nurture ? visibleMoments() : []
+        let directory = tab == .acquisition ? conversationDirectory : nurtureDirectory
+        let previewLeads = service is LocalSokerService && !data.douyinAuthorized && data.leads.isEmpty
+        let leads = previewLeads ? LocalFixtures.leads : activeLeads
         let input = SokerEngineInput(
-            userText: text, conversationHistory: history, currentTab: tab, customers: watchedPeople,
+            userText: command, conversationHistory: history, currentTab: tab, customers: watchedPeople,
             tasks: data.tasks, toneStyle: data.tone,
             context: .init(memory: memory, pendingDraft: data.pendingDrafts[tab],
                            hasConfirmedDraft: lastConfirmedDraft[tab] != nil,
-                           directory: tab == .acquisition ? data.directory : data.directory.filter { scopeIDs.contains($0.id) },
-                           leads: activeLeads, moments: tab == .nurture ? visibleMoments() : [],
-                           reportTargets: data.reportTargets, now: now())
+                           directory: directory, leads: leads, moments: moments,
+                           reportTargets: contextualReportTargets(history: history, moments: moments),
+                           selectedMomentID: selectedMomentID, localPractice: service is LocalSokerService, now: now())
         )
         let plan = localEngine.plan(for: input)
+        if tab == .acquisition && !data.douyinAuthorized {
+            switch plan.operation {
+            case .reply, .remoteReply, .clearDraft, .task: break
+            default:
+                if service is LocalSokerService {
+                    data.douyinAuthorized = true
+                    if previewLeads { data.leads = leads }
+                    break
+                }
+                showEngineResponse(.init(Self.douyinInvitation), on: tab, replyID: replyID)
+                return
+            }
+        }
+        guard work[tab] == nil else {
+            if case .remoteReply = plan.operation, let replyID, let engine {
+                answerWhileWorking(input, replyID: replyID, engine: engine)
+            } else if data.pendingDrafts[tab] == nil, lastConfirmedDraft[tab] != nil, text.condensed.hasPrefix("发") {
+                showEngineResponse(.init("刚才那次已经收到了。这次先不重复发。"), on: tab, replyID: replyID)
+            } else {
+                showEngineResponse(.init("我手上这件还在做。等它结束，再接你这句。"), on: tab, replyID: replyID)
+            }
+            return
+        }
         var conversations = data.conversations ?? [:]
         conversations[tab] = plan.memory
         data.conversations = conversations
         apply(plan, input: input, replyID: replyID)
     }
 
-    func showEngineResponse(_ response: SokerEngineResponse, on tab: SokerTab, replyID: UUID? = nil) {
+    /// A read-only question has its own reply slot and need not wait for a report or an action receipt.
+    private func answerWhileWorking(_ input: SokerEngineInput, replyID: UUID, engine: any SokerEngineProtocol) {
+        let session = sessionID
+        concurrentQuestions[replyID] = Task { [weak self] in
+            let answer = await engine.respond(to: input)
+            guard let self, self.sessionID == session, !Task.isCancelled else { return }
+            self.concurrentQuestions[replyID] = nil
+            let response = answer.pendingAction.type == .none ? answer : SokerEngineResponse("刚才没理清这句，能再说一遍吗？")
+            self.finishReply(response.chatEntry, on: input.currentTab, replyID: replyID)
+        }
+    }
+
+    func showEngineResponse(_ response: SokerEngineResponse, on tab: SokerTab, replyID: UUID? = nil, report: ReportLayout? = nil) {
         if !response.replyMarkdown.isEmpty {
             if tab == .tasks { announceTask(response.replyMarkdown.replacingOccurrences(of: "**", with: "")) }
-            finishReply(response.chatEntry, on: tab, replyID: replyID)
+            var entry = response.chatEntry
+            entry.report = report
+            finishReply(entry, on: tab, replyID: replyID)
         }
         if let activity = response.activityLog { log(activity.category, activity.summary) }
         if let mascot = response.mascot {
@@ -98,17 +150,21 @@ extension SokerStore {
                     self.tell("这位线索已经移出了新线索。", in: tab, replyID: replyID)
                     return
                 }
-                let draft = DraftSet(target: localDraft.target, kind: localDraft.kind,
-                                     options: answer.draftOptions ?? localDraft.options)
+                guard let options = answer.draftOptions, options.count == 3 else {
+                    self.showEngineResponse(answer, on: tab, replyID: replyID)
+                    return
+                }
+                let draft = DraftSet(target: localDraft.target, kind: localDraft.kind, options: options)
                 self.data.pendingDrafts[tab] = draft
                 self.lastConfirmedDraft[tab] = nil
                 var final = answer
                 final.replyMarkdown = draft.message.text
                 final.trace = answer.trace ?? draft.message.trace
+                final.suggestedReplies = ChannelMarkdown.contextualSuggestions(answer.suggestedReplies, choices: draft.suggestions)
                 self.showEngineResponse(final, on: tab, replyID: replyID)
             }
         case (.executeLike, .like(let targets)):
-            guard canUseWeChat(replyID: replyID) else { return }
+            guard tab != .nurture || canUseWeChat(replyID: replyID) else { return }
             let names = targets.map(\.name).joined(separator: "、")
             playWork(.like, on: tab, duration: min(workSeconds, 2.5), celebrate: false, replyID: replyID,
                      acknowledgement: "好，我去给 **\(names)** 的动态点个赞。", prepare: {
@@ -119,7 +175,7 @@ extension SokerStore {
                 }
                 return results
             }) { [weak self] outcomes in
-                guard let self, self.canUseWeChat(replyID: replyID) else { return }
+                guard let self, tab != .nurture || self.canUseWeChat(replyID: replyID) else { return }
                 self.completeLikes(targets, response: response, on: tab, replyID: replyID, upstream: outcomes)
             }
         case (.executeComment, .send(let draft, let index, let revised)):
@@ -139,10 +195,10 @@ extension SokerStore {
         case (.createTask, .task(let instruction)):
             var final = response
             final.replyMarkdown = addFreeformTask(instruction, recordFeedback: false)
-            showEngineResponse(final, on: tab, replyID: replyID)
+            archiveReceipt(final, kind: .fileTask, on: tab, replyID: replyID)
         case (.transferToYangke, .link(let lead, let contact)):
             if linkLead(lead.id, to: contact, recordFeedback: false) {
-                showEngineResponse(response, on: tab, replyID: replyID)
+                archiveReceipt(response, kind: .fileCustomer, on: tab, replyID: replyID)
             } else if rememberLead(lead.id, handle: contact.handle) {
                 showEngineResponse(.init("先记下这位的微信号。等好友名单同步，我再帮你关联。"), on: tab, replyID: replyID)
             } else {
@@ -162,7 +218,7 @@ extension SokerStore {
         case (.none, .read(let moment)):
             guard canUseWeChat(replyID: replyID) else { return }
             data.pendingDrafts[tab] = nil
-            if moment.article?.body == nil {
+            if moment.article?.readableBody == nil {
                 playWork(.think, on: tab, celebrate: false, replyID: replyID, acknowledgement: "我去看一眼原文。") { [weak self] in self?.showEngineResponse(response, on: tab, replyID: replyID) }
             } else {
                 think(input, fallback: response, replyID: replyID, acknowledgement: "我去读一下原文，再对照客户的配文。") { [weak self] answer in
@@ -186,8 +242,21 @@ extension SokerStore {
                  replyID: replyID, acknowledgement: acknowledgement, prepare: {
             guard let engine else { return fallback }
             let answer = await engine.respond(to: input)
-            return answer.pendingAction.type == .none ? answer : fallback
+            // A formatting or connection failure cannot prevent an explicitly requested local rehearsal.
+            if self.service is LocalSokerService, fallback.draftOptions != nil,
+               answer.pendingAction.type == .none, answer.draftOptions == nil { return fallback }
+            return answer.pendingAction.type == .none ? answer : .init("刚才没能理清楚，这次先不动。可以再说一次。")
         }, finish: finish)
+    }
+
+    private func archiveReceipt(_ response: SokerEngineResponse, kind: WorkKind, on tab: SokerTab, replyID: UUID?) {
+        guard let replyID, tab != .tasks else { showEngineResponse(response, on: tab, replyID: replyID); return }
+        // The task/contact already exists. Persist its reply now so a cold launch can recover it.
+        playWork(kind, on: tab, duration: min(2.5, workSeconds), celebrate: true, replyID: replyID,
+                 acknowledgement: kind == .fileTask ? "好，我把这件事记下来。" : "好，我把原来的留言一起带到客户本。") { [weak self] in
+            self?.discardReply(replyID, on: tab)
+        }
+        showEngineResponse(response, on: tab, replyID: replyID)
     }
 
     private func completeLikes(_ targets: [InteractionTarget], response: SokerEngineResponse, on tab: SokerTab,
@@ -201,6 +270,10 @@ extension SokerStore {
             if outcome == .delivered { delivered.append(target) }
         }
         guard !delivered.isEmpty else {
+            if service is LocalSokerService && outcomes.allSatisfy({ $0 == .duplicate }) {
+                showEngineResponse(.init("点赞的过程又走了一遍，之前的赞也都记着。", mood: .celebrate), on: tab, replyID: replyID)
+                return
+            }
             let text: String
             if outcomes.contains(.unavailable) { text = "那条动态刚才看不到了，这次先不点。" }
             else if outcomes.allSatisfy({ $0 == .duplicate }) { text = "前面已经点过赞，这次不用再点啦。" }
@@ -244,6 +317,7 @@ extension SokerStore {
     }
 
     private func handleNurtureSettings(_ text: String, replyID: UUID?) -> Bool {
+        if LocalSmartMockEngine.isQuestion(text) { return false }
         let input = text.condensed
         if ["连接微信", "重连微信", "微信掉线了"].contains(input) {
             if data.weChat.phase == .unbound {
@@ -257,10 +331,11 @@ extension SokerStore {
         } else if ["绑微信推送", "绑定微信推送", "重绑微信推送"].contains(input) {
             discardReply(replyID, on: .nurture)
             openClawbot()
-        } else if data.weChat.phase == .time || awaitingReportTime {
+        } else if (data.weChat.phase == .time || awaitingReportTime) && !LocalSmartMockEngine.isQuestion(text) {
             if let time = DailyTime.parse(text) { chooseReportTime(time, replyID: replyID) }
-            else { tell("回我一个时间就好，比如「早上 8 点半」。", in: .nurture, replyID: replyID) }
-        } else if text.contains("早报") && text.containsAny(["改", "时间", "几点", "每天"]) {
+            else if text.containsAny(["点", "分钟", "早上", "晚上"]) || Int(input) != nil { tell("回我一个时间就好，比如「早上 8 点半」。", in: .nurture, replyID: replyID) }
+            else { return false }
+        } else if text.contains("早报") && !LocalSmartMockEngine.isQuestion(text) && text.containsAny(["改", "时间", "几点"]) {
             if let time = DailyTime.parse(text) { chooseReportTime(time, replyID: replyID) }
             else {
                 awaitingReportTime = true
@@ -351,7 +426,83 @@ extension SokerStore {
     }
 
     func visibleMoments() -> [Moment] {
-        service.moments(now: now(), watches: data.replyWatches).filter { scopeIDs.contains($0.contactID) }
+        let ids = conversationScope
+        let time = now()
+        let posts = service.moments(now: time, watches: data.replyWatches).filter { ids.contains($0.contactID) }
+        guard service is LocalSokerService else { return posts }
+        return (data.sharedPracticeMoments ?? []).map { post in
+            var current = post
+            if let date = post.postedAt { current.hoursAgo = max(0, time.timeIntervalSince(date) / 3600) }
+            return current
+        } + posts
+    }
+
+    var canPracticeBeforeBinding: Bool {
+        service is LocalSokerService && data.weChat.phase != .active && !data.weChat.phase.isOffline && data.weChat.disconnectedAt == nil
+    }
+
+    var conversationDirectory: [Contact] {
+        guard canPracticeBeforeBinding else { return data.directory }
+        let known = Set(data.directory.map(\.id))
+        return data.directory + LocalFixtures.directory.filter { !known.contains($0.id) }
+    }
+
+    private var conversationScope: Set<String> {
+        if canPracticeBeforeBinding && data.weChat.scope.isEmpty {
+            return Set(LocalFixtures.tags.filter(\.isRecommended).flatMap(\.memberIDs))
+        }
+        return scopeIDs
+    }
+
+    private var nurtureDirectory: [Contact] {
+        let ids = conversationScope
+        var directory = conversationDirectory.filter { ids.contains($0.id) }
+        if service is LocalSokerService {
+            for post in data.sharedPracticeMoments ?? [] where !directory.contains(where: { $0.id == post.contactID }) {
+                directory.append(.init(id: post.contactID, handle: "", name: post.name, remark: post.name, tags: []))
+            }
+        }
+        return directory
+    }
+
+    private func contextualReportTargets(history: [ChatEntry], moments: [Moment]) -> [InteractionTarget] {
+        if !data.reportTargets.isEmpty { return data.reportTargets }
+        if let report = history.last(where: { $0.report != nil })?.report {
+            let ids = Set(report.sections.flatMap(\.cards).map(\.id))
+            return moments.filter { ids.contains($0.id) && $0.visible && !$0.sensitive }.map(\.target)
+        }
+        if canPracticeBeforeBinding {
+            return NurturePolicy.report(.rich, moments: moments, scopeCount: conversationScope.count, tone: data.tone,
+                                        quietStreak: 0, now: now()).targets
+        }
+        return []
+    }
+
+    private func recordPracticePost(_ text: String) -> (post: Moment, followUp: String)? {
+        guard service is LocalSokerService else { return nil }
+        let parts = text.firstMatch(#"(?s)^(?:客户)?([\p{Han}A-Za-z0-9·]{0,14}?)(?:刚刚|刚|昨天|今天|又)?(?:发了?(?:一条|条|个)?|的|分享了?)?(?:朋友圈|动态)[：:]\s*(.+)$"#)
+        guard parts.count == 2 else { return nil }
+        let label = parts[0].trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = label.isEmpty || ["这条", "一条", "客户"].contains(label) ? "这位客户" : label
+        let payload = parts[1]
+        let quotes: [Character: Character] = ["「":"」", "“":"”", "\"":"\""]
+        let endQuote = payload.first.flatMap { quotes[$0] }
+        let split = endQuote.flatMap { payload.dropFirst().firstIndex(of: $0) }
+            .map { payload.index(after: $0)..<payload.index(after: $0) }
+            ?? payload.range(of: #"[，,。！\n]\s*(?=(?:请|帮我|麻烦|给|替我|顺手|点个赞|点赞|拟评论|拟私信|中午.*提醒))"#, options: .regularExpression)
+        let trim = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "「」“”\"，,"))
+        let copy = String(split.map { payload[..<$0.lowerBound] } ?? payload[...]).trimmingCharacters(in: trim)
+        guard !copy.isEmpty else { return nil }
+        let followUp = split.map { String(payload[$0.upperBound...]).trimmingCharacters(in: trim.union(CharacterSet(charactersIn: "。"))) } ?? ""
+        if let prior = data.sharedPracticeMoments?.first(where: { $0.name == name && $0.copy == copy }) { return (prior, followUp) }
+        let matches = conversationDirectory.filter { $0.displayName == name || $0.name == name }
+        let id = matches.count == 1 ? matches[0].id : "shared:" + name
+        let post = Moment(id: UUID().uuidString, contactID: id, name: name, signal: .everyday,
+                          shortAction: "发了条朋友圈", copy: copy, hoursAgo: 0,
+                          sensitive: copy.containsAny(["生病", "住院", "手术", "去世", "事故", "葬礼", "离世", "病重", "悼念", "车祸", "难过", "抑郁"]),
+                          postedAt: now())
+        data.sharedPracticeMoments = [post] + (data.sharedPracticeMoments ?? [])
+        return (post, followUp)
     }
 
     func recordFocus(for id: String, text: String) {
@@ -393,8 +544,9 @@ extension SokerStore {
     }
 
     private func preparedReport(_ kind: ReportKind, source: [Moment]? = nil) -> Report {
-        NurturePolicy.report(kind, moments: source ?? visibleMoments(), scopeCount: scopeCount,
-                             tone: data.tone, quietStreak: data.quietReportStreak, now: now())
+        let count = service is LocalSokerService ? conversationScope.union((data.sharedPracticeMoments ?? []).map(\.contactID)).count : scopeCount
+        return NurturePolicy.report(kind, moments: source ?? visibleMoments(), scopeCount: count,
+                                    tone: data.tone, quietStreak: data.quietReportStreak, now: now(), focusedIDs: Set(watchedPeople.filter(\.focused).map(\.id)))
     }
 
     func startReport(_ kind: ReportKind, replyID: UUID? = nil) {
@@ -414,13 +566,19 @@ extension SokerStore {
     func publishReport(_ kind: ReportKind, using source: [Moment]? = nil, replyID: UUID? = nil,
                        prepared: Report? = nil, wording: SokerEngineResponse? = nil) {
         let report = prepared ?? preparedReport(kind, source: source)
-        let body = wording?.replyMarkdown ?? report.entry.text
+        var layout = report.entry.report
+        if report.kind == .vip, let customerID = report.targets.first?.customerID {
+            layout?.relatedTask = data.tasks.first { $0.customerID == customerID && $0.status == .active }?.title
+        }
+        if let wording, layout != nil { layout?.overview = wording.replyMarkdown }
+        let body = layout?.markdown ?? wording?.replyMarkdown ?? report.entry.text
         if replyID == nil { append(.time(DailyTime.stamp(now())), to: .nurture) }
         let category = report.kind == .vip ? "微信养客 · 重点提醒" : "微信养客 · 早报"
         showEngineResponse(.init(body, trace: report.entry.trace,
                                  activity: .init(category: category,
-                                                 summary: report.entry.trace?.summary ?? "已把这次值得看到的动静放进养客。")),
-                           on: .nurture, replyID: replyID)
+                                                 summary: report.entry.trace?.summary ?? "已把这次值得看到的动静放进养客。"),
+                                 suggestions: ChannelMarkdown.contextualSuggestions(wording?.suggestedReplies, choices: report.entry.suggestedReplies ?? [])),
+                           on: .nurture, replyID: replyID, report: layout)
         if report.kind != .vip {
             data.reportTargets = report.targets
             let reportedReplies = (source ?? visibleMoments()).filter { $0.interactionID != nil && $0.level == .reply }

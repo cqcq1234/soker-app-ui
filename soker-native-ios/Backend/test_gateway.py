@@ -23,10 +23,74 @@ class ReportTests(unittest.TestCase):
         moment = dict(id="m1", contactID="c1", name="周明", signal="link", hoursAgo=1, copy="客户原话",
                       article=dict(title="成本", caption="还在算", body=None, findings="不要补写的结论"))
         result = gateway.report([moment], "早")
-        self.assertIn("正文没能打开", result)
+        self.assertIn("暂未读到正文，可按标题切入", result)
         self.assertNotIn("不要补写的结论", result)
         self.assertIn("• 「周明」", gateway.plain(result))
         self.assertNotIn("**", gateway.plain(result))
+
+    def test_report_details_persist_for_app_and_flatten_for_wechat(self):
+        now = dt.datetime(2026, 12, 1, 8, tzinfo=gateway.ZONE)
+        row = dict(id="article", contactID="p", name="周明", shortAction="转了长文", signal="link",
+                   hoursAgo=1, copy="预算还在算", article=dict(title="成本", caption="预算还在算", body=None,
+                                                        findings="不该展示", icebreaker="不该建议", originalURL="https://mp.weixin.qq.com/s/test-article"))
+        ad = dict(id="ad", contactID="p", name="周明", signal="advertising", hoursAgo=2)
+        body, details = gateway.report_message([row, ad], "早", {"priority": ["p"], "scopeCount": 2})
+        self.assertEqual(details["report"]["sections"][0]["title"], "重点先看")
+        self.assertEqual(details["report"]["adNote"], "另外跳过了 1 条硬广。")
+        preview = details["report"]["sections"][0]["cards"][0]["article"]
+        self.assertEqual(preview["originalURL"], row["article"]["originalURL"])
+        self.assertIsNone(gateway.article_link("https://mp.weixin.qq.com/"))
+        self.assertIsNone(preview["findings"])
+        self.assertIsNone(preview["icebreaker"])
+        self.assertEqual(details["targets"][0]["id"], "article")
+        self.assertIn("▏ 预算还在算", gateway.plain(body))
+        self.assertEqual(len(details["suggested_replies"]), 3)
+        with tempfile.TemporaryDirectory() as temp, patch.object(gateway, "DB", str(Path(temp) / "test.db")):
+            gateway.initialize()
+            with gateway.db() as conn:
+                gateway.add(conn, "test", "daily", body, "daily", now, details)
+                stored = conn.execute("SELECT body,details FROM messages").fetchone()
+                self.assertEqual(json.loads(stored["details"]), details)
+                self.assertEqual(stored["body"], gateway.clean_markdown(body))
+        self.assertEqual(gateway.suggestions(["再随意点", "再随意点", "测试API", "好✨", "发第1句"]), ["再随意点", "发第1句"])
+        self.assertEqual(gateway.clean_markdown("### 今天 ###\n名 | 量\n--- | ---\n鱼 | 1\n\n- [x] __事实__\n - > > 客户原话"),
+                         "今天\n\n- 事实\n> 客户原话")
+
+    def test_latest_customer_selection_overrides_an_old_tag_and_includes_a_transferred_lead(self):
+        now = dt.datetime(2026, 12, 1, 8, tzinfo=gateway.ZONE)
+        settings = {"scope": ["old-tag"], "watchedIDs": ["new"], "priority": ["new"], "reportTime": "08:00"}
+        rows = [dict(id=person, name=name, contactID=person, tags=tags, signal="question", visible=True,
+                     hoursAgo=1, copy="怎么走比较方便？")
+                for person, name, tags in [("old", "林女士", ["old-tag"]), ("new", "陈厂长", [])]]
+        with tempfile.TemporaryDirectory() as temp, patch.object(gateway, "DB", str(Path(temp) / "test.db")), \
+             patch.object(gateway, "provider", return_value={"connected": True, "moments": rows}):
+            gateway.initialize()
+            with gateway.db() as conn:
+                conn.execute("INSERT INTO profiles(id,settings) VALUES(?,?)", ("test", json.dumps(settings)))
+                profile = conn.execute("SELECT * FROM profiles").fetchone()
+            gateway.process(profile, now)
+            with gateway.db() as conn:
+                messages = conn.execute("SELECT body,details FROM messages").fetchall()
+            self.assertEqual(len(messages), 2)
+            for message in messages:
+                self.assertIn("陈厂长", message["body"])
+                self.assertNotIn("林女士", message["body"])
+                self.assertEqual(json.loads(message["details"])["targets"][0]["customerID"], "new")
+
+    def test_reports_use_one_ordered_heading_per_level_including_saved_reports(self):
+        rows = [dict(id=name, contactID=name, name=name, shortAction="提问", signal="question", hoursAgo=i,
+                     copy="什么时候方便？") for i, name in enumerate(["周明", "赵景明", "陈雨桐"])]
+        body, details = gateway.report_message(rows, "早", {"priority": ["周明", "陈雨桐"]})
+        sections = details["report"]["sections"]
+        self.assertEqual([s["title"] for s in sections], ["重点先看", "顺手推进"])
+        self.assertEqual([c["title"] for c in sections[0]["cards"]], ["周明", "陈雨桐"])
+        self.assertEqual(body.count("重点先看 · 重要客户"), 1)
+        details["report"]["sections"] = [sections[1], {"title": "重点先看 · 回了你", "cards": sections[0]["cards"][:1]},
+                                         {"title": "重点先看 · 重要客户", "cards": sections[0]["cards"]}]
+        old = {"details": json.dumps(details), "body": "旧消息", "id": "saved", "pushed": 0}
+        restored = gateway.outbound_message(old)
+        self.assertEqual(restored["report"]["sections"], sections)
+        self.assertEqual(restored["body"], body)
 
     def test_priority_cap_and_backoff(self):
         now = dt.datetime(2026, 12, 1, 9, tzinfo=gateway.ZONE)

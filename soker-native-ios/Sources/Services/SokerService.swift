@@ -20,7 +20,7 @@ protocol SokerService: AnyObject {
 
 @MainActor
 final class LocalSokerService: SokerService {
-    var groups: [ScopeTag] { LocalFixtures.tags }
+    var groups: [ScopeTag] = LocalFixtures.tags
     var codeOffset: TimeInterval = 0
     var failNextSync = false
     var failFastRestore = false
@@ -77,12 +77,19 @@ final class LocalSokerService: SokerService {
 
     func moments(now: Date, watches: [ReplyWatch]) -> [Moment] {
         let fixture = LocalFixtures.moments
-        if scenario == .quiet { return fixture.filter { $0.level == .light || $0.level == .discard } }
+        if scenario == .quiet {
+            let weatherPosts = [("zhou", "周明", "冷空气来了，明天出门要加件外套。"),
+                                ("chen", "陈雨桐", "降温以后，早起送娃得多留一点时间。"),
+                                ("lin", "林疏影", "早上的天气正好，散步的人多起来了。")]
+            return fixture.filter { $0.level == .light || $0.level == .discard } + weatherPosts.map { id, name, copy in
+                Moment(id: "weather-" + id, contactID: id, name: name, signal: .everyday, shortAction: "聊起天气", copy: copy, hoursAgo: 16)
+            }
+        }
         if scenario == .dayFour { return fixture.filter { $0.hoursAgo > 24 || $0.level == .light } }
         if scenario == .vip { return fixture.filter { $0.id == "zhou-article" } }
         let replies = watches.filter { $0.expires > now && $0.target.id == "zhou-article" }.map { watch in
             Moment(id: "reply-\(watch.target.id)", contactID: "zhou", name: "周明", signal: .reply, shortAction: "回了你的评论",
-                   copy: "说最近最想先把厂房电费算清楚。", hoursAgo: 1, interactionID: watch.target.id)
+                   copy: "我最近最想先把厂房电费算清楚。", hoursAgo: 1, interactionID: watch.target.id)
         }
         return replies + extraMoments + fixture
     }

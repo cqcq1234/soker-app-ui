@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 63;
+	objectVersion = 77;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -32,6 +32,7 @@
 		7FBA25C77D40AFA6CF5AD493 /* WeChatFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9414F1ED60A7977A323926B /* WeChatFlow.swift */; };
 		90EBC49F3F6C2E0A94F145D8 /* SokerService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30B1D6C274DADE9574E63C89 /* SokerService.swift */; };
 		9790E686ED3C4BE8805FD805 /* LocalFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81998A9D3572895CADE0DE8B /* LocalFixtures.swift */; };
+		9BD8878A25EF7FD6C61BD3EE /* NurtureReportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79124C3D6A8E3CFDE9277F48 /* NurtureReportView.swift */; };
 		A2F745D5565C68807EFE205D /* LocalSmartMockEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC028524E6F0DB99FAFDD635 /* LocalSmartMockEngine.swift */; };
 		CC2CDD19E368C12D05790694 /* DesignTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 924061217794A66D5D95FA6E /* DesignTokens.swift */; };
 		D07D18D3FC1492A1F88F3A6A /* SokerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB84ADE017361FE8E91256C3 /* SokerApp.swift */; };
@@ -72,7 +73,8 @@
 		6AB45A9C304A06A2F6A512A0 /* TasksScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasksScreen.swift; sourceTree = "<group>"; };
 		6AE2EDA1190E9BB8F15C65F9 /* CustomersAndTasks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomersAndTasks.swift; sourceTree = "<group>"; };
 		77ABB465D26B3BDAC1045B05 /* SokerStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SokerStoreTests.swift; sourceTree = "<group>"; };
-		7A68F52B5B1E8353CEECB9B3 /* Soker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Soker.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		79124C3D6A8E3CFDE9277F48 /* NurtureReportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NurtureReportView.swift; sourceTree = "<group>"; };
+		7A68F52B5B1E8353CEECB9B3 /* Soker.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Soker.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		81998A9D3572895CADE0DE8B /* LocalFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalFixtures.swift; sourceTree = "<group>"; };
 		843A36BC9B5BB55C42055F42 /* SokerStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SokerStore.swift; sourceTree = "<group>"; };
 		90E633BA7FCD5562DC244DC2 /* RemoteLLMEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteLLMEngine.swift; sourceTree = "<group>"; };
@@ -140,6 +142,7 @@
 				A5C0C724D5CE1BE083A5693D /* AgentHub.swift */,
 				1D92464E37EF2DA9D0B0EF78 /* ChatScreen.swift */,
 				61DADDF9B9F77B338CB51D2F /* CustomerNotebook.swift */,
+				79124C3D6A8E3CFDE9277F48 /* NurtureReportView.swift */,
 				AB84ADE017361FE8E91256C3 /* SokerApp.swift */,
 				CFCA7E7B4B13A4FF566A23B8 /* SokerRoot.swift */,
 				6AB45A9C304A06A2F6A512A0 /* TasksScreen.swift */,
@@ -297,6 +300,7 @@
 			);
 			mainGroup = 1765768A7DD4A74D53CB6C04;
 			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
@@ -358,6 +362,7 @@
 				A2F745D5565C68807EFE205D /* LocalSmartMockEngine.swift in Sources */,
 				6111E51DBD40768E5B3EF3A5 /* Models.swift in Sources */,
 				1BCCDC4CA8115E4C1B3D65A8 /* NurturePolicy.swift in Sources */,
+				9BD8878A25EF7FD6C61BD3EE /* NurtureReportView.swift in Sources */,
 				548D1D6C3C705DE09DF9E6BD /* OnDeviceDictation.swift in Sources */,
 				FCE33AECA41EAF864C5FD443 /* ProactivePolicy.swift in Sources */,
 				07673923C9A4E0820487B719 /* RemoteLLMEngine.swift in Sources */,
@@ -411,6 +416,7 @@
 		2E1D2924CDA2FF14C20302DF /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				DEVELOPMENT_TEAM = V888W5GZ75;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				INFOPLIST_FILE = Info.plist;
@@ -427,6 +433,7 @@
 		3D786937AFCB763CCBD9FA6C /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				DEVELOPMENT_TEAM = V888W5GZ75;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				INFOPLIST_FILE = Info.plist;

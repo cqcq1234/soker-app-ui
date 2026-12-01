@@ -22,10 +22,21 @@ final class GatewaySokerService: SokerService {
         let body: String
         let trace: Trace?
         let pushed: Bool
+        let report: ReportLayout?
+        let targets: [InteractionTarget]?
+        let suggestedReplies: [String]?
+        let kind: String?
+
+        enum CodingKeys: String, CodingKey {
+            case id, body, trace, pushed, report, targets, kind
+            case suggestedReplies = "suggested_replies"
+        }
     }
 
     struct Settings: Encodable {
         let scope: [String]
+        let scopeCount: Int
+        let watchedIDs: [String]
         let priority: [String]
         let reportTime: String
         let pushBound: Bool

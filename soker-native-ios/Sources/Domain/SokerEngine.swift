@@ -18,11 +18,14 @@ struct ConversationContext {
     var leads: [Lead] = []
     var moments: [Moment] = []
     var reportTargets: [InteractionTarget] = []
+    var selectedMomentID: String?
+    var localPractice = false
     var now = Date.now
 }
 
 struct ConversationMemory: Codable {
     var lastMentionedCustomers: [String] = []
+    var lastMentionedPost: String?
     var pendingIntent: PendingIntent?
 
     enum PendingIntent: Codable {
@@ -99,6 +102,7 @@ struct SokerEngineResponse: Codable, Equatable {
     var activityLog: Activity?
     var pendingAction = PendingAction(type: .none)
     var draftOptions: [DraftOption]?
+    var suggestedReplies: [String]?
 
     enum CodingKeys: String, CodingKey {
         case trace, mascot
@@ -106,18 +110,31 @@ struct SokerEngineResponse: Codable, Equatable {
         case activityLog = "activity_log"
         case pendingAction = "pending_action"
         case draftOptions = "draft_options"
+        case suggestedReplies = "suggested_replies"
     }
 
     init(_ reply: String, trace: Trace? = nil, mood: MascotMood? = nil, pill: String = "",
-         activity: Activity? = nil, action: PendingAction = .init(type: .none)) {
+         activity: Activity? = nil, action: PendingAction = .init(type: .none), suggestions: [String]? = nil) {
         replyMarkdown = reply
         self.trace = trace
         mascot = mood.map { Mascot(mood: $0, pillText: pill, durationMS: 2_200) }
         activityLog = activity
         pendingAction = action
+        suggestedReplies = suggestions
     }
 
-    var chatEntry: ChatEntry { .assistant(replyMarkdown, trace: trace) }
+    init(from decoder: Decoder) throws {
+        let box = try decoder.container(keyedBy: CodingKeys.self)
+        replyMarkdown = try box.decode(String.self, forKey: .replyMarkdown)
+        trace = try box.decodeIfPresent(Trace.self, forKey: .trace)
+        mascot = try box.decodeIfPresent(Mascot.self, forKey: .mascot)
+        activityLog = try box.decodeIfPresent(Activity.self, forKey: .activityLog)
+        pendingAction = try box.decode(PendingAction.self, forKey: .pendingAction)
+        draftOptions = try box.decodeIfPresent([DraftOption].self, forKey: .draftOptions)
+        suggestedReplies = (try? box.decode([String].self, forKey: .suggestedReplies)).map(ChannelMarkdown.suggestions)
+    }
+
+    var chatEntry: ChatEntry { .assistant(replyMarkdown, trace: trace, suggestions: suggestedReplies) }
 }
 
 struct LocalConversationPlan {

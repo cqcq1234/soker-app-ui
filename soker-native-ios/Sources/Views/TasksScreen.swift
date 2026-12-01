@@ -32,7 +32,7 @@ struct TasksScreen: View {
                     divider
                     VStack(alignment: .leading, spacing: 0) {
                         Label {
-                            Text("进行中").font(T.font(T.control, .medium))
+                            Text(pending.contains { $0.status == .paused } ? "跟进任务" : "进行中").font(T.font(T.control, .medium))
                         } icon: {
                             Circle().fill(P.infoWash)
                                 .frame(width: D.tabGlyph, height: D.tabGlyph)

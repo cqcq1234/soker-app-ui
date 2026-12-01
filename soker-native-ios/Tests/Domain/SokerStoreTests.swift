@@ -200,6 +200,7 @@ final class SokerStoreTests: XCTestCase {
         await settle()
         await finishWork(store, tab: .nurture)
         XCTAssertEqual(store.data.weChat.phase, .syncFailed)
+        XCTAssertTrue(store.data.weChat.phase.hasLoginConfirmation)
         store.syncWeChatContacts()
         await finishWork(store, tab: .nurture)
         XCTAssertEqual(store.data.weChat.phase, .scope)
@@ -215,7 +216,7 @@ final class SokerStoreTests: XCTestCase {
         store.issuePushCode()
         await settle()
         store.checkWeChatCode()
-        XCTAssertTrue(store.entries(for: .nurture).last?.text.contains("你先忙") == true)
+        XCTAssertTrue(store.entries(for: .nurture).last?.text.contains("你先去忙，有值得跟进的消息，我第一时间叫你") == true)
         await settle()
         await finishWork(store, tab: .nurture)
         XCTAssertEqual(store.data.weChat.phase, .active)
@@ -335,9 +336,18 @@ final class SokerStoreTests: XCTestCase {
 
         let unavailable = tryUnwrap(fixtures.first { $0.id == "lin-private-article" })
         let deepRead = tryUnwrap(NurturePolicy.deepRead(unavailable))
-        XCTAssertTrue(deepRead.text.contains("正文没能打开"))
+        XCTAssertTrue(deepRead.text.contains("暂未读到正文，可按标题切入"))
         XCTAssertTrue(deepRead.text.contains("看完想给他多一点时间"))
         XCTAssertFalse(deepRead.text.contains("18%"))
+        var blank = unavailable
+        blank.article = .init(title: "预算", caption: "还要再算", body: " \n", findings: "不该出现的涨幅",
+                              icebreaker: "不该采用的建议", publisher: "行业观察")
+        let blankReport = NurturePolicy.report(.vip, moments: [blank], scopeCount: 1, tone: .crisp, quietStreak: 0, now: clock)
+        XCTAssertNil(blank.article?.readableBody)
+        XCTAssertTrue(blankReport.memories.isEmpty)
+        XCTAssertEqual(blank.card.displayFact, NurturePolicy.unreadArticle)
+        XCTAssertNil(blank.card.article?.findings)
+        XCTAssertNil(blank.card.article?.icebreaker)
     }
 
     @MainActor

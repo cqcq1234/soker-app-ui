@@ -2,7 +2,7 @@
 
 用 Xcode 打开 [Soker.xcodeproj](Soker.xcodeproj)，选择 **Soker** scheme 和 iPhone 模拟器运行。最低部署版本为 iOS 17。工程已生成，可直接打开。修改 `project.yml` 后可在此目录执行 `xcodegen generate` 重新生成。
 
-首次打开默认进入有早报的「养客」。顶部进入账号、Soker 动态与连接、客户本，底部切换获客、养客、任务。工程中的账号、联系人、线索、二维码和送达回执来自本地样例。界面沿用封板的纯白外观与系统状态栏。
+首次安装默认进入「养客」，从「你好，我是 Soker。」开始连接微信。顶部进入账号、Soker 动态与连接、客户本，底部切换获客、养客、任务。工程中的账号、联系人、线索、二维码和送达回执来自本地样例。界面沿用封板的纯白外观与系统状态栏。
 
 ## 工程结构
 
@@ -19,9 +19,15 @@
 
 ## 对话引擎与本机配置
 
-普通对话、三句草稿、改写和有正文的长文解读优先使用兼容 Chat Completions 的模型。模型收到当前页、最近十轮对话、客户记忆、进行中任务和口吻。配置缺失、请求失败或输出不符合约定时，自动使用本地对话引擎。点赞、发送、建任务和线索流转使用本地确认、固定对象和业务回执，模型生成的文本没有动作权限。
+普通对话、三句草稿、改写和有正文的长文解读优先使用兼容 Chat Completions 的模型。模型收到当前页、最近十轮对话、客户记忆、进行中任务和口吻。咨询问题直接发送给模型。已配置模型的请求失败时，对话提示重试。正在整理早报时，也可以插话提问。点赞、发送、建任务和线索流转使用本地确认、固定对象和业务回执，模型生成的文本没有动作权限。
 
-Debug 模拟器运行会读取本目录的本地配置。可用 [Secrets.example.plist](Secrets.example.plist) 创建 `Secrets.plist` 并填写 `APIKey`、`BaseURL`、`Model`。该文件已加入 Git 忽略，只有 Debug 模拟器构建会复制它。用 Xcode 为本机运行时也可通过环境变量配置 `OPENAI_API_KEY / OPENAI_BASE_URL / OPENAI_MODEL`、`DEEPSEEK_API_KEY / DEEPSEEK_BASE_URL / DEEPSEEK_MODEL` 或 `LLM_API_KEY / LLM_BASE_URL / LLM_MODEL`。
+真实模型使用 HTTPS 直接从手机连接。Debug 模拟器运行会读取本目录的本地配置。可用 [Secrets.example.plist](Secrets.example.plist) 创建 `Secrets.plist` 并填写 `APIKey`、`BaseURL`、`Model`。该文件已加入 Git 忽略，只有 Debug 模拟器构建会复制它。用 Xcode 为本机运行时也可通过环境变量配置 `OPENAI_API_KEY / OPENAI_BASE_URL / OPENAI_MODEL`、`DEEPSEEK_API_KEY / DEEPSEEK_BASE_URL / DEEPSEEK_MODEL` 或 `LLM_API_KEY / LLM_BASE_URL / LLM_MODEL`。
+
+真机首次配置或换 Key 时，解锁手机，在本工程目录运行下面的命令。
+
+    python3 Scripts/configure-device-model.py
+
+脚本会读取本地 `Secrets.plist` 的 `APIKey`、`BaseURL`、`Model`，启动已安装的 Soker。App 将配置写入当前手机的系统钥匙串。以后从主屏幕打开，联网即可自由提问。连接多部手机时，可以把设备名加在命令末尾。Xcode 的 Run 环境变量也可更新同一份设备配置。销售账号退出会清空客户和聊天状态，本机联调用的模型配置保留。
 
 普通启动自动选用已配置的模型。使用 `--soker-start=default` 等测试场景时，追加 `--soker-remote` 可对场景样例启用本机真实模型。自动化的真实模型验证方式见 [QA.md](QA.md)。
 
@@ -58,13 +64,24 @@ Debug 模拟器运行会读取本目录的本地配置。可用 [Secrets.example
 | 新建定时任务 | 中午12点提醒我回周明 |
 | 跨 Tab 等待接棒 | 在获客说「找找在看七座家用车的人」，等待时切到任务 |
 
+## v3.4 体验顺序
+
+1. 打开「养客」连接微信。准备登录码时，Soker 和右侧扫码取景框同时出现。整理联系人时，标签卡交替归拢。
+2. 在关注客户抽屉确认推荐标签，接着按标签筛选重要客户。设定早报时间，可单击「其他时间（自己输入）」直接键入时间。绑定或跳过微信推送都能进入见面早报。
+3. 在早报中点开顶端筛查过程，逐张阅读客户原话、判断和建议。点蓝色文章标题在 App 内读微信原文，点右侧「要点」看存档摘录。周明的《东南亚建厂隐性成本复盘》内置了一份标明“模拟原文”的样稿，离线也能打开。其他缺少分享地址的转发保留已读要点。
+4. 点早报下方的短句会直接发问。也可以输入「给他们点个赞」「给周明拟评论」「发第1句」「中午12点提醒我回周明」，然后到「任务」查看提醒。
+
+测试版可以直接输入「许明刚发了条朋友圈：第一批样品到店了」，再说「给这条点个赞」或「给他拟评论」。这条动态会跟随本机聊天记录保存。第一次打开也可试用样例客户的互动，微信引导仍可接着完成。点赞与明确选句后的发送会播放动效并记入本机回执。查看真实微信是否送达需另接授权服务。
+
+四个设计页签及原始尺寸见[《Soker v3.4 视觉基准》](../soker-final-production-pack/reference/soker-codex-visual-spec-v34.html)。
+
 ## 连上 iPhone，从头体验
 
 1. 用数据线连接并解锁 iPhone，确认信任 Mac。打开 `Soker.xcodeproj`，在 Soker target 的 Signing & Capabilities 选择自己的 Team，开启自动签名。如果 Bundle Identifier 已被占用，改为自己团队的标识。按 iPhone 提示开启开发者模式。
 2. 在 Xcode 选择你的 iPhone，点 Run。首次安装进入「养客」，直接从「你好，我是 Soker」开始。默认是本地演示。码下方的「已扫码」和「已在微信确认」推进模拟回执。
-3. 选择分组和重点，设置早报时间。绑定或暂不绑定 Clawbot 后，先看到异步翻看的收尾，第一份早报稍后进入对话。本地演示可以在 App 保持打开时验证这一步。
+3. 在关注客户抽屉勾选标签，再按标签筛选重要客户。在早报时间里选早上 08:00、晚上 20:00，或点「其他时间」直接输入。绑定或暂不绑定 Clawbot 后，先看到异步翻看的收尾，第一份早报稍后进入对话。本地演示可以在 App 保持打开时验证这一步。
 4. 重来时，点左上角「=」→「退出登录」→「登录 Soker」。也可以在 Edit Scheme → Run → Arguments 添加 `--soker-reset` 后再次运行，体验完请移除该参数。删除 App 后重装也会清除本地记录。
-5. 模拟器会读取现有的本地 `Secrets.plist`。真机从 Xcode 启动时，在 Edit Scheme → Run → Arguments → Environment Variables 填 `LLM_API_KEY`、`LLM_BASE_URL` 和 `LLM_MODEL`。缺少配置时本地对话继续可用。实体机和 Release 应用包均不携带该 plist。
+5. 真机自由聊天从当前手机的钥匙串读取模型配置。按上面的「对话引擎与本机配置」运行一次配置脚本，或用 Xcode 的 Run 环境变量启动一次即可。可以再从主屏幕打开，输入「客户订了 37 件又加 28 件，一共多少件？」核对冷启动连接。
 
 ### 真实通道联调
 

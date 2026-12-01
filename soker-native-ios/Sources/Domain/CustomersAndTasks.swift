@@ -4,9 +4,9 @@ extension SokerStore {
     func matchContact(_ input: String) -> ContactMatch {
         let query = input.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !query.isEmpty else { return .empty }
-        guard data.weChat.phase == .active else { return .waiting }
-        let byHandle = data.directory.filter { $0.handle.lowercased() == query || $0.id.lowercased() == query }
-        let matches = byHandle.isEmpty ? data.directory.filter {
+        guard data.weChat.phase == .active || canPracticeBeforeBinding else { return .waiting }
+        let byHandle = conversationDirectory.filter { $0.handle.lowercased() == query || $0.id.lowercased() == query }
+        let matches = byHandle.isEmpty ? conversationDirectory.filter {
             $0.remark.lowercased() == query || $0.name.lowercased() == query
         } : byHandle
         switch matches.count {
@@ -40,10 +40,10 @@ extension SokerStore {
 
     @discardableResult
     func linkLead(_ leadID: String, to contact: Contact, recordFeedback: Bool = true) -> Bool {
-        guard data.weChat.phase == .active,
+        guard data.weChat.phase == .active || canPracticeBeforeBinding,
               let index = data.leads.firstIndex(where: { $0.id == leadID }),
               activeLeads.contains(where: { $0.id == leadID }),
-              data.directory.contains(where: { $0.id == contact.id }) else { return false }
+              conversationDirectory.contains(where: { $0.id == contact.id }) else { return false }
         let lead = data.leads[index]
         let initial = "「\(lead.quote)」"
         if let person = data.people.firstIndex(where: { $0.id == contact.id }) {
@@ -55,6 +55,7 @@ extension SokerStore {
             data.people.insert(.init(contact: contact, focused: true, focus: "", initialInterest: initial,
                                      lastTouch: "刚通过微信号关联转入养客"), at: 0)
         }
+        pushSettings()
         data.leads[index].status = .linked
         data.leads[index].pendingHandle = nil
         if data.pendingDrafts[.acquisition]?.target.id == leadID { data.pendingDrafts[.acquisition] = nil }
@@ -77,12 +78,14 @@ extension SokerStore {
     func togglePriority(_ id: String) {
         guard let index = data.people.firstIndex(where: { $0.id == id }) else { return }
         data.people[index].focused.toggle()
+        pushSettings()
     }
 
     func stopWatching(_ id: String) {
         guard let index = data.people.firstIndex(where: { $0.id == id }) else { return }
         data.people[index].watched = false
         data.people[index].focused = false
+        pushSettings()
     }
 
     func chatAbout(_ id: String) {

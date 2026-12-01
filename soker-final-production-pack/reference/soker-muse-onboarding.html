@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Soker 活客 · Muse 全流程交互稿（绑定 + 日常活客）</title>
+<title>Soker 养客 · 登录绑定完整交互稿（固定话术 + 全等待态动效）</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
 <style>
@@ -22,8 +22,8 @@
   .top-veil {
     background: linear-gradient(
       to bottom,
-      rgba(255,255,255,0.94) 0%,
-      rgba(255,255,255,0.78) 58%,
+      rgba(255,255,255,0.95) 0%,
+      rgba(255,255,255,0.82) 58%,
       rgba(255,255,255,0.0) 100%
     );
     backdrop-filter: blur(10px);
@@ -32,7 +32,7 @@
     -webkit-mask-image: linear-gradient(to bottom, black 64%, transparent 100%);
   }
   .glass-pill {
-    background: rgba(255, 255, 255, 0.88);
+    background: rgba(255, 255, 255, 0.9);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
     box-shadow: 0 2px 12px rgba(0,0,0,0.06), inset 0 0 0 0.5px rgba(0,0,0,0.07);
@@ -60,79 +60,127 @@
     border-radius: 15px;
     box-shadow: 0 1px 3px rgba(0,0,0,0.04), inset 0 0 0 0.5px rgba(0,0,0,0.05);
   }
-  /* Lightweight external single-line suggestion chips for daily reports */
-  .light-chip {
-    background: #FFFFFF;
-    color: #262626;
-    border: 1px solid rgba(0,0,0,0.09);
-    border-radius: 999px;
-    transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease, border-color 0.15s ease;
-  }
-  .light-chip:hover:not(:disabled) {
-    background: #F7F7F8;
-    border-color: rgba(0,0,0,0.18);
-  }
-  .light-chip:active:not(:disabled) { transform: scale(0.96); }
   .md-body p { margin: 0; }
-  .md-body p + p { margin-top: 10px; }
+  .md-body p + p { margin-top: 9px; }
   .md-body ul { margin: 8px 0; padding-left: 17px; list-style-type: disc; }
   .md-body ul li { margin: 4px 0; padding-left: 2px; }
-  .md-body ul + p { margin-top: 10px; }
+  .md-body ul + p { margin-top: 9px; }
   .md-body strong { font-weight: 600; color: #0B0B0C; }
 
-  .tactile {
-    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease, background-color 0.16s ease;
-  }
+  .tactile { transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease; }
   .tactile:active { transform: scale(0.96); }
-  .msg-spring {
-    animation: msgIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
+  .msg-spring { animation: msgIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both; }
   @keyframes msgIn {
     0% { opacity: 0; transform: translateY(10px) scale(0.985); }
     100% { opacity: 1; transform: translateY(0) scale(1); }
   }
-  .mascot-float {
-    animation: mFloat 4.2s ease-in-out infinite;
-  }
-  @keyframes mFloat {
+
+  /* ==========================================
+     LUXURY MATTE-BLACK SOKER IP & OPTICAL MOTION
+     ========================================== */
+  .mascot-avatar { animation: luxuryFloat 5s ease-in-out infinite; }
+  @keyframes luxuryFloat {
     0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-2px); }
+    50% { transform: translateY(-1.8px); }
   }
+  .mascot-eye { transform-box: fill-box; transform-origin: center; animation: eyeBlink 5.8s infinite; }
+  @keyframes eyeBlink {
+    0%, 95%, 100% { transform: scaleY(1); }
+    97.5% { transform: scaleY(0.1); }
+  }
+  .ear-breath { animation: earGlow 2.4s ease-in-out infinite; }
+  @keyframes earGlow {
+    0%, 100% { opacity: 0.72; filter: drop-shadow(0 0 1px rgba(253,224,71,0.3)); }
+    50% { opacity: 1; filter: drop-shadow(0 0 4.5px rgba(253,224,71,0.85)); }
+  }
+  .pupil-scan { animation: pupilGlide 2.8s ease-in-out infinite; }
+  @keyframes pupilGlide {
+    0%, 100% { transform: translateX(0); }
+    30% { transform: translateX(-1.5px); }
+    70% { transform: translateX(1.5px); }
+  }
+  .shimmer-rail { position: relative; overflow: hidden; background: rgba(0,0,0,0.06); }
+  .shimmer-fill { position: relative; height: 100%; background: #18181B; transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1); overflow: hidden; }
+  .shimmer-fill::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(255,248,220,0.65) 50%, transparent 100%);
+    animation: sheenSweep 1.8s ease-in-out infinite;
+  }
+  @keyframes sheenSweep { 0% { transform: translateX(-100%); } 100% { transform: translateX(120%); } }
+
+  /* Micro-performances for the 3 Onboarding Waiting Stages */
+  @keyframes qrPulseBox { 0%, 100% { opacity: 0.35; transform: scale(0.97); } 50% { opacity: 0.9; transform: scale(1.02); } }
+  @keyframes walletSlide1 { 0%, 15% { transform: translateX(-16px); opacity: 0; } 45%, 100% { transform: translateX(0); opacity: 1; } }
+  @keyframes walletSlide2 { 0%, 35% { transform: translateX(-16px); opacity: 0; } 65%, 100% { transform: translateX(0); opacity: 1; } }
+  @keyframes walletSlide3 { 0%, 55% { transform: translateX(-16px); opacity: 0; } 85%, 100% { transform: translateX(0); opacity: 1; } }
+  @keyframes handshakePulse { 0% { transform: translateX(0); opacity: 0; } 30% { opacity: 1; } 80% { transform: translateX(52px); opacity: 1; } 100% { transform: translateX(62px); opacity: 0; } }
+
+  .perf-qr-box { transform-box: fill-box; transform-origin: center; animation: qrPulseBox 1.8s ease-in-out infinite; }
+  .perf-w1 { animation: walletSlide1 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+  .perf-w2 { animation: walletSlide2 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+  .perf-w3 { animation: walletSlide3 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+  .perf-link-beam { animation: handshakePulse 1.7s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+
+  .dot-pulse { animation: dPulse 2.4s ease-in-out infinite; }
+  @keyframes dPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  .md-body blockquote {
+    margin: 6px 0 8px 0;
+    padding: 1px 0 1px 11px;
+    border-left: 2px solid #C7C7CC;
+    color: #4A4A52;
+  }
+  .md-body .big-emph {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0B0B0C;
+  }
+  .md-body .hero-gap {
+    display: block;
+    font-size: 16.5px;
+    font-weight: 700;
+    color: #0B0B0C;
+    margin-bottom: 14px;
+  }
+  .suggest-chip-soft {
+    background: #F4F4F6;
+    color: #4A4A52;
+    font-size: 13px;
+    padding: 6px 12px;
+    border-radius: 14px;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .suggest-chip-soft:hover {
+    background: #EAEAEE;
+    color: #111111;
+  }
+
 </style>
 </head>
 <body class="min-h-screen flex flex-col items-center justify-center py-3 px-3">
 
-  <!-- External Full-Journey Scenario Switcher (Outside Phone) -->
-  <div class="w-full max-w-[396px] mb-2.5 space-y-1.5 text-[11.5px]">
-    <div class="flex items-center gap-1 bg-white/90 p-0.5 rounded-full border border-black/5 overflow-x-auto no-scrollbar">
-      <span class="pl-2 pr-1 text-[10.5px] text-neutral-400 shrink-0">绑定</span>
-      <button data-scene="fresh" class="scene-tab px-2.5 py-1 rounded-full bg-[#111111] text-white font-medium shrink-0 tactile">从头绑定</button>
-      <button data-scene="reuse" class="scene-tab px-2.5 py-1 rounded-full text-neutral-500 hover:text-neutral-900 shrink-0 tactile">已有号复用</button>
-      <button data-scene="timepush" class="scene-tab px-2.5 py-1 rounded-full text-neutral-500 hover:text-neutral-900 shrink-0 tactile">时间与推送</button>
-      <button data-scene="expired" class="scene-tab px-2.5 py-1 rounded-full text-neutral-500 hover:text-neutral-900 shrink-0 tactile">码过期</button>
-      <button data-scene="syncfail" class="scene-tab px-2.5 py-1 rounded-full text-neutral-500 hover:text-neutral-900 shrink-0 tactile">同步失败</button>
-    </div>
-    <div class="flex items-center gap-1 bg-white/90 p-0.5 rounded-full border border-black/5 overflow-x-auto no-scrollbar">
-      <span class="pl-2 pr-1 text-[10.5px] text-neutral-400 shrink-0">日常</span>
-      <button data-scene="daily_rich" class="scene-tab px-2.5 py-1 rounded-full text-neutral-500 hover:text-neutral-900 shrink-0 tactile">有事早报</button>
-      <button data-scene="daily_quiet" class="scene-tab px-2.5 py-1 rounded-full text-neutral-500 hover:text-neutral-900 shrink-0 tactile">风平浪静</button>
-      <button data-scene="daily_day4" class="scene-tab px-2.5 py-1 rounded-full text-neutral-500 hover:text-neutral-900 shrink-0 tactile">第4天汇总</button>
-      <button data-scene="vip_alert" class="scene-tab px-2.5 py-1 rounded-full text-neutral-500 hover:text-neutral-900 shrink-0 tactile">重点提醒</button>
-      <button data-scene="disconnect" class="scene-tab px-2.5 py-1 rounded-full text-neutral-500 hover:text-neutral-900 shrink-0 tactile">断连重绑</button>
-    </div>
+  <!-- External Demo Switcher (Outside Phone Shell) -->
+  <div class="w-full max-w-[396px] mb-2.5 flex items-center gap-1 bg-white/90 p-0.5 rounded-full border border-black/5 overflow-x-auto no-scrollbar text-[11px]">
+    <span class="pl-2 pr-1 text-[10px] text-neutral-400 shrink-0">流程演练</span>
+    <button data-scene="fresh" class="scene-tab px-2.5 py-1 rounded-full bg-[#111111] text-white font-medium shrink-0 tactile">完整首绑</button>
+    <button data-scene="reuse" class="scene-tab px-2.5 py-1 rounded-full text-neutral-500 hover:text-neutral-900 shrink-0 tactile">已有号复用</button>
+    <button data-scene="expired" class="scene-tab px-2.5 py-1 rounded-full text-neutral-500 hover:text-neutral-900 shrink-0 tactile">码过期</button>
+    <button data-scene="syncfail" class="scene-tab px-2.5 py-1 rounded-full text-neutral-500 hover:text-neutral-900 shrink-0 tactile">同步失败</button>
+    <button data-scene="timepush" class="scene-tab px-2.5 py-1 rounded-full text-neutral-500 hover:text-neutral-900 shrink-0 tactile">时间与推送</button>
+    <button data-scene="brief" class="scene-tab px-2.5 py-1 rounded-full text-neutral-500 hover:text-neutral-900 shrink-0 tactile">新版早报</button>
   </div>
 
   <!-- Toast -->
   <div id="toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-[#1C1C1E] text-white text-xs font-medium shadow-xl msg-spring"></div>
 
-  <!-- PURE REAL-MUSE PHONE SHELL (Single bottom bar only!) -->
-  <div class="phone-shell w-full max-w-[396px] h-[760px] max-h-[86vh] rounded-[44px] overflow-hidden flex flex-col relative">
+  <!-- PURE REAL-MUSE PHONE SHELL -->
+  <div class="phone-shell w-full max-w-[396px] h-[770px] max-h-[88vh] rounded-[44px] overflow-hidden flex flex-col relative">
 
     <!-- TOP FLOATING FROSTED HEADER -->
     <div class="absolute top-0 left-0 right-0 z-20 pointer-events-none">
-      <div class="top-veil h-[116px] w-full absolute top-0 left-0"></div>
+      <div class="top-veil h-[118px] w-full absolute top-0 left-0"></div>
 
       <!-- Status Bar -->
       <div class="relative z-10 px-8 pt-3.5 pb-1 flex items-center justify-between text-[13px] font-semibold text-[#111111]">
@@ -143,75 +191,77 @@
         </div>
       </div>
 
-      <!-- Left Menu · Center Avatar + Live Status Pill · Right Dual Pill -->
+      <!-- Left Menu · Center Matte-Black Soker IP · Right Help -->
       <div class="relative z-10 px-4 pt-1 flex items-start justify-between pointer-events-auto">
-        <button id="btn-menu" class="glass-pill tactile w-11 h-11 rounded-full flex flex-col items-center justify-center gap-1.5" title="全部场景快捷入口">
+        <button id="btn-menu" class="glass-pill tactile w-11 h-11 rounded-full flex flex-col items-center justify-center gap-1.5" title="切换演练节点">
           <span class="w-4 h-[1.8px] bg-[#111111] rounded-full"></span>
           <span class="w-4 h-[1.8px] bg-[#111111] rounded-full"></span>
         </button>
 
-        <button id="btn-avatar" class="flex flex-col items-center -mt-1 tactile" title="查看当前连接与监控状态">
-          <div class="w-[54px] h-[54px] rounded-full bg-[#F2ECE6] shadow-[0_6px_18px_-4px_rgba(0,0,0,0.14)] flex items-center justify-center overflow-hidden border border-white mascot-float">
+        <div class="flex flex-col items-center -mt-1">
+          <div class="mascot-avatar w-[54px] h-[54px] rounded-full bg-[#F5F5F7] shadow-[0_6px_18px_-4px_rgba(0,0,0,0.14)] flex items-center justify-center overflow-hidden border border-white">
             <svg viewBox="0 0 64 64" class="w-full h-full">
               <defs>
-                <radialGradient id="plush" cx="42%" cy="35%" r="65%">
-                  <stop offset="0%" stop-color="#E7DDD2"/>
-                  <stop offset="65%" stop-color="#D4C6B8"/>
-                  <stop offset="100%" stop-color="#BBA998"/>
-                </radialGradient>
-                <radialGradient id="face" cx="50%" cy="45%" r="55%">
-                  <stop offset="0%" stop-color="#FFF4E8"/>
-                  <stop offset="100%" stop-color="#F5DFC8"/>
+                <radialGradient id="sokerBlack" cx="35%" cy="26%" r="70%">
+                  <stop offset="0%" stop-color="#47474E"/>
+                  <stop offset="46%" stop-color="#202024"/>
+                  <stop offset="100%" stop-color="#0D0D0F"/>
                 </radialGradient>
               </defs>
-              <path d="M12 58 C12 24, 18 10, 32 10 C46 10, 52 24, 52 58 Z" fill="url(#plush)"/>
-              <path d="M32 11 C31 6, 36 5, 37 9" fill="none" stroke="#BBA998" stroke-width="2.4" stroke-linecap="round"/>
-              <ellipse cx="32" cy="31" rx="13" ry="10.5" fill="url(#face)"/>
-              <circle cx="26.5" cy="30.5" r="1.8" fill="#231F20"/>
-              <circle cx="37.5" cy="30.5" r="1.8" fill="#231F20"/>
-              <ellipse cx="23.5" cy="33.5" rx="2.4" ry="1.3" fill="#F2A69A" opacity="0.55"/>
-              <ellipse cx="40.5" cy="33.5" rx="2.4" ry="1.3" fill="#F2A69A" opacity="0.55"/>
-              <path d="M29.8 33.2 Q32 35 34.2 33.2" fill="none" stroke="#5C4A3E" stroke-width="1.4" stroke-linecap="round"/>
+              <path d="M21 58 C21 48, 24 44, 31 44 C38 44, 41 48, 41 58 Z" fill="url(#sokerBlack)"/>
+              <g transform="translate(49.5, 31) rotate(12)">
+                <rect x="-4.5" y="-7.5" width="9" height="15" rx="4.5" fill="url(#sokerBlack)"/>
+                <rect id="top-ear-light" class="ear-breath" x="-1.8" y="-5" width="4.2" height="10" rx="2.1" fill="#FEF08A"/>
+              </g>
+              <ellipse cx="30" cy="30" rx="20.5" ry="18.5" fill="url(#sokerBlack)"/>
+              <g id="eyes-normal">
+                <ellipse cx="22.5" cy="30" rx="6.2" ry="7.6" transform="rotate(6 22.5 30)" fill="#FFFFFF"/>
+                <ellipse cx="35.5" cy="31" rx="6.6" ry="7.8" transform="rotate(-4 35.5 31)" fill="#FFFFFF"/>
+                <circle class="mascot-eye" cx="23.4" cy="30.5" r="2.6" fill="#111111"/>
+                <circle class="mascot-eye" cx="35" cy="31.5" r="2.7" fill="#111111"/>
+              </g>
+              <g id="eyes-happy" class="hidden">
+                <path d="M17.8 31.5 Q22.2 25.8 26.6 31.5" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+                <path d="M31.2 32 Q35.6 26.3 40 32" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+              </g>
             </svg>
           </div>
-          <div class="-mt-2 px-3 py-0.5 rounded-2xl bg-white/95 shadow-[0_2px_8px_rgba(0,0,0,0.08)] border border-black/5 text-center leading-tight">
-            <div class="text-[12px] font-medium text-[#111111]">Soker</div>
-            <div id="avatar-sub" class="text-[10px] text-neutral-400">未连接微信</div>
+          <div class="-mt-2 px-3 py-0.5 rounded-2xl bg-white/95 shadow-[0_2px_10px_rgba(0,0,0,0.08)] border border-black/5 text-center leading-tight">
+            <div class="text-[11.5px] font-medium text-[#111111]">Soker</div>
+            <div class="flex items-center justify-center gap-1 mt-0.5">
+              <span id="status-dot" class="w-1.5 h-1.5 rounded-full bg-neutral-300"></span>
+              <span id="avatar-sub" class="text-[10px] text-neutral-500">未连接微信</span>
+            </div>
           </div>
-        </button>
-
-        <div class="glass-pill h-11 px-3 rounded-full flex items-center gap-3.5 text-[#111111]">
-          <button id="btn-help" class="tactile hover:opacity-60" title="扫码说明">
-            <i data-lucide="help-circle" class="w-[18px] h-[18px] stroke-[1.7] text-neutral-500"></i>
-          </button>
-          <button id="btn-scope-top" class="tactile hover:opacity-60" title="管理关注名单">
-            <i data-lucide="users" class="w-[18px] h-[18px] stroke-[1.7] text-[#111111]"></i>
-          </button>
         </div>
+
+        <button id="btn-help" class="glass-pill tactile w-11 h-11 rounded-full flex items-center justify-center text-neutral-600" title="扫码说明">
+          <i data-lucide="help-circle" class="w-[18px] h-[18px] stroke-[1.75]"></i>
+        </button>
       </div>
     </div>
 
     <!-- MAIN CHAT STREAM -->
     <div id="chat-stream" class="flex-1 overflow-y-auto no-scrollbar px-4 pt-[124px] pb-[94px] space-y-3.5 bg-white"></div>
 
-    <!-- SINGLE CLEAN FLOATING INPUT BAR ONLY -->
-    <div class="absolute bottom-0 left-0 right-0 z-20 px-4 pb-5 pt-4 bg-gradient-to-t from-white via-white/92 to-transparent">
-      <div class="glass-pill rounded-full h-[50px] px-4 flex items-center gap-3">
-        <button id="btn-plus" class="tactile text-[#111111] hover:opacity-60 shrink-0" title="切换场景">
+    <!-- SINGLE CLEAN FLOATING INPUT BAR -->
+    <div class="absolute bottom-0 left-0 right-0 z-20 px-4 pb-5 pt-4 bg-gradient-to-t from-white via-white/94 to-transparent">
+      <div class="glass-pill rounded-full h-[48px] px-4 flex items-center gap-3">
+        <button id="btn-plus" class="tactile text-[#111111] hover:opacity-60 shrink-0">
           <i data-lucide="plus" class="w-5 h-5 stroke-[1.8]"></i>
         </button>
-        <input id="chat-input" type="text" placeholder="发消息" class="flex-1 bg-transparent text-[15px] text-[#111111] placeholder:text-neutral-400 outline-none" />
-        <button id="btn-mic" class="tactile text-[#111111] hover:opacity-60 shrink-0" title="语音输入">
+        <input id="chat-input" type="text" placeholder="发消息" class="flex-1 bg-transparent text-[14.5px] text-[#111111] placeholder:text-neutral-400 outline-none" />
+        <button id="btn-mic" class="tactile text-[#111111] hover:opacity-60 shrink-0">
           <i data-lucide="mic" class="w-5 h-5 stroke-[1.7]"></i>
         </button>
         <button id="btn-send" class="hidden tactile px-3.5 py-1.5 rounded-full bg-[#111111] text-white text-xs font-medium shrink-0">发送</button>
       </div>
     </div>
 
-    <!-- Subtle Bottom Sheet -->
+    <!-- Bottom Sheet -->
     <div id="sheet-backdrop" class="hidden absolute inset-0 z-30 bg-black/20 backdrop-blur-[2px] flex items-end">
-      <div class="w-full bg-white rounded-t-[30px] px-6 pt-3 pb-8 max-h-[82%] overflow-y-auto shadow-2xl msg-spring">
-        <div class="w-9 h-1 rounded-full bg-neutral-200 mx-auto mb-5"></div>
+      <div class="w-full bg-white rounded-t-[30px] px-6 pt-3 pb-7 max-h-[84%] overflow-y-auto shadow-2xl msg-spring">
+        <div class="w-9 h-1 rounded-full bg-neutral-200 mx-auto mb-4"></div>
         <div id="sheet-content"></div>
       </div>
     </div>
@@ -219,6 +269,85 @@
   </div>
 
 <script>
+// ==========================================
+// FIXED DETERMINISTIC ONBOARDING COPY TABLE
+// (100% Model-Independent — Never Drifts When Switching LLMs!)
+// ==========================================
+const FIXED_COPY = {
+  welcome: `@@你好，我是 Soker。@@
+
+我可以每天替你盯着客户朋友圈和转发文章：
+
+- **有真事才叫你**：谁回你了、谁转了行业长文、谁有破冰时机
+- **没大事不啰嗦**：硬广和微商直接跳过，**重要客户第一时间提醒**
+
+先花 **2 分钟** 把微信连上，我们就可以开始了。`,
+
+  preparingQr: `正在为你生成专属登录二维码，稍等一下。
+
+先提前提醒一句：一会儿码出来后，==把二维码发给身边的同事或家人==，用你自己的微信扫对方手机。**不能保存到相册用本机自己扫**。`,
+
+  qrReady: `我们先来连接你的微信，按这 **3 步** 操作：
+
+1. ==把下面的二维码发给身边的同事或家人==
+2. 用 **你自己的微信**，直接扫对方手机上的码
+3. 在微信里点一下 **「确认登录」**
+
+> 注意：**不能保存到相册用本机自己扫**（微信限制，相册长按识别无法完成登录）。连上后随时可以断开。`,
+
+  qrExpired: `刚才那张二维码超过 **3 分钟** 失效了，没事，点一下重新拿一张新的就行。`,
+
+  scannedWaitConfirm: `扫到了！请打开手机微信点一下 **「确认登录」**，不用重复扫。`,
+
+  verifyingLogin: `收到你的确认啦，正在接通微信登录状态，稍等一下…`,
+
+  loginSuccessNew: (name) => `@@已经登上了！@@
+
+刚连上你的微信 **「${name}」**。
+
+接下来我需要一点时间把你的 **联系人和微信标签** 整理出来，你先歇口气，整理好我马上叫你。`,
+
+  reuseDetected: `检测到你之前已经连过微信了，直接核对一下是不是还用这个号就行：`,
+
+  syncFailed: `微信已经稳稳连着了，只是刚才拉取微信标签卡了一下。**不用重新扫码**，点下面重试一次就行：`,
+
+  syncSuccessAskScope: (tagCount, friendCount) => `**同步好啦！** 一共整理出 **${tagCount} 个微信标签**（${friendCount} 位好友）。
+
+接下来请选出 **想让我盯着看朋友圈的客户分组**。
+
+**你没选的亲友和同事，我一条都不会看。**`,
+
+  askVip: (cnt) => `关注名单已圈好，一共 **${cnt} 位客户**。
+
+里面有没有 **3–5 位最重要的大客户**？他们一发真动态，我 **不用等早报，第一时间单独叫你**（支持按标签筛选，也可以先跳过）：`,
+
+  askReportTime: (vipNames) => vipNames.length
+    ? `好，**${vipNames.join('、')}** 已经记成 **重要客户** 了。\n\n每天的 **客户动态日报**，你习惯什么时候收？选下面常用时段，或者点 **「其他时间」直接在输入框告诉我具体几点**：`
+    : `没问题，重要客户以后随时跟我说就能加。\n\n每天的 **客户动态日报**，你习惯什么时候收？选下面常用时段，或者点 **「其他时间」直接在输入框告诉我具体几点**：`,
+
+  askPushBind: (time) => `收到，以后每天 **${time}** 准时发你。
+
+最后一步，把 **重要客户提醒和早报** 接到你的微信里，同样按这 **3 步** 扫：
+
+1. ==把下面的推送码发给身边的同事或家人==
+2. 用 **你自己的微信**，扫对方手机上的码
+3. 点一下确认，以后重要动态直接发到你微信
+
+> 注意：**同样不能保存到相册用本机自己扫**（**2 分钟**内有效）。`,
+
+  pushQrExpired: `刚才那个微信推送绑定码超过 **2 分钟** 过期了，点一下重新拿一张新的就行。`,
+
+  allReady: (cnt, time, vipNames, pushBound) => `@@全部安排妥当啦！@@
+
+- **关注客户**：**${cnt} 位**（每日 **${time}** 发早报，硬广自动跳过）
+- **重要客户**：${vipNames.length ? `**${vipNames.join('、')}**（有真动态 **第一时间提醒**）` : '暂未设置，随时说一声就能加'}
+- **微信 Clawbot 推送**：${pushBound ? '**已扫码绑定**（早报和提醒直接发到你微信）' : '暂未绑定（先在 App 内第一时间通知）'}
+
+我现在已经开始在后台 **慢慢翻看大家最近的朋友圈** 了，整理完第一批动态需要一点时间。
+
+**你先去忙，有值得跟进的消息，我第一时间叫你。**`
+};
+
 // ==========================================
 // DATA & STATE MACHINE
 // ==========================================
@@ -230,100 +359,59 @@ const DEFAULT_TAGS = [
 ];
 
 const DEFAULT_VIPS = [
-  { id: 'v1', name: '周明', note: '制造大客户 · 精密部件', on: true },
-  { id: 'v2', name: '陈雨桐', note: '意向 L7 · 近期试驾', on: true },
-  { id: 'v3', name: '王总', note: '制造大客户 · 爱海钓', on: true },
-  { id: 'v4', name: '林疏影', note: '已成交老客 · 45天未联', on: false },
-  { id: 'v5', name: '赵景明', note: '意向七座', on: false }
+  { id: 'v1', name: '周明', tag: '制造大客户', on: true },
+  { id: 'v2', name: '陈雨桐', tag: '意向客户', on: true },
+  { id: 'v3', name: '王总', tag: '制造大客户', on: true },
+  { id: 'v4', name: '林疏影', tag: '已成交老客', on: false },
+  { id: 'v5', name: '赵景明', tag: '意向客户', on: false }
 ];
-
-const DRAFT_BANK = {
-  zhao_dm: {
-    target: '赵景明',
-    channel: '私信',
-    intro: '给 **赵景明** 拟了 3 句约时间的私信，你挑一句顺口的直接发，或者跟我说“再随意点”：',
-    options: [
-      { tag: '直接约时间', text: '赵总，周日下午您几点方便？我把七座那台开到您附近，您亲手拉一下后车门和三排空间最直观。' },
-      { tag: '轻巧自然', text: '太巧了赵总，我周日也在城里，顺路把车开过去给您看看后车门开口？十分钟不耽误您事。' },
-      { tag: '带点人情味', text: '赵总周日安排好了吗？之前您念叨想量一下后车门，我正好有台现车，周日随时招呼我。' }
-    ]
-  },
-  zhou_comment: {
-    target: '周明',
-    channel: '朋友圈评论',
-    intro: '结合他转的那篇《东南亚建厂隐性成本复盘》（核心卡在 **越南电价涨 18%** 和 **本地 ERP 税务审计**），给你拟了 3 条评论：',
-    options: [
-      { tag: '专业共鸣', text: '周总抓得很准，今年好几家去越南的厂子都是算漏了电价浮升和本地税务审计这块隐性账。' },
-      { tag: '轻松递话', text: '这篇文章写得太实在了，上次听您提明年东南亚布局，电价和税务那块确实得提前留余量。' },
-      { tag: '顺势约聊', text: '这篇干货很硬，我们刚帮两家精密件同行做完越南成本测算，周总有空喝杯咖啡给您带一份参考？' }
-    ]
-  },
-  chen_comment: {
-    target: '陈雨桐',
-    channel: '朋友圈评论',
-    intro: '给 **陈雨桐** 的北线自驾补电朋友圈拟了 3 条评论，顺手帮你把赞也一起点了：',
-    options: [
-      { tag: '实用干货', text: '往北那段过了服务区下高速 3 公里有个超充站，带娃旁边刚好有咖啡厅，我把定位发你？' },
-      { tag: '轻巧自然', text: '北线沿途现在补电挺顺的，有几个带母婴室的快充点特省心，出发前跟我说我甩你清单。' },
-      { tag: '顺带种草', text: '带娃跑长途最怕等充电，那条线我熟，哪几个站不用排队我整理好发你～' }
-    ]
-  },
-  wang_joke: {
-    target: '王总',
-    channel: '朋友圈评论',
-    intro: '给 **王总** 那条“空军钓鱼”朋友圈拟了 3 句轻松调侃，绝不聊工作，纯拉近关系：',
-    options: [
-      { tag: '会心一笑', text: '王总这叫重在参与，鱼护轻一点回家路上省油哈哈。' },
-      { tag: '顺坡下驴', text: '风大鱼不咬钩，说明今天的鱼都很懂避险，王总下次带我沾沾仙气～' },
-      { tag: '极简调侃', text: '照片构图满分，就是桶里有点过于环保了哈哈！' }
-    ]
-  },
-  lin_comment: {
-    target: '林疏影',
-    channel: '朋友圈评论',
-    intro: '给 45 天没联系的老客 **林疏影** 拟了 3 条低压力评论，先暖个场：',
-    options: [
-      { tag: '轻巧自然', text: '小朋友这一年进步真快，期末冲刺家长比娃还辛苦，林姐也注意休息～' },
-      { tag: '带点人情味', text: '时间过得真快，一晃都期末升学季了，祝小朋友顺顺利利考出好成绩！' },
-      { tag: '极简暖场', text: '太棒了，看着就替你们开心，林姐辛苦啦！' }
-    ]
-  }
-};
 
 const state = {
   connState: 'unconnected',
-  isReconnect: false,
-  qrSeconds: 178,
+  qrSeconds: 180,
   qrTimer: null,
   pushQrSeconds: 120,
   pushQrTimer: null,
   vipSkipped: false,
-  lastDraftKey: null,
-  tags: JSON.parse(JSON.stringify(DEFAULT_TAGS)),
-  vips: JSON.parse(JSON.stringify(DEFAULT_VIPS)),
+  vipFilterTag: '全部',
   reportTime: '08:30',
   botEnabled: false,
+  tags: JSON.parse(JSON.stringify(DEFAULT_TAGS)),
+  vips: JSON.parse(JSON.stringify(DEFAULT_VIPS)),
   messages: []
 };
 
 function renderMarkdown(text) {
-  const inline = s => s.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  const inline = s => s
+    .replace(/@@(.*?)@@/g, '<span class="hero-gap">$1</span>')
+    .replace(/==(.*?)==/g, '<span class="big-emph">$1</span>')
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
   const blocks = text.trim().split(/\n\n+/);
   return blocks.map(block => {
     const lines = block.split('\n');
+    if (lines.every(l => /^\s*>\s*/.test(l))) {
+      return `<blockquote>${lines.map(l => inline(l.replace(/^\s*>\s*/, ''))).join('<br>')}</blockquote>`;
+    }
     const isList = lines.every(l => /^\s*[-•]\s+/.test(l));
     if (isList) return `<ul>${lines.map(l => `<li>${inline(l.replace(/^\s*[-•]\s+/, ''))}</li>`).join('')}</ul>`;
     return `<p>${lines.map(inline).join('<br>')}</p>`;
   }).join('');
 }
 
-function setActiveTab(sceneKey) {
-  document.querySelectorAll('.scene-tab').forEach(btn => {
-    const active = btn.dataset.scene === sceneKey;
-    btn.classList.toggle('bg-[#111111]', active);
-    btn.classList.toggle('text-white', active);
-    btn.classList.toggle('font-medium', active);
-    btn.classList.toggle('text-neutral-500', !active);
+function setHeaderStatus(text, dotColor = 'bg-neutral-300', happy = false) {
+  document.getElementById('avatar-sub').textContent = text;
+  document.getElementById('status-dot').className = `w-1.5 h-1.5 rounded-full ${dotColor}`;
+  document.getElementById('eyes-normal').classList.toggle('hidden', happy);
+  document.getElementById('eyes-happy').classList.toggle('hidden', !happy);
+}
+
+function setActiveTab(key) {
+  document.querySelectorAll('.scene-tab').forEach(b => {
+    const on = b.dataset.scene === key;
+    b.classList.toggle('bg-[#111111]', on);
+    b.classList.toggle('text-white', on);
+    b.classList.toggle('font-medium', on);
+    b.classList.toggle('text-neutral-500', !on);
   });
 }
 
@@ -338,24 +426,46 @@ function showToast(msg) {
 function openSheet(html) {
   document.getElementById('sheet-content').innerHTML = html;
   document.getElementById('sheet-backdrop').classList.remove('hidden');
+  
+  stream.querySelectorAll('[data-toggle-trace]').forEach(b => b.addEventListener('click', () => {
+    const m = state.messages.find(x => x.id === b.dataset.toggleTrace);
+    if (m) { m.traceOpen = !m.traceOpen; render(); }
+  }));
+  stream.querySelectorAll('[data-open-article]').forEach(b => b.addEventListener('click', () => {
+    openSheet(`
+      <div class="space-y-4">
+        <div>
+          <div class="text-[17px] font-semibold text-[#111111]">公众号深读 · 核心要点</div>
+          <div class="text-xs text-neutral-400 mt-1">周明转发 · 《东南亚建厂隐性成本复盘》</div>
+        </div>
+        <div class="space-y-2.5 text-[14px] text-neutral-700 leading-relaxed">
+          <p class="m-0">1. <strong>越南工业电价涨 18%</strong>：旺季限电叠加峰谷价差，综合电费显著超预期。</p>
+          <p class="m-0">2. <strong>本地 ERP 税务审计</strong>：跨境物料流与本地发票科目对不上，容易触发补税复核。</p>
+          <p class="m-0">3. <strong>熟手技工留存成本</strong>：外派补贴与培训周期普遍被低估 3–6 个月。</p>
+          <blockquote class="pl-3 border-l-2 border-neutral-300 text-neutral-500 my-2">“去东南亚建厂，土地和人工只是明面账，决定回本周期的往往是电价和财税合规。”</blockquote>
+        </div>
+        <button id="article-draft-btn" class="tactile w-full py-3 rounded-full bg-[#111111] text-white text-[14px] font-medium">顺着这篇给周明拟评论</button>
+      </div>
+    `);
+    const adb = document.getElementById('article-draft-btn');
+    if (adb) adb.addEventListener('click', () => { closeSheet(); triggerDraftForZhouMing(); });
+  }));
+  stream.querySelectorAll('[data-suggest-msg]').forEach(b => b.addEventListener('click', () => {
+    const m = state.messages.find(x => x.id === b.dataset.suggestMsg);
+    if (!m || !m.suggestions) return;
+    const text = m.suggestions[Number(b.dataset.suggestIdx)];
+    m.suggestions = [];
+    handleSuggestedAction(text);
+  }));
+
   if (window.lucide) window.lucide.createIcons();
 }
-
-function closeSheet() {
-  document.getElementById('sheet-backdrop').classList.add('hidden');
-}
-
-document.getElementById('sheet-backdrop').addEventListener('click', e => {
-  if (e.target.id === 'sheet-backdrop') closeSheet();
-});
+function closeSheet() { document.getElementById('sheet-backdrop').classList.add('hidden'); }
+document.getElementById('sheet-backdrop').addEventListener('click', e => { if (e.target.id === 'sheet-backdrop') closeSheet(); });
 
 function scrollBottom() {
   const el = document.getElementById('chat-stream');
-  setTimeout(() => el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }), 40);
-}
-
-function setStatusSub(text) {
-  document.getElementById('avatar-sub').textContent = text;
+  setTimeout(() => el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }), 45);
 }
 
 function getScopeCount() {
@@ -363,24 +473,18 @@ function getScopeCount() {
   return sum > 40 ? sum - 8 : sum;
 }
 
-function stopQrTimer() {
-  if (state.qrTimer) { clearInterval(state.qrTimer); state.qrTimer = null; }
-}
-function stopPushQrTimer() {
-  if (state.pushQrTimer) { clearInterval(state.pushQrTimer); state.pushQrTimer = null; }
-}
 function stopAllTimers() {
-  stopQrTimer();
-  stopPushQrTimer();
+  if (state.qrTimer) { clearInterval(state.qrTimer); state.qrTimer = null; }
+  if (state.pushQrTimer) { clearInterval(state.pushQrTimer); state.pushQrTimer = null; }
 }
 
 function startQrTimer(msgId) {
-  stopQrTimer();
-  state.qrSeconds = 178;
+  if (state.qrTimer) clearInterval(state.qrTimer);
+  state.qrSeconds = 180;
   state.qrTimer = setInterval(() => {
-    if (state.connState !== 'awaitingScan') { stopQrTimer(); return; }
+    if (state.connState !== 'awaitingScan') { clearInterval(state.qrTimer); return; }
     state.qrSeconds = Math.max(0, state.qrSeconds - 1);
-    const el = document.getElementById('qr-countdown-' + msgId);
+    const el = document.getElementById('qr-cd-' + msgId);
     if (el) {
       const m = String(Math.floor(state.qrSeconds / 60)).padStart(2, '0');
       const s = String(state.qrSeconds % 60).padStart(2, '0');
@@ -391,12 +495,12 @@ function startQrTimer(msgId) {
 }
 
 function startPushQrTimer(msgId) {
-  stopPushQrTimer();
+  if (state.pushQrTimer) clearInterval(state.pushQrTimer);
   state.pushQrSeconds = 120;
   state.pushQrTimer = setInterval(() => {
-    if (state.connState !== 'awaitingPushBind') { stopPushQrTimer(); return; }
+    if (state.connState !== 'awaitingPushBind') { clearInterval(state.pushQrTimer); return; }
     state.pushQrSeconds = Math.max(0, state.pushQrSeconds - 1);
-    const el = document.getElementById('push-qr-countdown-' + msgId);
+    const el = document.getElementById('pqr-cd-' + msgId);
     if (el) {
       const m = String(Math.floor(state.pushQrSeconds / 60)).padStart(2, '0');
       const s = String(state.pushQrSeconds % 60).padStart(2, '0');
@@ -407,51 +511,91 @@ function startPushQrTimer(msgId) {
 }
 
 // ==========================================
-// ONBOARDING SCENES (1–5)
+// SINGLE IN-PLACE MORPHING AUTH BUBBLE ENGINE
+// (Replaces previous auth step cleanly — zero stacked clutter!)
+// ==========================================
+function upsertAuthBubble(payload) {
+  const idx = state.messages.findIndex(m => m.id === 'auth_live');
+  if (idx !== -1) {
+    const existing = state.messages[idx];
+    Object.assign(existing, payload, { animTick: Date.now() });
+    // If user sent a chat message after auth_live, move auth_live to bottom so it stays right in view!
+    if (idx < state.messages.length - 1) {
+      state.messages.splice(idx, 1);
+      state.messages.push(existing);
+    }
+  } else {
+    state.messages.push({ id: 'auth_live', role: 'auth_live', animTick: Date.now(), ...payload });
+  }
+  render(); scrollBottom();
+}
+
+function runMorphWait({ phase, text, waitKind, steps, onDone }) {
+  upsertAuthBubble({
+    phase,
+    text,
+    subMode: 'wait',
+    waitKind,
+    pct: steps[0].pct,
+    caption: steps[0].text
+  });
+  let i = 1;
+  const tick = () => {
+    const cur = state.messages.find(m => m.id === 'auth_live');
+    if (!cur || cur.subMode !== 'wait' || cur.waitKind !== waitKind) return;
+    if (i < steps.length) {
+      cur.pct = steps[i].pct;
+      cur.caption = steps[i].text;
+      i++;
+      render(); scrollBottom();
+      setTimeout(tick, 950);
+    } else {
+      onDone();
+    }
+  };
+  setTimeout(tick, 900);
+}
+
+// ==========================================
+// STEP 1: WELCOME (Fixed Copy)
 // ==========================================
 function startFreshFlow() {
   stopAllTimers();
   setActiveTab('fresh');
   state.connState = 'unconnected';
-  state.isReconnect = false;
   state.vipSkipped = false;
   state.botEnabled = false;
   state.tags = JSON.parse(JSON.stringify(DEFAULT_TAGS));
   state.vips = JSON.parse(JSON.stringify(DEFAULT_VIPS));
-  document.getElementById('status-clock').textContent = '09:10';
-  setStatusSub('未连接微信');
+  setHeaderStatus('未连接微信', 'bg-neutral-300', false);
   state.messages = [
     { id: 'ts0', role: 'time', text: '今天 09:10' },
     {
       id: 'b_welcome',
-      role: 'ai_actions',
-      text: `你好，我是 **Soker**，你的活客小助理。
-
-选好客户后，我每天早上帮你把朋友圈和转发文章看一遍：
-
-- **有真事才找你**：谁回你了、谁转了行业长文、谁有破冰时机
-- **没大事不啰嗦**：广告和微商直接跳过，重点客户第一时间提醒`,
-      buttons: [
-        { id: 'btn_conn', label: '连接微信', sub: '一会儿把码发给身边人或电脑扫一下就行', action: 'start_connect', done: false, doneText: '已开始连接微信' }
-      ]
+      role: 'ai_action',
+      text: FIXED_COPY.welcome,
+      btnLabel: '连接微信',
+      btnSub: '仅读取你选中的分组 · 随时可断开',
+      action: 'start_connect',
+      done: false,
+      doneText: '已开始连接微信'
     }
   ];
   render();
 }
 
+// Reuse Existing Connection
 function startReuseFlow() {
   stopAllTimers();
   setActiveTab('reuse');
-  state.isReconnect = false;
   state.connState = 'reviewAccount';
-  document.getElementById('status-clock').textContent = '09:10';
-  setStatusSub('核对账号');
+  setHeaderStatus('核对账号', 'bg-amber-500 dot-pulse', false);
   state.messages = [
     { id: 'ts_r', role: 'time', text: '今天 09:10' },
     {
       id: 'acc_reuse',
       role: 'ai_account',
-      text: '检测到你之前连过微信，核对一下是不是还用这个号：',
+      text: FIXED_COPY.reuseDetected,
       name: '张航 · 销售顾问',
       wxid: 'wxid_zhanghang_hz',
       confirmed: false
@@ -460,143 +604,142 @@ function startReuseFlow() {
   render();
 }
 
-function handleStartConnect(msgId, btnId) {
-  markButtonDone(msgId, btnId);
-  state.connState = 'preparing';
-  setStatusSub('准备云端...');
-  state.messages.push({ id: 'u_cn_' + Date.now(), role: 'user', text: state.isReconnect ? '好，重新扫码连接' : '好，连接微信' });
-  const qid = 'qr_' + Date.now();
-  state.messages.push({
-    id: qid,
-    role: 'ai_qr',
-    text: `正在准备专属登录二维码……\n\n微信不支持在本机直接长按识别，一会儿把码 **发给身边的同事或家人**（或发到电脑），对着对方屏幕用微信「扫一扫」就行：`,
-    status: 'loading'
-  });
-  render(); scrollBottom();
+// ==========================================
+// STEP 2–4: ALL IN ONE LIVE-MORPHING AUTH BUBBLE!
+// ==========================================
+function handleStartConnect(msgId, forceExpireAfter = false) {
+  const m = state.messages.find(x => x.id === msgId);
+  if (m) m.done = true;
+  state.connState = 'preparingQr';
+  setHeaderStatus('准备登录码…', 'bg-[#111111] dot-pulse', false);
+  if (!state.messages.find(x => x.id === 'u_cn_once')) {
+    state.messages.push({ id: 'u_cn_once', role: 'user', text: '好，连接微信' });
+  }
 
-  setTimeout(() => {
-    const q = state.messages.find(m => m.id === qid);
-    if (!q || q.status !== 'loading') return;
-    q.text = `微信不支持在本机直接长按识别，把下面这张码 **发给身边的同事或家人**（或发到电脑），对着对方屏幕用微信「扫一扫」就行：`;
-    q.status = 'active';
-    state.connState = 'awaitingScan';
-    setStatusSub('等待扫码');
-    render(); scrollBottom();
-    startQrTimer(qid);
-  }, 550);
+  runMorphWait({
+    phase: '步骤 1/3 · 准备登录二维码',
+    text: FIXED_COPY.preparingQr,
+    waitKind: 'qr_prep',
+    steps: [
+      { pct: 32, text: '正在建立安全连接通道…' },
+      { pct: 74, text: '正在生成你的专属登录二维码…' },
+      { pct: 100, text: '马上就好…' }
+    ],
+    onDone: () => {
+      issueLoginQr(FIXED_COPY.qrReady);
+      if (forceExpireAfter) setTimeout(() => expireCurrentQr(), 800);
+    }
+  });
 }
 
-function issueNewLoginQr() {
+function issueLoginQr(copyText) {
   state.connState = 'awaitingScan';
-  setStatusSub('等待扫码');
-  const qid = 'qr_' + Date.now();
-  state.messages.push({
-    id: qid,
-    role: 'ai_qr',
-    text: '换好新二维码了，发给身边人或电脑扫一下就行：',
-    status: 'active'
+  setHeaderStatus('等待扫码', 'bg-amber-500 dot-pulse', false);
+  upsertAuthBubble({
+    phase: '步骤 1/3 · 扫码登录微信',
+    text: copyText,
+    subMode: 'qr',
+    qrStatus: 'active'
   });
-  render(); scrollBottom();
-  startQrTimer(qid);
+  startQrTimer('auth_live');
 }
 
 function expireCurrentQr() {
-  stopQrTimer();
-  const qr = [...state.messages].reverse().find(m => m.role === 'ai_qr');
-  if (!qr || qr.status !== 'active') return;
-  qr.status = 'expired';
+  if (state.qrTimer) clearInterval(state.qrTimer);
+  const cur = state.messages.find(m => m.id === 'auth_live');
+  if (!cur || cur.subMode !== 'qr' || cur.qrStatus !== 'active') return;
   state.connState = 'codeExpired';
-  setStatusSub('二维码已过期');
-  render(); scrollBottom();
+  setHeaderStatus('登录码已过期', 'bg-rose-400', false);
+  upsertAuthBubble({
+    phase: '登录码已过期',
+    text: FIXED_COPY.qrExpired,
+    subMode: 'qr',
+    qrStatus: 'expired'
+  });
 }
 
-function handleQrScanned(qrId) {
-  stopQrTimer();
-  const qr = state.messages.find(m => m.id === qrId);
-  if (!qr || qr.status !== 'active') return;
-  qr.status = 'scanned';
+function handleQrScanned() {
+  if (state.qrTimer) clearInterval(state.qrTimer);
   state.connState = 'awaitingLogin';
-  setStatusSub('等待微信确认');
-  state.messages.push({
-    id: 'b_wait_login_' + Date.now(),
-    role: 'ai_actions',
-    text: `扫到了。请在你手机微信里点一下 **「确认登录」**，不用重复扫。`,
-    buttons: [
-      { id: 'btn_cfm', label: '模拟：已在微信点击「确认登录」', sub: '点这里推进下一步', action: 'sim_login_confirmed', done: false, doneText: '已在微信确认登录' }
-    ]
+  setHeaderStatus('请在微信确认', 'bg-amber-500 dot-pulse', false);
+  upsertAuthBubble({
+    phase: '步骤 2/3 · 手机微信确认',
+    text: FIXED_COPY.scannedWaitConfirm,
+    subMode: 'action',
+    btnLabel: '模拟：已在微信点「确认登录」',
+    btnSub: '点击推进至已登录与同步阶段',
+    action: 'sim_login_confirmed',
+    btnDone: false,
+    btnDoneText: '已在微信确认登录'
   });
-  render(); scrollBottom();
 }
 
-function handleLoginConfirmed(msgId, btnId) {
-  markButtonDone(msgId, btnId);
-  if (state.isReconnect) {
-    state.isReconnect = false;
-    state.connState = 'active';
-    const cnt = getScopeCount();
-    setStatusSub(`留意 ${cnt} 位`);
-    state.messages.push({
-      id: 'b_re_ok_' + Date.now(),
-      role: 'ai_actions',
-      text: `连回来了，微信「张航」已恢复在线。\n\n你之前的 **${cnt} 位关注客户**、重点提醒和 **${state.reportTime} 早报** 全都无缝接上了，不用重新设置。`,
-      buttons: [
-        { id: 'btn_go_rich', label: '顺便看一眼今天的早报', sub: '体验完整互动早报与 3 风格评论', action: 'enter_daily_rich', done: false, doneText: '已展开今日早报' }
-      ]
-    });
-    render(); scrollBottom();
-    return;
-  }
-  state.connState = 'reviewAccount';
-  setStatusSub('核对账号');
-  state.messages.push({
-    id: 'acc_' + Date.now(),
-    role: 'ai_account',
-    text: '登上了，核对一下是不是你要用来活客的这个微信号：',
-    name: '张航 · 销售顾问',
-    wxid: 'wxid_zhanghang_hz',
-    confirmed: false
+function handleLoginConfirmed(shouldFailSync = false) {
+  state.connState = 'verifyingLogin';
+  setHeaderStatus('确认登录中…', 'bg-[#111111] dot-pulse', false);
+  runMorphWait({
+    phase: '步骤 2/3 · 接通微信中',
+    text: FIXED_COPY.verifyingLogin,
+    waitKind: 'login_verify',
+    steps: [
+      { pct: 48, text: '正在接收微信登录确认…' },
+      { pct: 95, text: '正在核对账号信息…' }
+    ],
+    onDone: () => {
+      setHeaderStatus('已登录 · 整理分组中', 'bg-emerald-500', true);
+      runContactAndTagSync(shouldFailSync, FIXED_COPY.loginSuccessNew('张航'));
+    }
   });
-  render(); scrollBottom();
 }
 
-function handleAccountConfirmed(accId, shouldFail = false) {
-  const acc = state.messages.find(m => m.id === accId);
-  if (acc) acc.confirmed = true;
+function runContactAndTagSync(shouldFail = false, leadText = null) {
   state.connState = 'syncing';
-  setStatusSub('正在同步...');
-  const sid = 'sync_' + Date.now();
-  state.messages.push({
-    id: sid,
-    role: 'ai_sync_scope',
-    step: 1,
-    failed: false,
-    scopeDone: false
-  });
-  render(); scrollBottom();
-
-  setTimeout(() => {
-    const s = state.messages.find(m => m.id === sid);
-    if (!s) return;
-    s.step = 2;
-    render();
-    setTimeout(() => {
-      const s2 = state.messages.find(m => m.id === sid);
-      if (!s2) return;
+  setHeaderStatus('整理分组中…', 'bg-[#111111] dot-pulse', false);
+  runMorphWait({
+    phase: '步骤 3/3 · 已登录「张航」，整理分组中',
+    text: leadText || '正在为你整理最新的联系人和微信标签，稍等一下…',
+    waitKind: 'sync_tags',
+    steps: [
+      { pct: 26, text: '正在认识你的微信联系人…' },
+      { pct: 64, text: '正在把你的微信标签和分组理顺…' },
+      { pct: 96, text: shouldFail ? '拉取分组遇到了一点波动…' : '正在完成重复好友去重…' }
+    ],
+    onDone: () => {
       if (shouldFail) {
-        s2.failed = true;
         state.connState = 'syncFailed';
-        setStatusSub('同步中断');
-      } else {
-        s2.step = 3;
-        state.connState = 'ready';
-        setStatusSub('已同步 4 标签');
+        setHeaderStatus('同步中断', 'bg-rose-400', false);
+        upsertAuthBubble({
+          phase: '已登录「张航」· 标签拉取中断',
+          text: FIXED_COPY.syncFailed,
+          subMode: 'action',
+          btnLabel: '重试同步微信标签',
+          btnSub: '微信仍在线，无需重新扫码',
+          action: 'retry_sync',
+          btnDone: false,
+          btnDoneText: '已重新同步成功'
+        });
+        return;
       }
-      render(); scrollBottom();
-    }, 550);
-  }, 450);
+      state.connState = 'awaitingScope';
+      setHeaderStatus('已连上「张航」', 'bg-emerald-500', true);
+      upsertAuthBubble({
+        phase: '✓ 已连上微信「张航」',
+        text: FIXED_COPY.syncSuccessAskScope(4, 120),
+        subMode: 'action',
+        btnLabel: '按微信标签选关注客户',
+        btnSub: '默认推荐：意向 · 制造大客户 · 老客（自动去重）',
+        action: 'open_scope_picker',
+        btnDone: false,
+        btnDoneText: '已选好关注分组'
+      });
+    }
+  });
 }
 
-function openScopePicker(msgId, btnId = null) {
+// ==========================================
+// STEP 5 & 6: PICK SCOPE -> PICK VIP -> IN-CHAT REPORT TIME -> 2-MIN PUSH QR -> READY!
+// ==========================================
+function openScopePicker(msgId) {
   const draw = () => {
     const cnt = getScopeCount();
     openSheet(`
@@ -628,160 +771,119 @@ function openScopePicker(msgId, btnId = null) {
     document.getElementById('save-scope-btn').addEventListener('click', () => {
       closeSheet();
       const m = state.messages.find(x => x.id === msgId);
-      if (m) {
-        if (m.role === 'ai_sync_scope') m.scopeDone = true;
-        else if (btnId) markButtonDone(msgId, btnId);
-      }
+      if (m) { m.done = true; m.btnDone = true; }
       const cntNow = getScopeCount();
       const names = state.tags.filter(t => t.on).map(t => t.name).join('、');
       state.messages.push({ id: 'u_sc_' + Date.now(), role: 'user', text: `先看「${names}」，共 ${cntNow} 位` });
-      if (state.connState === 'active') {
-        setStatusSub(`留意 ${cntNow} 位`);
-        state.messages.push({ id: 'a_sc_up_' + Date.now(), role: 'ai', text: `名单更新好了，现在帮你留意这 **${cntNow} 位**，明早早报就会按新分组来。` });
-      } else {
-        state.messages.push({
-          id: 'b_vip_' + Date.now(),
-          role: 'ai_actions',
-          text: `好，已帮你圈好这 **${cntNow} 位**。\n\n里面有没有 **3–5 位重点客户**，发重要动态时你想第一时间知道？也可以先跳过：`,
-          buttons: [
-            { id: 'btn_vip', label: '挑选重点提醒客户', sub: '只在出现真机会时提醒 · 可跳过', action: 'open_vip_picker', done: false, doneText: '已确认重点客户名单' }
-          ]
-        });
-      }
+      state.messages.push({
+        id: 'b_vip_' + Date.now(),
+        role: 'ai_action',
+        text: FIXED_COPY.askVip(cntNow),
+        btnLabel: '挑选重要客户',
+        btnSub: '只在有真动态时第一时间提醒 · 可跳过',
+        action: 'open_vip_picker',
+        done: false,
+        doneText: '已确认重要客户'
+      });
       render(); scrollBottom();
     });
   };
   draw();
 }
 
-function openVipPicker(msgId, btnId) {
+function openVipPicker(msgId) {
+  const filterTags = ['全部', ...state.tags.filter(t => t.on).map(t => t.name)];
+  if (!filterTags.includes(state.vipFilterTag)) state.vipFilterTag = '全部';
   const draw = () => {
     const vCount = state.vips.filter(v => v.on).length;
+    const shown = state.vips.filter(v => state.vipFilterTag === '全部' || v.tag === state.vipFilterTag);
     openSheet(`
       <div class="space-y-4">
         <div>
-          <div class="text-[17px] font-semibold text-[#111111]">挑选重点提醒客户</div>
-          <div class="text-xs text-neutral-400 mt-1">只在出现真机会时提醒，纯广告自动过滤</div>
+          <div class="text-[17px] font-semibold text-[#111111]">挑选重要客户</div>
+          <div class="text-xs text-neutral-400 mt-1">只在出现真机会时提醒，硬广自动过滤</div>
+        </div>
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          ${filterTags.map(t => `
+            <button data-vip-tag="${t}" class="px-3 py-1 rounded-full text-[12px] shrink-0 tactile ${state.vipFilterTag === t ? 'bg-[#111111] text-white font-medium' : 'bg-[#F4F4F5] text-neutral-600'}">${t}</button>
+          `).join('')}
         </div>
         <div class="divide-y divide-neutral-100 border-y border-neutral-100">
-          ${state.vips.map(v => `
-            <label class="flex items-center justify-between py-3 cursor-pointer">
-              <div>
-                <div class="text-[15px] font-medium text-[#111111]">${v.name}</div>
-                <div class="text-xs text-neutral-400">${v.note}</div>
-              </div>
+          ${shown.map(v => `
+            <label class="flex items-center justify-between py-3.5 cursor-pointer">
+              <div class="text-[15px] font-medium text-[#111111]">${v.name}</div>
               <input type="checkbox" data-vp="${v.id}" ${v.on ? 'checked' : ''} class="w-5 h-5 accent-[#111111]">
             </label>
           `).join('')}
         </div>
         <div class="space-y-2 pt-1">
-          <button id="save-vip-btn" class="tactile w-full py-3 rounded-full bg-[#111111] text-white text-[14px] font-medium">确认这 ${vCount} 位重点客户</button>
-          <button id="skip-vip-btn" class="tactile w-full py-2 text-xs text-neutral-400 hover:text-neutral-800">暂不设重点，先跳过</button>
+          <button id="save-vip-btn" class="tactile w-full py-3 rounded-full bg-[#111111] text-white text-[14px] font-medium">确认这 ${vCount} 位重要客户</button>
+          <button id="skip-vip-btn" class="tactile w-full py-2 text-xs text-neutral-400 hover:text-neutral-800">暂不设置，先跳过</button>
         </div>
       </div>
     `);
+    document.querySelectorAll('[data-vip-tag]').forEach(btn => btn.addEventListener('click', () => {
+      state.vipFilterTag = btn.dataset.vipTag;
+      draw();
+    }));
     document.querySelectorAll('[data-vp]').forEach(cb => cb.addEventListener('change', () => {
       const v = state.vips.find(x => x.id === cb.dataset.vp);
       if (v) { v.on = cb.checked; draw(); }
     }));
 
-    const proceedToTime = (skipped) => {
+    const next = (skipped) => {
       closeSheet();
-      markButtonDone(msgId, btnId);
+      const m = state.messages.find(x => x.id === msgId);
+      if (m) m.done = true;
       state.vipSkipped = skipped;
       const vNames = skipped ? [] : state.vips.filter(v => v.on).map(v => v.name);
-      state.messages.push({
-        id: 'u_vp_' + Date.now(),
-        role: 'user',
-        text: vNames.length ? `重点盯着 ${vNames.join('、')}` : '先不设重点'
-      });
+      state.messages.push({ id: 'u_vp_' + Date.now(), role: 'user', text: vNames.length ? `重点盯着 ${vNames.join('、')}` : '先不设重点' });
       askReportTimeInChat(vNames);
     };
-
-    document.getElementById('save-vip-btn').addEventListener('click', () => proceedToTime(false));
-    document.getElementById('skip-vip-btn').addEventListener('click', () => proceedToTime(true));
+    document.getElementById('save-vip-btn').addEventListener('click', () => next(false));
+    document.getElementById('skip-vip-btn').addEventListener('click', () => next(true));
   };
   draw();
 }
 
 function askReportTimeInChat(vNames = []) {
   state.connState = 'awaitingTime';
-  setStatusSub('设推送时间');
-  const lead = vNames.length
-    ? `好，**${vNames.join('、')}** 记成重点了。`
-    : '没问题，重点名单以后随时跟我说就能加。';
+  setHeaderStatus('设早报时间', 'bg-[#111111] dot-pulse', false);
   state.messages.push({
-    id: 'm_time_opts_' + Date.now(),
+    id: 'm_tm_' + Date.now(),
     role: 'time_options',
-    intro: `${lead}每天早报你想几点收到？直接发消息告诉我时间，或者点下面一个常用的：`,
+    intro: FIXED_COPY.askReportTime(vNames),
     chosen: null
   });
   render(); scrollBottom();
 }
 
-function handleTimeSelected(timeStr, customUserText = null) {
-  const optMsg = [...state.messages].reverse().find(m => m.role === 'time_options' && !m.chosen);
-  if (optMsg) optMsg.chosen = timeStr;
+function handleTimeSelected(timeStr, customTxt = null) {
+  const opt = [...state.messages].reverse().find(m => m.role === 'time_options' && !m.chosen);
+  if (opt) opt.chosen = timeStr;
   state.reportTime = timeStr;
-  if (!customUserText) {
-    state.messages.push({ id: 'u_tm_' + Date.now(), role: 'user', text: `每天 ${timeStr} 发给我` });
-  }
-  askWechatPushBind();
+  if (!customTxt) state.messages.push({ id: 'u_tm_' + Date.now(), role: 'user', text: `每天 ${timeStr} 发给我` });
+  issuePushQr(FIXED_COPY.askPushBind(timeStr));
 }
 
-function askWechatPushBind() {
+function issuePushQr(copyText) {
   state.connState = 'awaitingPushBind';
-  setStatusSub('绑定推送');
+  setHeaderStatus('绑定微信推送', 'bg-amber-500 dot-pulse', false);
   const pid = 'pqr_' + Date.now();
-  state.messages.push({
-    id: pid,
-    role: 'ai_push_qr',
-    text: `收到，以后每天 **${state.reportTime}** 准时发你。\n\n想直接在 **微信里** 收到早报和重点提醒，用微信扫下面这个码绑一下推送助手（**2 分钟内有效**）：`,
-    status: 'active'
-  });
-  render(); scrollBottom();
-  startPushQrTimer(pid);
-}
-
-function issueNewPushQr() {
-  state.connState = 'awaitingPushBind';
-  setStatusSub('绑定推送');
-  const pid = 'pqr_' + Date.now();
-  state.messages.push({
-    id: pid,
-    role: 'ai_push_qr',
-    text: '换好新的微信推送绑定码了，**2 分钟内有效**：',
-    status: 'active'
-  });
+  state.messages.push({ id: pid, role: 'ai_push_qr', text: copyText, status: 'active' });
   render(); scrollBottom();
   startPushQrTimer(pid);
 }
 
 function expireCurrentPushQr() {
-  stopPushQrTimer();
+  if (state.pushQrTimer) clearInterval(state.pushQrTimer);
   const qr = [...state.messages].reverse().find(m => m.role === 'ai_push_qr');
   if (!qr || qr.status !== 'active') return;
   qr.status = 'expired';
   state.connState = 'pushQrExpired';
-  setStatusSub('推送码已过期');
+  setHeaderStatus('推送码已过期', 'bg-rose-400', false);
+  state.messages.push({ id: 'm_pe_' + Date.now(), role: 'ai', text: FIXED_COPY.pushQrExpired });
   render(); scrollBottom();
-}
-
-function handlePushQrBound(pqrId) {
-  stopPushQrTimer();
-  const qr = state.messages.find(m => m.id === pqrId);
-  if (!qr || qr.status !== 'active') return;
-  qr.status = 'bound';
-  state.messages.push({ id: 'u_pb_' + Date.now(), role: 'user', text: '扫好了，已绑定微信消息推送' });
-  finishOnboarding(true);
-}
-
-function handlePushSkip(pqrId) {
-  stopPushQrTimer();
-  const qr = state.messages.find(m => m.id === pqrId);
-  if (qr && qr.status === 'active') qr.status = 'skipped';
-  state.messages.push({ id: 'u_ps_' + Date.now(), role: 'user', text: '先不绑微信推送，在 App 里看就行' });
-  finishOnboarding(false);
 }
 
 function finishOnboarding(pushBound) {
@@ -790,20 +892,12 @@ function finishOnboarding(pushBound) {
   state.connState = 'active';
   const cnt = getScopeCount();
   const vNames = state.vipSkipped ? [] : state.vips.filter(v => v.on).map(v => v.name);
-  setStatusSub(`留意 ${cnt} 位`);
+  setHeaderStatus(`首次翻看 ${cnt} 位动态中…`, 'bg-[#111111] dot-pulse', false);
   state.messages.push({
     id: 'b_done_' + Date.now(),
-    role: 'ai_actions',
-    text: `都安排妥当了，我已经开始在后台帮你留意：
-
-- **常规关注**：**${cnt} 位**客户（每日 **${state.reportTime}** 发要点，广告自动跳过）
-- **重点实时提醒**：${vNames.length ? `**${vNames.join('、')}**（有真机会第一时间提醒）` : '暂未设置，随时跟我说就能加'}
-- **微信消息推送**：${pushBound ? '**已扫码绑定**（早报和重点提醒直接发到微信）' : '暂未绑定（先在 App 内接收，随时说“绑微信推送”就能连）'}
-
-以后随时在聊天里说“改名单”“改时间”或“暂停一下”就行。`,
-    buttons: [
-      { id: 'btn_enter_daily', label: '进入明早早报（完整互动）', sub: '直接体验文章深读、3 风格拟评论与一键发出', action: 'enter_daily_rich', done: false, doneText: '已进入明早早报' }
-    ]
+    role: 'ai',
+    suggestions: ['预览：后台整理好后收到的新版早报', '帮我给周明拟几句评论'],
+    text: FIXED_COPY.allReady(cnt, state.reportTime, vNames, pushBound)
   });
   render(); scrollBottom();
 }
@@ -811,336 +905,183 @@ function finishOnboarding(pushBound) {
 function startTimePushDemo() {
   stopAllTimers();
   setActiveTab('timepush');
-  state.isReconnect = false;
   state.tags = JSON.parse(JSON.stringify(DEFAULT_TAGS));
   state.vips = JSON.parse(JSON.stringify(DEFAULT_VIPS));
   state.vipSkipped = false;
-  document.getElementById('status-clock').textContent = '09:12';
   state.messages = [
     { id: 'ts_tp', role: 'time', text: '今天 09:12' },
-    { id: 'u_tp_0', role: 'user', text: '先看「意向 · 制造大客户 · 老客」，共 88 位；重点盯着 周明、陈雨桐、王总' }
+    { id: 'u_tp0', role: 'user', text: '先看「意向 · 制造大客户 · 老客」，共 88 位；重点盯着 周明、陈雨桐、王总' }
   ];
   askReportTimeInChat(['周明', '陈雨桐', '王总']);
 }
 
 // ==========================================
-// DAILY LIVING SCENES (Fully Wired Interactive Flows!)
-// ==========================================
-function buildRichDailyMessage() {
-  return {
-    id: 'b_daily_rich_' + Date.now(),
-    role: 'ai_chips',
-    text: `早，周六（11月28日）朋友圈替你扫完啦，有 3 件真事值得动一动：
-
-- **赵景明回了你**：说周日在城里，念叨着想量量后车门能开多大（这基本就是把门敞开等你约了）
-- **周明转了出海长文**：配文愁明年东南亚建厂隐性账，我替你把正文啃完了，核心卡在 **越南电价涨 18%** 和 **本地 ERP 税务审计**
-- **陈雨桐问补电**：下周带娃自驾往北，问哪段下高速好补电——标准的“递枕头”时机
-
-顺带一乐：昨晚 5 条硬广直接跳过；倒是 **王总** 又去海钓“空军”了还嘴硬说风大，空了也能顺嘴逗他一句。想先从谁下手？`,
-    chips: [
-      { id: 'ch_like_all', label: '👍 给这 3 位都点个赞', action: 'batch_like_3', done: false, doneText: '✓ 已给 3 位点赞' },
-      { id: 'ch_zhao', label: '给赵景明拟私信', action: 'draft_zhao', done: false, doneText: '✓ 已拟私信' },
-      { id: 'ch_zhou_art', label: '看周明长文要点', action: 'read_zhou_article', done: false, doneText: '✓ 已看要点' },
-      { id: 'ch_chen', label: '给陈雨桐拟评论', action: 'draft_chen', done: false, doneText: '✓ 已拟评论' },
-      { id: 'ch_wang_fun', label: '😂 顺手逗一下王总', action: 'draft_wang_joke', done: false, doneText: '✓ 已拟调侃' }
-    ]
-  };
-}
-
-function startDailyRichScene(appendOnly = false) {
-  stopAllTimers();
-  setActiveTab('daily_rich');
-  state.connState = 'active';
-  document.getElementById('status-clock').textContent = state.reportTime;
-  setStatusSub(`留意 ${getScopeCount()} 位`);
-  if (!appendOnly) state.messages = [];
-  state.messages.push({ id: 'ts_dr_' + Date.now(), role: 'time', text: appendOnly ? `次日 ${state.reportTime}` : `今天 ${state.reportTime}` });
-  state.messages.push(buildRichDailyMessage());
-  render(); scrollBottom();
-}
-
-function startDailyQuietScene() {
-  stopAllTimers();
-  setActiveTab('daily_quiet');
-  state.connState = 'active';
-  document.getElementById('status-clock').textContent = state.reportTime;
-  setStatusSub(`留意 ${getScopeCount()} 位`);
-  state.messages = [
-    { id: 'ts_dq', role: 'time', text: `今天 ${state.reportTime}` },
-    {
-      id: 'b_quiet',
-      role: 'ai_chips',
-      text: `早，昨晚关注的 **${getScopeCount()} 位** 客户里没啥正经商机（4 条硬广我直接跳过了），不过挑出两个挺有意思的小彩蛋：
-
-- **王总又去海钓“空军”了**：配文嘴硬说「今天鱼口不错，就是风太大」，放大看他桶里干干净净的——老客之间开句这种玩笑，比发十条节日群发管用
-- **今早冷空气刷屏**：圈里已经有 **3 位客户** 在转降温段子和吐槽早起难，今天跟人搭话顺嘴聊两句天气，比直接问「最近忙不忙」自然多了
-
-今天不用绷着刷朋友圈，想顺手逗一下王总吗？`,
-      chips: [
-        { id: 'ch_wang_joke', label: '😂 给王总开句玩笑', action: 'draft_wang_joke', done: false, doneText: '✓ 已拟 3 句调侃' },
-        { id: 'ch_wang_like', label: '👍 给他点个赞就行', action: 'quick_like_wang', done: false, doneText: '✓ 已给王总点赞' },
-        { id: 'ch_cold', label: '看看谁最久没联系', action: 'show_cold_leads', done: false, doneText: '✓ 已列出老客' }
-      ]
-    }
-  ];
-  render();
-}
-
-function startDailyDay4Scene() {
-  stopAllTimers();
-  setActiveTab('daily_day4');
-  state.connState = 'active';
-  document.getElementById('status-clock').textContent = state.reportTime;
-  setStatusSub(`留意 ${getScopeCount()} 位`);
-  state.messages = [
-    { id: 'ts_d4', role: 'time', text: `第 4 天 · ${state.reportTime}` },
-    {
-      id: 'b_day4',
-      role: 'ai_chips',
-      text: `连着 3 天大伙儿朋友圈都静悄悄的，像约好了一起潜水一样。不过我把这 4 天大家 **暗戳戳在关注的事** 拢了一下：
-
-- **制造大客户 · 周明**：表面一声不吭，背地里连着 3 天点赞东南亚电价和税务审计的视频号，明年建厂的算盘珠子我都快听见响了
-- **已成交老客 · 林疏影**：45 天没联系，昨晚发了句娃期末升学的感叹，语气里一半骄傲一半想放假，最适合轻巧夸一句暖暖场
-
-背景料和切入点我都替你备齐了，今天先去“捞”哪一位？`,
-      chips: [
-        { id: 'ch_d4_like', label: '👍 给这 2 位点个赞', action: 'batch_like_2', done: false, doneText: '✓ 已给 2 位点赞' },
-        { id: 'ch_d4_zhou', label: '给周明拟评论', action: 'draft_zhou', done: false, doneText: '✓ 已拟周明评论' },
-        { id: 'ch_d4_lin', label: '给林疏影暖个场', action: 'draft_lin', done: false, doneText: '✓ 已拟林疏影评论' }
-      ]
-    }
-  ];
-  render();
-}
-
-function startVipAlertScene() {
-  stopAllTimers();
-  setActiveTab('vip_alert');
-  state.connState = 'active';
-  document.getElementById('status-clock').textContent = '14:22';
-  setStatusSub('重点提醒');
-  state.messages = [
-    { id: 'ts_va', role: 'time', text: '刚刚 14:22' },
-    {
-      id: 'b_vip_alert',
-      role: 'ai_chips',
-      text: `叮，重点客户 **周明** 刚发朋友圈了！转了篇《东南亚建厂隐性成本复盘》，配文一句「明年预算要重算了」，隔着屏幕都能闻到焦虑味。
-
-我替你把正文速读完了，真正卡他脖子的是 **越南电价涨 18%** 和 **本地 ERP 税务审计**——正好撞在咱们拿手的点上。要不要趁热接个话？`,
-      chips: [
-        { id: 'ch_va_like', label: '👍 先点个赞', action: 'quick_like_zhou', done: false, doneText: '✓ 已给周明点赞' },
-        { id: 'ch_va_draft', label: '✍️ 拟 3 条评论', action: 'draft_zhou', done: false, doneText: '✓ 已拟 3 条评论' },
-        { id: 'ch_va_art', label: '看文章要点', action: 'read_zhou_article', done: false, doneText: '✓ 已看文章要点' }
-      ]
-    }
-  ];
-  render();
-}
-
-function startDisconnectScene() {
-  stopAllTimers();
-  setActiveTab('disconnect');
-  state.connState = 'disconnected';
-  state.isReconnect = true;
-  document.getElementById('status-clock').textContent = '11:05';
-  setStatusSub('微信已断开');
-  state.messages = [
-    { id: 'ts_dc', role: 'time', text: '今天 11:05' },
-    {
-      id: 'b_dc',
-      role: 'ai_actions',
-      text: `刚才发现你的微信「张航」掉线了，可能是手机端退出或换了设备登录。\n\n你的 **${getScopeCount()} 位关注名单**、重点客户和 **${state.reportTime} 早报时间** 都好好留着，不用重选，重新扫码连上就能接着跑：`,
-      buttons: [
-        { id: 'act_reconn', label: '重新扫码连接微信', sub: '连上后自动恢复全部设置', action: 'start_connect', done: false, doneText: '已发起重新扫码' }
-      ]
-    }
-  ];
-  render();
-}
-
-// Interactive Draft / Article / Like Handlers
-function pushDraftBubble(draftKey, rewriteCasual = false) {
-  const bank = DRAFT_BANK[draftKey];
-  if (!bank) return;
-  state.lastDraftKey = draftKey;
-  const opts = rewriteCasual
-    ? bank.options.map(o => ({ tag: o.tag + ' · 更口语', text: o.text.replace(/赵总|周总|林姐/g, m => m).replace(/。$/, '～') }))
-    : bank.options;
-  state.messages.push({
-    id: 'draft_' + Date.now(),
-    role: 'ai_drafts',
-    target: bank.target,
-    channel: bank.channel,
-    intro: rewriteCasual ? `按你说的调得更自然口语了一点，你看看哪句顺手：` : bank.intro,
-    options: opts,
-    sentIdx: null,
-    alsoLike: bank.channel.includes('评论')
-  });
-  render(); scrollBottom();
-}
-
-function openArticleSheet() {
-  openSheet(`
-    <div class="space-y-4">
-      <div>
-        <div class="text-[11.5px] text-neutral-400">周明转发 · 公众号长文深读</div>
-        <div class="text-[17px] font-semibold text-[#111111] mt-1">《东南亚建厂隐性成本复盘》</div>
-      </div>
-      <div class="p-3.5 rounded-2xl bg-[#EFEFF1] text-[13.5px] leading-relaxed text-[#111111] space-y-2">
-        <div><strong>1. 越南工业电价</strong>：近 12 个月累计上调 <strong>18%</strong>，精密加工夜班能耗占比超预期。</div>
-        <div><strong>2. 本地 ERP 税务审计</strong>：跨境关联交易凭证要求趋严，多家工厂因系统未对齐被要求补账。</div>
-        <div><strong>3. 破冰切入点</strong>：周明配文提到「明年预算重算」，顺着电价和审计两个硬点搭话最自然。</div>
-      </div>
-      <div class="space-y-2">
-        <button id="art-to-draft" class="tactile w-full py-3 rounded-full bg-[#111111] text-white text-[14px] font-medium">顺着这两个点，给我拟 3 条评论</button>
-        <button id="art-close" class="tactile w-full py-2 text-xs text-neutral-400 hover:text-neutral-800">先收起来</button>
-      </div>
-    </div>
-  `);
-  document.getElementById('art-to-draft').addEventListener('click', () => {
-    closeSheet();
-    state.messages.push({ id: 'u_art_' + Date.now(), role: 'user', text: '顺着这两个点，帮我给周明拟 3 条评论' });
-    pushDraftBubble('zhou_comment');
-  });
-  document.getElementById('art-close').addEventListener('click', closeSheet);
-}
-
-function markButtonDone(msgId, btnId) {
-  const m = state.messages.find(x => x.id === msgId);
-  if (!m || !m.buttons) return;
-  const b = m.buttons.find(x => x.id === btnId);
-  if (b) b.done = true;
-}
-
-function markChipDone(msgId, chipId) {
-  const m = state.messages.find(x => x.id === msgId);
-  if (!m || !m.chips) return;
-  const c = m.chips.find(x => x.id === chipId);
-  if (c) c.done = true;
-}
-
-// ==========================================
-// RENDER ENGINE (Unified Bubble + White Action Buttons)
+// RENDER ENGINE
 // ==========================================
 function render() {
   const stream = document.getElementById('chat-stream');
   stream.innerHTML = state.messages.map(m => {
-    if (m.role === 'time') {
-      return `<div class="text-center text-[12px] text-neutral-400 py-1.5">${m.text}</div>`;
-    }
-    if (m.role === 'user') {
-      return `<div class="flex justify-end msg-spring"><div class="user-bubble px-4 py-3 text-[15px] leading-[1.55] max-w-[82%]">${m.text}</div></div>`;
-    }
-    if (m.role === 'ai') {
-      return `<div class="flex justify-start msg-spring"><div class="muse-bubble md-body px-4 py-3.5 text-[15px] leading-[1.6] max-w-[90%]">${renderMarkdown(m.text)}</div></div>`;
-    }
+    if (m.role === 'time') return `<div class="text-center text-[12px] text-neutral-400 py-1">${m.text}</div>`;
+    if (m.role === 'user') return `<div class="flex justify-end msg-spring"><div class="user-bubble px-4 py-3 text-[14.5px] leading-[1.55] max-w-[82%]">${m.text}</div></div>`;
+    if (m.role === 'ai') return `<div class="flex justify-start msg-spring"><div class="muse-bubble md-body px-4 py-3.5 text-[14.5px] leading-[1.6] max-w-[90%]">${renderMarkdown(m.text)}</div></div>`;
 
-    // Unified AI Bubble + 1 or more Distinct White Action Buttons
-    if (m.role === 'ai_actions') {
-      return `
-        <div class="flex justify-start msg-spring">
-          <div class="muse-bubble md-body px-4 py-3.5 text-[15px] leading-[1.6] max-w-[90%] space-y-3">
-            <div>${renderMarkdown(m.text)}</div>
-            <div class="space-y-2">
-              ${m.buttons.map(b => `
-                <button data-act-btn="${m.id}:${b.id}:${b.action}" ${b.done ? 'disabled' : ''} class="inner-action-btn w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 ${b.done ? 'opacity-60' : ''}">
-                  <div>
-                    <div class="text-[14px] font-medium text-[#111111]">${b.done ? `✓ ${b.doneText}` : b.label}</div>
-                    ${!b.done && b.sub ? `<div class="text-[12px] text-neutral-500 mt-0.5">${b.sub}</div>` : ''}
-                  </div>
-                  ${b.done ? '' : '<span class="text-[#111111] text-[15px] shrink-0">→</span>'}
-                </button>
-              `).join('')}
+    // SINGLE IN-PLACE MORPHING AUTH BUBBLE (Covers QR prep -> QR -> Scanned -> Verify -> Logged In & Sync -> Pick Scope!)
+    if (m.role === 'auth_live') {
+      let innerHtml = '';
+      if (m.subMode === 'wait') {
+        const pct = Math.min(100, Math.max(10, m.pct || 15));
+        let stageSvg = '';
+        if (m.waitKind === 'qr_prep') {
+          stageSvg = `
+            <svg viewBox="0 0 220 42" class="w-full h-[38px]">
+              <g transform="translate(8, 2)">
+                <rect x="2" y="12" width="5" height="9" rx="2.5" fill="#18181B"/>
+                <rect class="ear-breath" x="3" y="14" width="2.4" height="5" rx="1.2" fill="#FEF08A"/>
+                <rect x="11" y="24" width="13" height="12" rx="5.5" fill="#18181B"/>
+                <ellipse cx="19" cy="17" rx="12" ry="11" fill="#202024"/>
+                <ellipse cx="21" cy="17" rx="3.4" ry="4.4" fill="#FFFFFF"/><ellipse cx="27.5" cy="17.5" rx="3.1" ry="4.1" fill="#FFFFFF"/>
+                <g class="pupil-scan"><circle cx="22.2" cy="17.2" r="1.4" fill="#111111"/><circle cx="28.4" cy="17.7" r="1.3" fill="#111111"/></g>
+              </g>
+              <line x1="52" y1="21" x2="146" y2="21" stroke="#E4E4E7" stroke-width="1.2" stroke-dasharray="3 3"/>
+              <g class="perf-link-beam" transform="translate(52, 16)">
+                <rect x="0" y="0" width="24" height="10" rx="5" fill="#18181B"/>
+                <line x1="6" y1="5" x2="18" y2="5" stroke="#FEF08A" stroke-width="1.6" stroke-linecap="round"/>
+              </g>
+              <g class="perf-qr-box" transform="translate(158, 6)">
+                <rect x="0" y="0" width="30" height="30" rx="7" fill="#FFFFFF" stroke="#18181B" stroke-width="1.4"/>
+                <rect x="5" y="5" width="7" height="7" rx="1.5" fill="#18181B"/><rect x="18" y="5" width="7" height="7" rx="1.5" fill="#18181B"/>
+                <rect x="5" y="18" width="7" height="7" rx="1.5" fill="#18181B"/><rect x="18" y="18" width="7" height="7" rx="1.5" fill="#F59E0B"/>
+              </g>
+            </svg>`;
+        } else if (m.waitKind === 'login_verify') {
+          stageSvg = `
+            <svg viewBox="0 0 220 42" class="w-full h-[38px]">
+              <g transform="translate(8, 2)">
+                <rect x="10" y="24" width="13" height="12" rx="5.5" fill="#18181B"/>
+                <ellipse cx="18" cy="17" rx="12" ry="11" fill="#202024"/>
+                <ellipse cx="19" cy="17" rx="3.4" ry="4.4" fill="#FFFFFF"/><ellipse cx="25.5" cy="17.5" rx="3.1" ry="4.1" fill="#FFFFFF"/>
+                <circle cx="20.2" cy="17.2" r="1.4" fill="#111111"/><circle cx="26.3" cy="17.7" r="1.3" fill="#111111"/>
+                <rect x="29" y="12" width="5" height="9" rx="2.5" fill="#18181B"/>
+                <rect class="ear-breath" x="30.8" y="14" width="2.4" height="5" rx="1.2" fill="#FEF08A"/>
+              </g>
+              <line x1="52" y1="21" x2="156" y2="21" stroke="#E4E4E7" stroke-width="1.3"/>
+              <g class="perf-link-beam" transform="translate(52, 16)"><circle cx="5" cy="5" r="4" fill="#10B981"/></g>
+              <rect x="160" y="9" width="44" height="24" rx="8" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="1.2"/>
+              <path d="M175 21 L180 26 L190 16" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>`;
+        } else {
+          stageSvg = `
+            <svg viewBox="0 0 220 42" class="w-full h-[38px]">
+              <g transform="translate(8, 2)">
+                <rect x="2" y="12" width="5" height="9" rx="2.5" fill="#18181B"/>
+                <rect class="ear-breath" x="3" y="14" width="2.4" height="5" rx="1.2" fill="#FEF08A"/>
+                <rect x="11" y="24" width="13" height="12" rx="5.5" fill="#18181B"/>
+                <ellipse cx="19" cy="17" rx="12" ry="11" fill="#202024"/>
+                <ellipse cx="21" cy="17" rx="3.4" ry="4.4" fill="#FFFFFF"/><ellipse cx="27.5" cy="17.5" rx="3.1" ry="4.1" fill="#FFFFFF"/>
+                <g class="pupil-scan"><circle cx="22.2" cy="17.2" r="1.4" fill="#111111"/><circle cx="28.4" cy="17.7" r="1.3" fill="#111111"/></g>
+              </g>
+              <rect class="perf-w1" x="62" y="7" width="138" height="8" rx="4" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="1"/>
+              <rect class="perf-w2" x="70" y="17" width="130" height="8" rx="4" fill="#FFFFFF" stroke="#D4D4D8" stroke-width="1"/>
+              <rect class="perf-w3" x="78" y="27" width="122" height="8" rx="4" fill="#18181B"/>
+            </svg>`;
+        }
+        innerHtml = `
+          <div class="inner-surface p-3 space-y-2">
+            ${stageSvg}
+            <div class="h-[2px] rounded-full shimmer-rail"><div class="shimmer-fill rounded-full" style="width:${pct}%"></div></div>
+            <div class="flex items-center justify-between gap-2 text-[11.5px]">
+              <span class="text-neutral-600 truncate">${m.caption}</span>
+              <span class="text-neutral-400 tabular-nums shrink-0">${pct}%</span>
             </div>
-          </div>
-        </div>
-      `;
-    }
-
-    // Pure Text AI Bubble + Lightweight External Single-Line Chips (Daily Reports & Alerts)
-    if (m.role === 'ai_chips') {
-      return `
-        <div class="flex flex-col items-start gap-2 msg-spring">
-          <div class="muse-bubble md-body px-4 py-3.5 text-[15px] leading-[1.6] max-w-[90%]">${renderMarkdown(m.text)}</div>
-          <div class="flex flex-wrap items-center gap-1.5 max-w-[92%] pl-0.5">
-            ${m.chips.map(c => `
-              <button data-chip-btn="${m.id}:${c.id}:${c.action}" ${c.done ? 'disabled' : ''} class="light-chip px-3 py-1.5 text-[12.5px] leading-none ${c.done ? 'opacity-55 text-emerald-700 border-emerald-200 bg-emerald-50/40' : ''}">
-                ${c.done ? c.doneText : c.label}
-              </button>
-            `).join('')}
-          </div>
-        </div>
-      `;
-    }
-
-    // Unified AI Bubble + 3-Style Comment / DM Options (with default "同时点赞" for comments)
-    if (m.role === 'ai_drafts') {
-      const isComment = m.channel.includes('评论');
-      const locked = m.sentIdx !== null;
-      return `
-        <div class="flex justify-start msg-spring">
-          <div class="muse-bubble md-body px-4 py-3.5 text-[15px] leading-[1.6] max-w-[92%] space-y-2.5">
-            <div>${renderMarkdown(m.intro)}</div>
-            <div class="space-y-2">
-              ${m.options.map((o, idx) => {
-                const isSent = m.sentIdx === idx;
-                return `
-                  <div class="inner-surface p-3 space-y-1.5 ${locked && !isSent ? 'opacity-45' : ''}">
-                    <div class="text-[11.5px] font-medium text-neutral-400">${o.tag}</div>
-                    <div class="text-[14px] text-[#111111] leading-[1.55]">${o.text}</div>
-                    <div class="pt-0.5">
-                      ${isSent
-                        ? `<span class="text-[12px] font-medium text-emerald-700">✓ ${isComment && m.alsoLike ? '已发出评论并顺手点赞' : `已通过微信发出（${m.channel}）`}</span>`
-                        : locked
-                          ? `<span class="text-[11.5px] text-neutral-300">—</span>`
-                          : `<button data-send-draft="${m.id}:${idx}" class="text-[12.5px] font-medium text-[#111111] underline underline-offset-4 hover:opacity-60 tactile">${isComment && m.alsoLike ? '发这句（顺带点赞）' : '发这句'}</button>`
-                      }
-                    </div>
-                  </div>
-                `;
-              }).join('')}
+          </div>`;
+      } else if (m.subMode === 'qr') {
+        const isExp = m.qrStatus === 'expired';
+        innerHtml = `
+          <div class="inner-surface p-3.5 space-y-3">
+            <div class="flex items-center justify-between text-[12px]">
+              <span class="font-medium text-[#111111]">${isExp ? '登录码已过期' : '微信登录二维码'}</span>
+              ${!isExp ? `<span id="qr-cd-auth_live" class="text-neutral-500">有效期 03:00</span>` : ''}
             </div>
-            ${isComment && !locked ? `
-              <label class="flex items-center gap-2 pt-0.5 text-[12.5px] text-neutral-600 cursor-pointer select-none">
-                <input type="checkbox" data-toggle-alsolike="${m.id}" ${m.alsoLike ? 'checked' : ''} class="w-3.5 h-3.5 accent-[#111111] rounded">
-                <span>发评论时顺带给这条朋友圈点个赞</span>
-              </label>
+            <div class="bg-[#FAFAFB] rounded-[12px] py-3 flex flex-col items-center justify-center relative">
+              <svg viewBox="0 0 100 100" class="w-32 h-32 ${isExp ? 'opacity-20' : 'opacity-95'}">
+                <rect x="6" y="6" width="26" height="26" rx="4" fill="none" stroke="#111111" stroke-width="5"/><rect x="14" y="14" width="10" height="10" rx="1.5" fill="#111111"/>
+                <rect x="68" y="6" width="26" height="26" rx="4" fill="none" stroke="#111111" stroke-width="5"/><rect x="76" y="14" width="10" height="10" rx="1.5" fill="#111111"/>
+                <rect x="6" y="68" width="26" height="26" rx="4" fill="none" stroke="#111111" stroke-width="5"/><rect x="14" y="76" width="10" height="10" rx="1.5" fill="#111111"/>
+                <rect x="42" y="42" width="16" height="16" rx="3" fill="#111111"/><rect x="70" y="70" width="18" height="18" rx="2" fill="#111111"/>
+              </svg>
+              ${isExp ? `<button data-qr-retry class="absolute px-4 py-2 rounded-full bg-[#111111] text-white text-xs font-medium tactile">重新获取二维码</button>` : ''}
+            </div>
+            ${!isExp ? `
+              <div class="flex items-center justify-between text-[12.5px]">
+                <button data-qr-share class="font-medium text-[#111111] underline underline-offset-4">转发二维码</button>
+                <button data-qr-scan="auth_live" class="px-3.5 py-1.5 rounded-full bg-[#111111] text-white text-xs font-medium tactile">模拟：已扫码</button>
+              </div>
             ` : ''}
+          </div>`;
+      } else if (m.subMode === 'action') {
+        innerHtml = `
+          <button data-act="${m.id}:${m.action}" ${m.btnDone ? 'disabled' : ''} class="inner-action-btn w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 ${m.btnDone ? 'opacity-60' : ''}">
+            <div>
+              <div class="text-[14px] font-medium text-[#111111]">${m.btnDone ? `✓ ${m.btnDoneText}` : m.btnLabel}</div>
+              ${!m.btnDone && m.btnSub ? `<div class="text-[11.5px] text-neutral-500 mt-0.5">${m.btnSub}</div>` : ''}
+            </div>
+            ${m.btnDone ? '' : '<span class="text-[#111111] text-[15px] shrink-0">→</span>'}
+          </button>`;
+      }
+
+      return `
+        <div class="flex justify-start">
+          <div class="muse-bubble md-body px-4 py-3.5 text-[14.5px] leading-[1.6] w-[90%] space-y-3">
+            <div class="text-[11px] font-medium text-neutral-400 tracking-wide">${m.phase}</div>
+            <div>${renderMarkdown(m.text)}</div>
+            ${innerHtml}
           </div>
         </div>
       `;
     }
 
-    // Unified AI Bubble + Embedded Login QR
+    if (m.role === 'ai_action') {
+      return `
+        <div class="flex justify-start msg-spring">
+          <div class="muse-bubble md-body px-4 py-3.5 text-[14.5px] leading-[1.6] max-w-[90%] space-y-3">
+            <div>${renderMarkdown(m.text)}</div>
+            <button data-act="${m.id}:${m.action}" ${m.done ? 'disabled' : ''} class="inner-action-btn w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 ${m.done ? 'opacity-60' : ''}">
+              <div>
+                <div class="text-[14px] font-medium text-[#111111]">${m.done ? `✓ ${m.doneText}` : m.btnLabel}</div>
+                ${!m.done && m.btnSub ? `<div class="text-[11.5px] text-neutral-500 mt-0.5">${m.btnSub}</div>` : ''}
+              </div>
+              ${m.done ? '' : '<span class="text-[#111111] text-[15px] shrink-0">→</span>'}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
     if (m.role === 'ai_qr') {
-      const isLoad = m.status === 'loading';
       const isExp = m.status === 'expired';
       const isScanned = m.status === 'scanned';
       return `
         <div class="flex justify-start msg-spring">
-          <div class="muse-bubble md-body px-4 py-3.5 text-[15px] leading-[1.6] max-w-[90%] space-y-3">
+          <div class="muse-bubble md-body px-4 py-3.5 text-[14.5px] leading-[1.6] max-w-[90%] space-y-3">
             <div>${renderMarkdown(m.text)}</div>
             <div class="inner-surface p-3.5 space-y-3">
               <div class="flex items-center justify-between text-[12px]">
-                <span class="font-medium text-[#111111]">${isLoad ? '生成二维码中...' : isExp ? '二维码已过期' : isScanned ? '✓ 扫码已确认' : '微信登录二维码'}</span>
-                ${m.status === 'active' ? `<span id="qr-countdown-${m.id}" class="text-neutral-500">有效期 02:58</span>` : ''}
+                <span class="font-medium text-[#111111]">${isExp ? '登录码已过期' : isScanned ? '✓ 扫码已确认' : '微信登录二维码'}</span>
+                ${m.status === 'active' ? `<span id="qr-cd-${m.id}" class="text-neutral-500">有效期 03:00</span>` : ''}
               </div>
-              <div class="bg-[#FAFAFB] rounded-[12px] py-3.5 flex flex-col items-center justify-center relative">
+              <div class="bg-[#FAFAFB] rounded-[12px] py-3 flex flex-col items-center justify-center relative">
                 <svg viewBox="0 0 100 100" class="w-32 h-32 ${m.status !== 'active' ? 'opacity-20' : 'opacity-95'}">
                   <rect x="6" y="6" width="26" height="26" rx="4" fill="none" stroke="#111111" stroke-width="5"/><rect x="14" y="14" width="10" height="10" rx="1.5" fill="#111111"/>
                   <rect x="68" y="6" width="26" height="26" rx="4" fill="none" stroke="#111111" stroke-width="5"/><rect x="76" y="14" width="10" height="10" rx="1.5" fill="#111111"/>
                   <rect x="6" y="68" width="26" height="26" rx="4" fill="none" stroke="#111111" stroke-width="5"/><rect x="14" y="76" width="10" height="10" rx="1.5" fill="#111111"/>
-                  <rect x="42" y="12" width="8" height="8" fill="#111111"/><rect x="54" y="24" width="8" height="8" fill="#111111"/>
-                  <rect x="42" y="42" width="16" height="16" rx="3" fill="#111111"/><rect x="66" y="42" width="8" height="8" fill="#111111"/>
-                  <rect x="42" y="68" width="10" height="10" fill="#111111"/><rect x="72" y="72" width="18" height="18" rx="2" fill="#111111"/>
+                  <rect x="42" y="42" width="16" height="16" rx="3" fill="#111111"/><rect x="70" y="70" width="18" height="18" rx="2" fill="#111111"/>
                 </svg>
-                ${isLoad ? `<div class="absolute text-xs text-neutral-500">云端准备中...</div>` : ''}
                 ${isExp ? `<button data-qr-retry class="absolute px-4 py-2 rounded-full bg-[#111111] text-white text-xs font-medium tactile">重新获取二维码</button>` : ''}
-                ${isScanned ? `<div class="absolute text-xs font-medium text-emerald-700">请在微信中确认登录</div>` : ''}
+                ${isScanned ? `<div class="absolute text-xs font-medium text-emerald-700">请在手机微信确认登录</div>` : ''}
               </div>
               ${m.status === 'active' ? `
-                <div class="flex items-center justify-between pt-0.5 text-[12.5px]">
-                  <button data-qr-share class="font-medium text-[#111111] underline underline-offset-4 hover:opacity-65">转发二维码</button>
+                <div class="flex items-center justify-between text-[12.5px]">
+                  <button data-qr-share class="font-medium text-[#111111] underline underline-offset-4">转发二维码</button>
                   <button data-qr-scan="${m.id}" class="px-3.5 py-1.5 rounded-full bg-[#111111] text-white text-xs font-medium tactile">模拟：已扫码</button>
                 </div>
               ` : ''}
@@ -1150,11 +1091,10 @@ function render() {
       `;
     }
 
-    // Unified AI Bubble + Embedded Account Confirm Surface
     if (m.role === 'ai_account') {
       return `
         <div class="flex justify-start msg-spring">
-          <div class="muse-bubble md-body px-4 py-3.5 text-[15px] leading-[1.6] max-w-[90%] space-y-3">
+          <div class="muse-bubble md-body px-4 py-3.5 text-[14.5px] leading-[1.6] max-w-[90%] space-y-3">
             <div>${renderMarkdown(m.text)}</div>
             <div class="inner-surface p-3.5 space-y-3">
               <div class="flex items-center gap-3">
@@ -1168,7 +1108,7 @@ function render() {
                 ? `<div class="text-xs font-medium text-emerald-700">✓ 已确认使用此微信账号</div>`
                 : `<div class="flex items-center gap-2">
                     <button data-acc-ok="${m.id}" class="flex-1 py-2 rounded-full bg-[#111111] text-white text-xs font-medium tactile">就是这个号，继续</button>
-                    <button data-acc-switch class="px-3.5 py-2 rounded-full bg-[#EFEFF1] text-neutral-700 text-xs font-medium tactile">换号</button>
+                    <button data-acc-sw class="px-3.5 py-2 rounded-full bg-[#EFEFF1] text-neutral-700 text-xs font-medium tactile">换号</button>
                   </div>`
               }
             </div>
@@ -1177,120 +1117,160 @@ function render() {
       `;
     }
 
-    // Unified AI Bubble: Sync Progress -> Live Transitions into Pick Scope Button
-    if (m.role === 'ai_sync_scope') {
-      const doneAll = !m.failed && m.step >= 3;
+
+    if (m.role === 'daily_brief') {
+      const suggestionsHtml = (m.suggestions && m.suggestions.length) ? `
+        <div class="flex flex-col items-start gap-1.5 mt-2 pl-1">
+          ${m.suggestions.slice(0, 3).map((s, idx) => `
+            <button data-suggest-msg="${m.id}" data-suggest-idx="${idx}" class="suggest-chip-soft tactile inline-flex items-center gap-1.5 text-left">
+              <span>${s}</span>
+              <i data-lucide="arrow-up-right" class="w-3 h-3 text-neutral-400"></i>
+            </button>
+          `).join('')}
+        </div>
+      ` : '';
       return `
-        <div class="flex justify-start msg-spring">
-          <div class="muse-bubble md-body px-4 py-3.5 text-[15px] leading-[1.6] max-w-[90%] space-y-3">
-            <div class="inner-surface px-3.5 py-2.5 space-y-1.5 text-[13px]">
-              <div class="flex items-center justify-between">
-                <span class="text-neutral-700">连接微信「张航」</span>
-                <span class="text-emerald-700 text-xs font-medium">✓ 已连上</span>
+        <div class="flex flex-col items-start msg-spring">
+          <div class="muse-bubble px-4 py-3.5 text-[14.5px] leading-[1.62] max-w-[92%] space-y-3">
+            <!-- Collapsible Top Analysis Trace (Preserved from Original) -->
+            <div>
+              <button data-toggle-trace="${m.id}" class="inline-flex items-center gap-1.5 text-[12px] text-neutral-500 bg-white/75 px-2.5 py-1 rounded-full shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.06)] tactile">
+                <span>已扫完 88 位客户动态 · 深读 1 篇长文 · 跳过 5 条硬广</span>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform ${m.traceOpen ? 'rotate-180' : ''}"></i>
+              </button>
+              ${m.traceOpen ? `
+                <div class="mt-2 px-3 py-2 rounded-xl bg-white/70 text-[12px] text-neutral-600 space-y-1 leading-relaxed">
+                  <div>1. 扫描 88 位关注客户近 12 小时朋友圈，过滤掉 5 条公司硬广与微商转发</div>
+                  <div>2. 点开周明转发的《东南亚建厂隐性成本复盘》（3,800 字），提炼出电价与税务审计卡点</div>
+                  <div>3. 顺手捕捉到王总海钓“空军”小彩蛋，按优先级整理成早报</div>
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Overall Summary -->
+            <p class="m-0 text-[#111111]">早，今天朋友圈替你扫完啦。整体有 <strong>3 件真事值得动一动</strong>，建议优先先回 <strong>赵景明</strong> 和 <strong>周明</strong>——一个主动递了见面窗口，一个正卡在具体业务痛点上。</p>
+
+            <!-- Tier 1: VIP Customers -->
+            <div class="space-y-2">
+              <div class="text-[11.5px] font-semibold text-neutral-500 tracking-wide">重点先看 · 重要客户</div>
+
+              <div class="inner-surface px-3.5 py-3 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[14.5px] font-semibold text-[#111111]">赵景明</span>
+                    <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#18181B] text-white">重要</span>
+                  </div>
+                  <span class="text-[11.5px] text-neutral-400">昨夜 22:10</span>
+                </div>
+                <p class="m-0 text-[13.8px] text-neutral-800 leading-[1.58]">刚回复了你之前的朋友圈，说周日在城里，还念叨着想量量后车门能开多大。</p>
+                <div class="pl-2.5 border-l-2 border-neutral-300 text-[13px] text-neutral-600 leading-[1.52]"><strong>判断：</strong>这基本就是把门敞开等你约了，趁早顺着回一句敲定周日见面最稳。</div>
               </div>
-              <div class="flex items-center justify-between">
-                <span class="text-neutral-700">读取联系人（120 位）</span>
-                <span class="text-xs font-medium ${m.step >= 2 ? 'text-emerald-700' : 'text-neutral-400'}">${m.step >= 2 ? '✓ 已完成' : '同步中...'}</span>
-              </div>
-              <div class="flex items-center justify-between">
-                <span class="text-neutral-700">读取微信标签（4 组）</span>
-                <span class="text-xs font-medium ${m.failed ? 'text-rose-600' : m.step >= 3 ? 'text-emerald-700' : 'text-neutral-400'}">${m.failed ? '读取超时' : m.step >= 3 ? '✓ 已完成' : '同步中...'}</span>
+
+              <div class="inner-surface px-3.5 py-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[14.5px] font-semibold text-[#111111]">周明</span>
+                    <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#18181B] text-white">重要</span>
+                  </div>
+                  <span class="text-[11.5px] text-neutral-400">昨天 19:30</span>
+                </div>
+                <p class="m-0 text-[13.8px] text-neutral-800 leading-[1.58]">转发了一篇出海长文，配文愁明年东南亚建厂的隐性账。我替你把正文啃完了，核心卡在 <strong>越南电价涨 18%</strong> 和 <strong>本地 ERP 税务审计</strong>。</p>
+                <button data-open-article="zhouming" class="w-full text-left px-3 py-2 rounded-xl bg-[#F5F5F7] hover:bg-[#ECECF0] flex items-center justify-between gap-2 transition-colors">
+                  <div>
+                    <div class="text-[11px] text-neutral-400">公众号 · 制造出海观察</div>
+                    <div class="text-[13px] font-medium text-[#111111] mt-0.5">《东南亚建厂隐性成本复盘：容易漏算的 3 笔账》</div>
+                  </div>
+                  <span class="text-[11.5px] font-medium text-blue-600 shrink-0">读要点 ↗</span>
+                </button>
+                <div class="pl-2.5 border-l-2 border-neutral-300 text-[13px] text-neutral-600 leading-[1.52]"><strong>切入点：</strong>不用泛泛安慰，直接顺着“本地税务审计”聊你们踩过的坑，他一眼就知道你懂行。</div>
               </div>
             </div>
 
-            ${m.failed ? `
-              <div>微信还连着，刚才拉取标签超时了，不用重新扫码，直接重试就行：</div>
-              <button data-sync-retry class="w-full py-2.5 rounded-full bg-[#111111] text-white text-xs font-medium tactile">重试同步标签</button>
-            ` : ''}
-
-            ${doneAll ? `
-              <div>同步好了，读到 <strong>4 个微信标签</strong>（120 位好友）。你想让我先盯着哪几组？不选的亲友和同事我完全不看：</div>
-              <button data-act-btn="${m.id}:sync_sc:open_scope_picker" ${m.scopeDone ? 'disabled' : ''} class="inner-action-btn w-full px-3.5 py-3 text-left flex items-center justify-between gap-3 ${m.scopeDone ? 'opacity-60' : ''}">
-                <div>
-                  <div class="text-[14px] font-medium text-[#111111]">${m.scopeDone ? '✓ 已选好关注分组' : '按微信标签选关注客户'}</div>
-                  ${!m.scopeDone ? '<div class="text-[12px] text-neutral-500 mt-0.5">默认推荐：意向 · 制造大客户 · 老客（自动去重）</div>' : ''}
+            <!-- Tier 2: Worth Following Up -->
+            <div class="space-y-2">
+              <div class="text-[11.5px] font-semibold text-neutral-500 tracking-wide">顺手推进</div>
+              <div class="inner-surface px-3.5 py-2.5">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-[14px] font-semibold text-[#111111]">陈雨桐</span>
+                  <span class="text-[11.5px] text-neutral-400">昨天 16:15</span>
                 </div>
-                ${m.scopeDone ? '' : '<span class="text-[#111111] text-[15px] shrink-0">→</span>'}
-              </button>
-            ` : ''}
+                <p class="m-0 text-[13.5px] text-neutral-700 leading-[1.55]">下周带娃自驾往北，问哪段下高速好补电——标准的“递枕头”时机，顺手甩两段补电攻略就能把话接上。</p>
+              </div>
+            </div>
+
+            <!-- Fun Light Touch + Ad Skipping Note -->
+            <div class="px-3 py-2.5 rounded-xl bg-white/60 text-[13.5px] text-neutral-700 leading-[1.58]">
+              <strong>顺带一乐：</strong>昨晚 <strong>5 条硬广</strong>已经直接跳过；倒是 <strong>王总</strong> 又去海钓“空军”了还嘴硬说风大，空了也能顺手点个赞、逗他一句。
+            </div>
+
+            <p class="m-0 text-[14px] text-[#111111]">要不要先给这几位点个赞，或者帮谁拟几句评论看看？现在忙的话，也可以直接说「中午 12 点提醒我回周明」。</p>
           </div>
+          ${suggestionsHtml}
         </div>
       `;
     }
 
-    // Unified AI Bubble: In-Chat Report Time
     if (m.role === 'time_options') {
       const opts = [
-        { tm: '08:00', desc: '上班路上先扫一眼' },
-        { tm: '08:30', desc: '到公司前正好看到' },
-        { tm: '09:00', desc: '开工第一件事看' }
+        { tm: '早上 08:00', desc: '上班路上先扫一眼' },
+        { tm: '晚上 20:00', desc: '晚间复盘顺手维护' },
+        { tm: '其他时间', desc: '点此在下方输入框自己输入' }
       ];
       return `
         <div class="flex justify-start msg-spring">
-          <div class="muse-bubble md-body px-4 py-3.5 text-[15px] leading-[1.6] max-w-[90%] space-y-3">
+          <div class="muse-bubble md-body px-4 py-3.5 text-[14.5px] leading-[1.6] max-w-[90%] space-y-3">
             <div>${renderMarkdown(m.intro)}</div>
             <div class="space-y-2">
-              ${opts.map(o => {
-                const picked = m.chosen === o.tm;
-                return `
-                  <button data-pick-time="${o.tm}" ${m.chosen ? 'disabled' : ''} class="inner-action-btn w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 ${m.chosen && !picked ? 'opacity-45' : ''}">
-                    <div>
-                      <span class="text-[14.5px] font-semibold text-[#111111]">${o.tm}</span>
-                      <span class="text-[12.5px] text-neutral-500 ml-1.5">${o.desc}</span>
-                    </div>
-                    ${m.chosen
-                      ? (picked ? `<span class="text-[12px] text-emerald-700 font-medium shrink-0">✓ 已选</span>` : '')
-                      : `<span class="text-[13px] font-medium text-[#111111] shrink-0">选这个</span>`
-                    }
-                  </button>
-                `;
-              }).join('')}
+              ${opts.map(o => `
+                <button data-pick-tm="${o.tm}" ${m.chosen ? 'disabled' : ''} class="inner-action-btn w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 ${m.chosen && m.chosen !== o.tm ? 'opacity-45' : ''}">
+                  <div>
+                    <span class="text-[14px] font-semibold text-[#111111]">${o.tm}</span>
+                    <span class="text-[12px] text-neutral-500 ml-1.5">${o.desc}</span>
+                  </div>
+                  ${m.chosen ? (m.chosen === o.tm ? '<span class="text-[12px] text-emerald-700 font-medium">✓ 已选</span>' : '') : '<span class="text-[12.5px] font-medium text-[#111111]">选这个</span>'}
+                </button>
+              `).join('')}
             </div>
-            ${m.chosen && !['08:00','08:30','09:00'].includes(m.chosen) ? `<div class="text-[12.5px] text-emerald-700 font-medium">✓ 已设为每天 ${m.chosen}</div>` : ''}
           </div>
         </div>
       `;
     }
 
-    // Unified AI Bubble: WeChat Push 2-Minute Expiring QR
     if (m.role === 'ai_push_qr') {
       const isExp = m.status === 'expired';
       const isBound = m.status === 'bound';
-      const isSkipped = m.status === 'skipped';
+      const isSkip = m.status === 'skipped';
       return `
         <div class="flex justify-start msg-spring">
-          <div class="muse-bubble md-body px-4 py-3.5 text-[15px] leading-[1.6] max-w-[90%] space-y-3">
+          <div class="muse-bubble md-body px-4 py-3.5 text-[14.5px] leading-[1.6] max-w-[90%] space-y-3">
             <div>${renderMarkdown(m.text)}</div>
             <div class="inner-surface p-3.5 space-y-3">
               <div class="flex items-center justify-between text-[12px]">
-                <span class="font-medium text-[#111111]">${isExp ? '推送二维码已过期' : isBound ? '✓ 微信消息推送已绑定' : isSkipped ? '已跳过微信推送绑定' : '微信消息推送二维码'}</span>
-                ${m.status === 'active' ? `<span id="push-qr-countdown-${m.id}" class="text-neutral-500">有效期 02:00</span>` : ''}
+                <span class="font-medium text-[#111111]">${isExp ? '推送码已过期' : isBound ? '✓ 微信 Clawbot 已绑定' : isSkip ? '已暂不绑定' : '微信 Clawbot 推送绑定码'}</span>
+                ${m.status === 'active' ? `<span id="pqr-cd-${m.id}" class="text-neutral-500">有效期 02:00</span>` : ''}
               </div>
-              <div class="bg-[#FAFAFB] rounded-[12px] py-3.5 flex flex-col items-center justify-center relative">
+              <div class="bg-[#FAFAFB] rounded-[12px] py-3 flex flex-col items-center justify-center relative">
                 <svg viewBox="0 0 100 100" class="w-32 h-32 ${m.status !== 'active' ? 'opacity-20' : 'opacity-95'}">
                   <rect x="6" y="6" width="26" height="26" rx="4" fill="none" stroke="#111111" stroke-width="5"/><rect x="14" y="14" width="10" height="10" rx="1.5" fill="#111111"/>
                   <rect x="68" y="6" width="26" height="26" rx="4" fill="none" stroke="#111111" stroke-width="5"/><rect x="76" y="14" width="10" height="10" rx="1.5" fill="#111111"/>
                   <rect x="6" y="68" width="26" height="26" rx="4" fill="none" stroke="#111111" stroke-width="5"/><rect x="14" y="76" width="10" height="10" rx="1.5" fill="#111111"/>
-                  <rect x="44" y="10" width="8" height="8" fill="#111111"/><rect x="52" y="22" width="10" height="8" fill="#111111"/>
                   <rect x="40" y="40" width="20" height="20" rx="5" fill="#111111"/>
-                  <circle cx="47" cy="49" r="1.8" fill="#FFFFFF"/><circle cx="53" cy="49" r="1.8" fill="#FFFFFF"/>
-                  <rect x="68" y="44" width="10" height="8" fill="#111111"/><rect x="82" y="52" width="10" height="10" fill="#111111"/>
-                  <rect x="42" y="70" width="12" height="8" fill="#111111"/><rect x="68" y="72" width="18" height="18" rx="3" fill="#111111"/>
+                  <circle cx="46.5" cy="50" r="2.2" fill="#FFFFFF"/><circle cx="53.5" cy="50" r="2.2" fill="#FFFFFF"/>
+                  <rect x="70" y="70" width="18" height="18" rx="3" fill="#111111"/>
                 </svg>
                 ${isExp ? `<button data-pqr-retry class="absolute px-4 py-2 rounded-full bg-[#111111] text-white text-xs font-medium tactile">重新获取二维码</button>` : ''}
-                ${isBound ? `<div class="absolute text-xs font-medium text-emerald-700">✓ 已连接 Soker 微信推送助手</div>` : ''}
-                ${isSkipped ? `<div class="absolute text-xs font-medium text-neutral-500">已暂不绑定</div>` : ''}
+                ${isBound ? `<div class="absolute text-xs font-medium text-emerald-700">✓ 已连接微信 Clawbot</div>` : ''}
               </div>
               ${m.status === 'active' ? `
-                <div class="flex items-center justify-between pt-0.5 text-[12.5px]">
+                <div class="flex items-center justify-between text-[12.5px]">
                   <div class="flex items-center gap-3">
-                    <button data-pqr-save class="font-medium text-[#111111] underline underline-offset-4 hover:opacity-65">保存二维码</button>
+                    <button data-pqr-save class="font-medium text-[#111111] underline underline-offset-4">保存二维码</button>
                     <button data-pqr-skip="${m.id}" class="text-neutral-400 hover:text-neutral-700">暂不绑定</button>
                   </div>
                   <button data-pqr-bind="${m.id}" class="px-3.5 py-1.5 rounded-full bg-[#111111] text-white text-xs font-medium tactile">模拟：已扫码</button>
                 </div>
                 <div class="flex justify-end">
-                  <button data-pqr-sim-exp class="text-[11px] text-neutral-400 hover:text-neutral-700 underline underline-offset-2">模拟 2 分钟过期</button>
+                  <button data-pqr-exp class="text-[11px] text-neutral-400 hover:text-neutral-700 underline underline-offset-2">模拟 2 分钟过期</button>
                 </div>
               ` : ''}
             </div>
@@ -1302,182 +1282,87 @@ function render() {
   }).join('');
 
   // Bindings
-  stream.querySelectorAll('[data-act-btn]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const [msgId, btnId, act] = btn.dataset.actBtn.split(':');
-      if (act === 'start_connect') handleStartConnect(msgId, btnId);
-      else if (act === 'sim_login_confirmed') handleLoginConfirmed(msgId, btnId);
-      else if (act === 'open_scope_picker') openScopePicker(msgId, btnId);
-      else if (act === 'open_vip_picker') openVipPicker(msgId, btnId);
-      else if (act === 'enter_daily_rich') {
-        markButtonDone(msgId, btnId);
-        startDailyRichScene(true);
-      } else if (act === 'draft_zhao') {
-        markButtonDone(msgId, btnId);
-        state.messages.push({ id: 'u_dz_' + Date.now(), role: 'user', text: '帮我给赵景明拟约时间的私信' });
-        pushDraftBubble('zhao_dm');
-      } else if (act === 'draft_zhou') {
-        markButtonDone(msgId, btnId);
-        state.messages.push({ id: 'u_dzh_' + Date.now(), role: 'user', text: '帮我给周明拟 3 条评论' });
-        pushDraftBubble('zhou_comment');
-      } else if (act === 'draft_chen') {
-        markButtonDone(msgId, btnId);
-        state.messages.push({ id: 'u_dc_' + Date.now(), role: 'user', text: '帮我给陈雨桐拟评论并点赞' });
-        pushDraftBubble('chen_comment');
-      } else if (act === 'draft_lin') {
-        markButtonDone(msgId, btnId);
-        state.messages.push({ id: 'u_dl_' + Date.now(), role: 'user', text: '帮我给林疏影拟句低压力评论' });
-        pushDraftBubble('lin_comment');
-      } else if (act === 'read_zhou_article') {
-        markButtonDone(msgId, btnId);
-        render();
-        openArticleSheet();
-      } else if (act === 'draft_wang_joke') {
-        state.messages.push({ id: 'u_wj_' + Date.now(), role: 'user', text: '哈哈，帮我给王总拟几句轻松的玩笑话' });
-        pushDraftBubble('wang_joke');
-      } else if (act === 'quick_like_wang') {
-        state.messages.push({ id: 'a_lkw_' + Date.now(), role: 'ai', text: '好，已经替你给 **王总** 的海钓朋友圈点了个赞，主打一个无声鼓励哈哈。' });
-        render(); scrollBottom();
-      } else if (act === 'quick_like_zhou') {
-        markButtonDone(msgId, btnId);
-        state.messages.push({ id: 'a_lk_' + Date.now(), role: 'ai', text: '好，已经替你给 **周明** 的这条朋友圈点了个赞。晚点你想聊的时候随时喊我拟话术。' });
-        render(); scrollBottom();
-      } else if (act === 'show_cold_leads') {
-        markButtonDone(msgId, btnId);
-        state.messages.push({
-          id: 'b_cold_' + Date.now(),
-          role: 'ai_actions',
-          text: `挑了两位最久没互动、但最近有动态的老客：
-
-- **林疏影**（45 天未联）：昨晚发了孩子期末升学感叹
-- **赵景明**（12 天未联）：周日在城里，之前提过想看七座后车门`,
-          buttons: [
-            { id: 'c_lin', label: '给林疏影拟一句暖场评论', sub: '不推销，顺口问候', action: 'draft_lin', done: false, doneText: '已展开林疏影评论草稿' },
-            { id: 'c_zhao', label: '给赵景明拟约时间私信', sub: '顺路约十分钟看车', action: 'draft_zhao', done: false, doneText: '已展开赵景明私信草稿' }
-          ]
-        });
-        render(); scrollBottom();
-      }
-    });
-  });
-
-  stream.querySelectorAll('[data-send-draft]').forEach(b => b.addEventListener('click', () => {
-    const [mid, idxStr] = b.dataset.sendDraft.split(':');
-    const idx = parseInt(idxStr, 10);
-    const m = state.messages.find(x => x.id === mid);
-    if (!m || m.sentIdx !== null) return;
-    m.sentIdx = idx;
-    state.messages.push({
-      id: 'a_sent_' + Date.now(),
-      role: 'ai',
-      text: `${m.channel.includes('评论') && m.alsoLike ? '评论发出去了，赞也顺手帮你点好了！' : '发出去了！'}${m.target} 回复你的话，我会在明天 **${state.reportTime}** 的早报第一条提醒你。`
-    });
-    render(); scrollBottom();
+  stream.querySelectorAll('[data-act]').forEach(btn => btn.addEventListener('click', () => {
+    const [id, act] = btn.dataset.act.split(':');
+    if (act === 'start_connect') handleStartConnect(id);
+    else if (act === 'sim_login_confirmed') handleLoginConfirmed(false);
+    else if (act === 'retry_sync') {
+      const m = state.messages.find(x => x.id === id);
+      if (m) m.done = true;
+      state.messages.push({ id: 'u_rt_' + Date.now(), role: 'user', text: '重试同步' });
+      runContactAndTagSync(false);
+    } else if (act === 'open_scope_picker') openScopePicker(id);
+    else if (act === 'open_vip_picker') openVipPicker(id);
+    else if (act === 'show_welcome_brief') {
+      const m = state.messages.find(x => x.id === id);
+      if (m) m.done = true;
+      state.messages.push({
+        id: 'm_wb_' + Date.now(),
+        role: 'ai',
+        text: `近 48 小时见面礼早报（跳过了 5 条硬广）：\n\n- **周明转了出海长文**：正文核心卡在 **越南电价涨 18%** 和 **本地 ERP 税务审计**\n- **赵景明**：提过周日在城里，想看七座后车门开口\n- **王总**：周末海钓又“空军”了还嘴硬说风大\n\n想先给哪位点个赞，或者拟句评论看看？直接回我就行。`
+      });
+      render(); scrollBottom();
+    }
   }));
 
-  stream.querySelectorAll('[data-toggle-alsolike]').forEach(cb => cb.addEventListener('change', () => {
-    const m = state.messages.find(x => x.id === cb.dataset.toggleAlsolike);
-    if (m) { m.alsoLike = cb.checked; render(); }
+  stream.querySelectorAll('[data-qr-share]').forEach(b => b.addEventListener('click', () => showToast('已调起分享面板，可发给身边人或电脑')));
+  stream.querySelectorAll('[data-qr-scan]').forEach(b => b.addEventListener('click', () => handleQrScanned()));
+  stream.querySelectorAll('[data-qr-retry]').forEach(b => b.addEventListener('click', () => issueLoginQr('换好新二维码了，发给身边同事/家人或电脑扫一下就行：')));
+
+  stream.querySelectorAll('[data-acc-ok]').forEach(b => b.addEventListener('click', () => {
+    const a = state.messages.find(x => x.id === b.dataset.accOk);
+    if (a) a.confirmed = true;
+    runContactAndTagSync(false, '好，正在为你整理最新的联系人和微信标签，稍等一下…');
   }));
-
-  stream.querySelectorAll('[data-chip-btn]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const [msgId, chipId, act] = btn.dataset.chipBtn.split(':');
-      markChipDone(msgId, chipId);
-      if (act === 'batch_like_3') {
-        state.messages.push({ id: 'a_bl3_' + Date.now(), role: 'ai', text: '好，已经顺手给 **赵景明、周明、陈雨桐** 这 3 条动态都点好赞了。想给哪位进一步留言随时点上面就行。' });
-        render(); scrollBottom();
-      } else if (act === 'batch_like_2') {
-        state.messages.push({ id: 'a_bl2_' + Date.now(), role: 'ai', text: '好，已经给 **周明** 和 **林疏影** 最近的动态顺手点好赞了。' });
-        render(); scrollBottom();
-      } else if (act === 'quick_like_zhou') {
-        state.messages.push({ id: 'a_lk_' + Date.now(), role: 'ai', text: '好，已经替你给 **周明** 的这条朋友圈点了个赞。晚点想聊的时候再叫我拟话术。' });
-        render(); scrollBottom();
-      } else if (act === 'draft_zhao') {
-        state.messages.push({ id: 'u_dz_' + Date.now(), role: 'user', text: '帮我给赵景明拟约时间的私信' });
-        pushDraftBubble('zhao_dm');
-      } else if (act === 'draft_zhou') {
-        state.messages.push({ id: 'u_dzh_' + Date.now(), role: 'user', text: '帮我给周明拟 3 条评论' });
-        pushDraftBubble('zhou_comment');
-      } else if (act === 'draft_chen') {
-        state.messages.push({ id: 'u_dc_' + Date.now(), role: 'user', text: '帮我给陈雨桐拟评论' });
-        pushDraftBubble('chen_comment');
-      } else if (act === 'draft_lin') {
-        state.messages.push({ id: 'u_dl_' + Date.now(), role: 'user', text: '帮我给林疏影拟句暖场评论' });
-        pushDraftBubble('lin_comment');
-      } else if (act === 'read_zhou_article') {
-        render();
-        openArticleSheet();
-      } else if (act === 'show_cold_leads') {
-        state.messages.push({
-          id: 'b_cold_' + Date.now(),
-          role: 'ai_chips',
-          text: `挑了两位最久没互动、但最近有动态的老客：
-
-- **林疏影**（45 天未联）：昨晚发了孩子期末升学感叹
-- **赵景明**（12 天未联）：周日在城里，之前提过想看七座后车门`,
-          chips: [
-            { id: 'c_cold_like', label: '👍 先给两位点个赞', action: 'batch_like_2', done: false, doneText: '✓ 已给 2 位点赞' },
-            { id: 'c_cold_lin', label: '给林疏影暖个场', action: 'draft_lin', done: false, doneText: '✓ 已拟林疏影评论' },
-            { id: 'c_cold_zhao', label: '给赵景明拟私信', action: 'draft_zhao', done: false, doneText: '✓ 已拟赵景明私信' }
-          ]
-        });
-        render(); scrollBottom();
-      }
-    });
-  });
-
-  stream.querySelectorAll('[data-qr-share]').forEach(b => b.addEventListener('click', () => showToast('已调起分享面板，可发给身边人或发到电脑')));
-  stream.querySelectorAll('[data-qr-scan]').forEach(b => b.addEventListener('click', () => handleQrScanned(b.dataset.qrScan)));
-  stream.querySelectorAll('[data-qr-retry]').forEach(b => b.addEventListener('click', issueNewLoginQr));
-
-  stream.querySelectorAll('[data-acc-ok]').forEach(b => b.addEventListener('click', () => handleAccountConfirmed(b.dataset.accOk, false)));
-  stream.querySelectorAll('[data-acc-switch]').forEach(b => b.addEventListener('click', () => {
+  stream.querySelectorAll('[data-acc-sw]').forEach(b => b.addEventListener('click', () => {
     state.messages.push({ id: 'u_sw_' + Date.now(), role: 'user', text: '换一个微信号' });
-    issueNewLoginQr();
-  }));
-  stream.querySelectorAll('[data-sync-retry]').forEach(b => b.addEventListener('click', () => {
-    state.messages.push({ id: 'u_rt_' + Date.now(), role: 'user', text: '重试同步' });
-    handleAccountConfirmed('none', false);
+    handleStartConnect('none');
   }));
 
-  stream.querySelectorAll('[data-pick-time]').forEach(b => b.addEventListener('click', () => handleTimeSelected(b.dataset.pickTime)));
-  stream.querySelectorAll('[data-pqr-save]').forEach(b => b.addEventListener('click', () => showToast('已保存到相册，打开微信「扫一扫」选相册即可绑定')));
-  stream.querySelectorAll('[data-pqr-bind]').forEach(b => b.addEventListener('click', () => handlePushQrBound(b.dataset.pqrBind)));
-  stream.querySelectorAll('[data-pqr-skip]').forEach(b => b.addEventListener('click', () => handlePushSkip(b.dataset.pqrSkip)));
-  stream.querySelectorAll('[data-pqr-retry]').forEach(b => b.addEventListener('click', issueNewPushQr));
-  stream.querySelectorAll('[data-pqr-sim-exp]').forEach(b => b.addEventListener('click', expireCurrentPushQr));
+  stream.querySelectorAll('[data-pick-tm]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.pickTm === '其他时间') {
+      const inp = document.getElementById('chat-input');
+      if (inp) { inp.placeholder = '直接输入时间，如：每天早上 9 点半'; inp.focus(); }
+      showToast('直接在下方输入框告诉我具体几点就行');
+      return;
+    }
+    handleTimeSelected(b.dataset.pickTm);
+  }));
+  stream.querySelectorAll('[data-pqr-save]').forEach(b => b.addEventListener('click', () => showToast('已复制转发图，请发给身边的同事或家人用你微信扫（不能相册本机扫）')));
+  stream.querySelectorAll('[data-pqr-bind]').forEach(b => b.addEventListener('click', () => {
+    const q = state.messages.find(x => x.id === b.dataset.pqrBind);
+    if (q) q.status = 'bound';
+    state.messages.push({ id: 'u_pb_' + Date.now(), role: 'user', text: '扫好了，已绑定微信推送' });
+    finishOnboarding(true);
+  }));
+  stream.querySelectorAll('[data-pqr-skip]').forEach(b => b.addEventListener('click', () => {
+    const q = state.messages.find(x => x.id === b.dataset.pqrSkip);
+    if (q) q.status = 'skipped';
+    state.messages.push({ id: 'u_ps_' + Date.now(), role: 'user', text: '先不绑，在 App 里看就行' });
+    finishOnboarding(false);
+  }));
+  stream.querySelectorAll('[data-pqr-retry]').forEach(b => b.addEventListener('click', () => issuePushQr('换好新的微信推送绑定码了，**2 分钟内有效**：')));
+  stream.querySelectorAll('[data-pqr-exp]').forEach(b => b.addEventListener('click', expireCurrentPushQr));
 
   if (window.lucide) window.lucide.createIcons();
 }
 
 // ==========================================
-// SCENE ROUTER & GLOBAL CONTROLS
+// SCENE ROUTER & CHAT INPUT
 // ==========================================
-function runScene(key) {
-  if (key === 'fresh') startFreshFlow();
-  else if (key === 'reuse') startReuseFlow();
-  else if (key === 'timepush') startTimePushDemo();
-  else if (key === 'expired') {
-    if (state.connState === 'awaitingPushBind') { expireCurrentPushQr(); return; }
-    startFreshFlow();
-    setActiveTab('expired');
-    handleStartConnect('b_welcome', 'btn_conn');
-    setTimeout(() => expireCurrentQr(), 750);
-  } else if (key === 'syncfail') {
+document.querySelectorAll('.scene-tab').forEach(btn => btn.addEventListener('click', () => {
+  const k = btn.dataset.scene;
+  if (k === 'fresh') startFreshFlow();
+  else if (k === 'reuse') startReuseFlow();
+  else if (k === 'expired') { startFreshFlow(); setActiveTab('expired'); handleStartConnect('b_welcome', true); }
+  else if (k === 'syncfail') {
     startReuseFlow();
     setActiveTab('syncfail');
-    setTimeout(() => handleAccountConfirmed('acc_reuse', true), 250);
-  } else if (key === 'daily_rich') startDailyRichScene(false);
-  else if (key === 'daily_quiet') startDailyQuietScene();
-  else if (key === 'daily_day4') startDailyDay4Scene();
-  else if (key === 'vip_alert') startVipAlertScene();
-  else if (key === 'disconnect') startDisconnectScene();
-}
-
-document.querySelectorAll('.scene-tab').forEach(btn => {
-  btn.addEventListener('click', () => runScene(btn.dataset.scene));
-});
+    const a = state.messages.find(x => x.id === 'acc_reuse');
+    if (a) a.confirmed = true;
+    runContactAndTagSync(true);
+  } else if (k === 'timepush') startTimePushDemo();
+}));
 
 const chatInput = document.getElementById('chat-input');
 chatInput.addEventListener('input', () => {
@@ -1493,36 +1378,20 @@ function sendText() {
   document.getElementById('btn-mic').classList.remove('hidden');
   document.getElementById('btn-send').classList.add('hidden');
   state.messages.push({ id: 'u_' + Date.now(), role: 'user', text: txt });
-
-  const timeMatch = txt.match(/(\d{1,2})\s*[:：点]\s*(\d{1,2}|半)?/);
-  if (state.connState === 'awaitingTime' && timeMatch) {
-    const hh = String(Math.min(23, parseInt(timeMatch[1], 10))).padStart(2, '0');
-    const mmRaw = timeMatch[2];
-    const mm = mmRaw === '半' ? '30' : (mmRaw ? String(Math.min(59, parseInt(mmRaw, 10))).padStart(2, '0') : '00');
+  const tm = txt.match(/(\d{1,2})\s*[:：点]\s*(\d{1,2}|半)?/);
+  if (state.connState === 'awaitingTime' && tm) {
+    const hh = String(Math.min(23, parseInt(tm[1], 10))).padStart(2, '0');
+    const mm = tm[2] === '半' ? '30' : (tm[2] ? String(Math.min(59, parseInt(tm[2], 10))).padStart(2, '0') : '00');
     handleTimeSelected(`${hh}:${mm}`, txt);
     return;
   }
-  if (txt.includes('随意') || txt.includes('口语') || txt.includes('换') || txt.includes('短')) {
-    if (state.lastDraftKey) { pushDraftBubble(state.lastDraftKey, true); return; }
-  }
-  if (txt.includes('改时间') || (txt.includes('时间') && !timeMatch)) { askReportTimeInChat([]); return; }
-  if (txt.includes('推送') || txt.includes('绑微信')) { askWechatPushBind(); return; }
-  if (txt.includes('名单') || txt.includes('标签')) {
-    state.messages.push({
-      id: 'b_ed_' + Date.now(),
-      role: 'ai_actions',
-      text: '好，点下面重新勾选要留意的客户分组就行：',
-      buttons: [{ id: 'btn_ed', label: '调整关注的微信标签', sub: `当前已选 ${getScopeCount()} 位`, action: 'open_scope_picker', done: false, doneText: '已更新关注分组' }]
-    });
-  } else if (txt.includes('暂停')) {
-    setStatusSub('已暂停');
-    state.messages.push({ id: 'a_' + Date.now(), role: 'ai', text: '已帮你暂停活客监控，名单和偏好都留着，想继续时跟我说一声就行。' });
+  if (txt.includes('安全') || txt.includes('隐私')) {
+    state.messages.push({ id: 'a_' + Date.now(), role: 'ai', text: '放心，只读取你选中的客户分组动态，绝不乱发消息，随时可以一键断开。你继续点上面（或马上跟过来的）按钮就行。' });
   } else {
-    state.messages.push({ id: 'a_' + Date.now(), role: 'ai', text: '收到。直接点上面气泡里的白色按钮，或者跟我说「改名单」「改时间」「再随意点」都行。' });
+    state.messages.push({ id: 'a_' + Date.now(), role: 'ai', text: '收到！跟着授权气泡里的白色按钮一步步点完就能连好。' });
   }
   render(); scrollBottom();
 }
-
 document.getElementById('btn-send').addEventListener('click', sendText);
 chatInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendText(); });
 
@@ -1537,26 +1406,24 @@ document.getElementById('btn-help').addEventListener('click', () => {
   document.getElementById('h-ok').addEventListener('click', closeSheet);
 });
 
-document.getElementById('btn-scope-top').addEventListener('click', () => openScopePicker('none'));
-document.getElementById('btn-avatar').addEventListener('click', () => showToast(`当前状态：${document.getElementById('avatar-sub').textContent}`));
 document.getElementById('btn-menu').addEventListener('click', () => {
   openSheet(`
     <div class="space-y-2">
-      <div class="text-[15px] font-semibold text-[#111111] mb-1">全部流程与场景演示</div>
-      <button data-ms="fresh" class="tactile w-full text-left px-4 py-2.5 rounded-2xl bg-[#EFEFF1] text-[13.5px]">1. 从头走完整首次绑定 → 无缝进早报</button>
-      <button data-ms="reuse" class="tactile w-full text-left px-4 py-2.5 rounded-2xl bg-[#EFEFF1] text-[13.5px]">2. 已有有效微信连接（直接核对复用）</button>
-      <button data-ms="timepush" class="tactile w-full text-left px-4 py-2.5 rounded-2xl bg-[#EFEFF1] text-[13.5px]">3. 聊一聊设早报时间 + 2 分钟微信推送码</button>
-      <button data-ms="daily_rich" class="tactile w-full text-left px-4 py-2.5 rounded-2xl bg-[#EFEFF1] text-[13.5px]">4. 日常 · 有事的早报（文章深读 + 3 风格发评论）</button>
-      <button data-ms="daily_quiet" class="tactile w-full text-left px-4 py-2.5 rounded-2xl bg-[#EFEFF1] text-[13.5px]">5. 日常 · 风平浪静（不啰嗦 + 老客暖场）</button>
-      <button data-ms="daily_day4" class="tactile w-full text-left px-4 py-2.5 rounded-2xl bg-[#EFEFF1] text-[13.5px]">6. 日常 · 第 4 天「大家在关注什么」汇总</button>
-      <button data-ms="vip_alert" class="tactile w-full text-left px-4 py-2.5 rounded-2xl bg-[#EFEFF1] text-[13.5px]">7. 日常 · 重点客户实时提醒</button>
-      <button data-ms="disconnect" class="tactile w-full text-left px-4 py-2.5 rounded-2xl bg-[#EFEFF1] text-[13.5px]">8. 异常 · 微信断连无损重绑</button>
+      <div class="text-[15px] font-semibold text-[#111111] mb-1">固定话术授权流程演练</div>
+      <button data-ms="fresh" class="tactile w-full text-left px-4 py-3 rounded-2xl bg-[#EFEFF1] text-[13.5px]">1. 完整首次绑定（含 3 段真实等待动效）</button>
+      <button data-ms="reuse" class="tactile w-full text-left px-4 py-3 rounded-2xl bg-[#EFEFF1] text-[13.5px]">2. 已有连接核对复用</button>
+      <button data-ms="expired" class="tactile w-full text-left px-4 py-3 rounded-2xl bg-[#EFEFF1] text-[13.5px]">3. 异常：登录码过期重取</button>
+      <button data-ms="syncfail" class="tactile w-full text-left px-4 py-3 rounded-2xl bg-[#EFEFF1] text-[13.5px]">4. 异常：同步标签失败（不重扫仅重试）</button>
+      <button data-ms="timepush" class="tactile w-full text-left px-4 py-3 rounded-2xl bg-[#EFEFF1] text-[13.5px]">5. 直达：聊一聊设时间 + 2 分钟推送码</button>
     </div>
   `);
-  document.querySelectorAll('[data-ms]').forEach(b => b.addEventListener('click', () => { closeSheet(); runScene(b.dataset.ms); }));
+  document.querySelectorAll('[data-ms]').forEach(b => b.addEventListener('click', () => {
+    closeSheet();
+    document.querySelector(`.scene-tab[data-scene="${b.dataset.ms}"]`)?.click();
+  }));
 });
 document.getElementById('btn-plus').addEventListener('click', () => document.getElementById('btn-menu').click());
-document.getElementById('btn-mic').addEventListener('click', () => showToast('演示：可直接输入「8点半」「再随意点」「改名单」'));
+document.getElementById('btn-mic').addEventListener('click', () => showToast('演示：到设时间一步时可直接输入「7点半」'));
 
 startFreshFlow();
 </script>

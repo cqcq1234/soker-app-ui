@@ -274,6 +274,15 @@
   .perf-w2 { animation: walletSlide2 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
   .perf-w3 { animation: walletSlide3 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
 
+  /* Petite 3-dot LLM thinking bubble breath */
+  @keyframes thinkDotPulse {
+    0%, 80%, 100% { opacity: 0.25; transform: scale(0.85); }
+    40% { opacity: 0.95; transform: scale(1.1); }
+  }
+  .tdot-1 { animation: thinkDotPulse 1.25s ease-in-out infinite; }
+  .tdot-2 { animation: thinkDotPulse 1.25s ease-in-out 0.18s infinite; }
+  .tdot-3 { animation: thinkDotPulse 1.25s ease-in-out 0.36s infinite; }
+
   .mini-ear-breath { animation: earGlow 2.2s ease-in-out infinite; }
   .mini-pupil-scan { animation: pupilGlide 2.6s ease-in-out infinite; }
 
@@ -285,6 +294,38 @@
   }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  .md-body blockquote {
+    margin: 5px 0 7px 0;
+    padding: 1px 0 1px 10px;
+    border-left: 2px solid #C7C7CC;
+    color: #4A4A52;
+  }
+  .md-body .big-emph {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0B0B0C;
+  }
+  .md-body .hero-gap {
+    display: block;
+    font-size: 16.5px;
+    font-weight: 700;
+    color: #0B0B0C;
+    margin-bottom: 14px;
+  }
+  .suggest-chip-soft {
+    background: #F4F4F6;
+    color: #4A4A52;
+    font-size: 13px;
+    padding: 6px 12px;
+    border-radius: 14px;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .suggest-chip-soft:hover {
+    background: #EAEAEE;
+    color: #111111;
+  }
+
 </style>
 </head>
 <body class="min-h-screen flex flex-col items-center justify-center py-3 px-3">
@@ -522,6 +563,14 @@ const state = {
   wxConnected: true,
   pushBound: true,
   reportTime: '08:30',
+  obTags: [
+    { id: 't1', name: '意向客户', count: 38, on: true },
+    { id: 't2', name: '制造大客户', count: 16, on: true },
+    { id: 't3', name: '已成交老客', count: 42, on: true },
+    { id: 't4', name: '行业同行', count: 24, on: false }
+  ],
+  obStage: 'idle',
+  obVipFilterTag: '全部', // idle | awaitingTime | awaitingPush
   toneStyle: 'playful', // 'playful' | 'crisp'
   scopeCount: 88,
   douyinUnread: true,
@@ -535,11 +584,11 @@ const state = {
 
   // Shared Customer Notebook ("客户本": 在养着 + 新线索, zero CRM form fields!)
   vips: [
-    { id: 'v1', name: '周明', note: '制造大客户 · 精密部件', on: true, focus: '最近连着看东南亚建厂成本，卡在越南电价涨 18% 和本地 ERP 税务审计', lastTouch: '今天 08:30 早报已提炼长文要点' },
-    { id: 'v2', name: '陈雨桐', note: '意向 L7 · 近期试驾', on: true, focus: '下周带娃自驾往北，正在打听沿途高速补电方便的站点', lastTouch: '昨天 21:10 朋友圈新动态' },
-    { id: 'v3', name: '王总', note: '制造大客户 · 爱海钓', on: true, focus: '周末又去海钓“空军”嘴硬说风大，适合轻松开玩笑保持热度', lastTouch: '昨晚海钓动态' },
-    { id: 'v4', name: '赵景明', note: '意向七座', on: false, focus: '周日在城里，念叨想亲手量一下七座后车门开口大小', lastTouch: '今天刚回复了你的私信' },
-    { id: 'v5', name: '林疏影', note: '已成交老客 · 45天未联', on: false, focus: '昨晚发了孩子期末升学感叹，适合低压力暖场', lastTouch: '45 天前最后一次互动' }
+    { id: 'v1', name: '周明', tag: '制造大客户', note: '制造大客户 · 精密部件', on: true, focus: '最近连着看东南亚建厂成本，卡在越南电价涨 18% 和本地 ERP 税务审计', lastTouch: '今天 08:30 早报已提炼长文要点' },
+    { id: 'v2', name: '陈雨桐', tag: '意向客户', note: '意向 L7 · 近期试驾', on: true, focus: '下周带娃自驾往北，正在打听沿途高速补电方便的站点', lastTouch: '昨天 21:10 朋友圈新动态' },
+    { id: 'v3', name: '王总', tag: '制造大客户', note: '制造大客户 · 爱海钓', on: true, focus: '周末又去海钓“空军”嘴硬说风大，适合轻松开玩笑保持热度', lastTouch: '昨晚海钓动态' },
+    { id: 'v4', name: '赵景明', tag: '意向客户', note: '意向七座', on: false, focus: '周日在城里，念叨想亲手量一下七座后车门开口大小', lastTouch: '今天刚回复了你的私信' },
+    { id: 'v5', name: '林疏影', tag: '已成交老客', note: '已成交老客 · 45天未联', on: false, focus: '昨晚发了孩子期末升学感叹，适合低压力暖场', lastTouch: '45 天前最后一次互动' }
   ],
   douyinLeads: [
     { id: 'dl1', name: '@陈厂长-苏州精密', level: '高意向', snippet: '留言「明年打算搬两条线去越南，税务审计谁懂？」', status: '待破冰' },
@@ -849,10 +898,16 @@ function syncRestingMascot() {
 }
 
 function renderMarkdown(text) {
-  const inline = s => s.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  const inline = s => s
+    .replace(/@@(.*?)@@/g, '<span class="hero-gap">$1</span>')
+    .replace(/==(.*?)==/g, '<span class="big-emph">$1</span>')
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
   const blocks = text.trim().split(/\n\n+/);
   return blocks.map(block => {
     const lines = block.split('\n');
+    if (lines.every(l => /^\s*>\s*/.test(l))) {
+      return `<blockquote>${lines.map(l => inline(l.replace(/^\s*>\s*/, ''))).join('<br>')}</blockquote>`;
+    }
     const isList = lines.every(l => /^\s*[-•]\s+/.test(l));
     if (isList) return `<ul>${lines.map(l => `<li>${inline(l.replace(/^\s*[-•]\s+/, ''))}</li>`).join('')}</ul>`;
     return `<p>${lines.map(inline).join('<br>')}</p>`;
@@ -1009,40 +1064,21 @@ function openDouyinAuthSheet(msgId, btnId) {
 function loadYangkeRich() {
   state.wxConnected = true;
   document.getElementById('status-clock').textContent = state.reportTime;
-  const isCrisp = state.toneStyle === 'crisp';
-  const bodyText = isCrisp
-    ? `早，11月28日朋友圈要点（已过滤 5 条硬广）：
-
-- **赵景明**：回复周日在城里，想看七座后车门开口，建议尽快约见
-- **周明**：转发《东南亚建厂隐性成本复盘》，正文核心痛点为 **越南电价涨 18%** 与 **本地 ERP 税务审计**
-- **陈雨桐**：下周带娃自驾往北，询问沿途补电点，适合给实用建议
-
-需要我给哪位起草回复，或顺手点赞？也可以说「中午提醒我回周明」先挂进任务。`
-    : `早，周六（11月28日）朋友圈替你扫完啦，有 3 件真事值得动一动：
-
-- **赵景明回了你**：说周日在城里，念叨着想量量后车门能开多大（这基本就是把门敞开等你约了）
-- **周明转了出海长文**：配文愁明年东南亚建厂隐性账，我替你把正文啃完了，核心卡在 **越南电价涨 18%** 和 **本地 ERP 税务审计**
-- **陈雨桐问补电**：下周带娃自驾往北，问哪段下高速好补电——标准的“递枕头”时机
-
-顺带一乐：昨晚 5 条硬广直接跳过；倒是 **王总** 又去海钓“空军”了还嘴硬说风大，空了也能顺嘴逗他一句。
-
-要不要顺手给这几位点个赞，或者先帮谁拟句评论看看？现在忙的话，直接回我一句 **「中午 12 点提醒我回周明」** 我先给你挂进任务。`;
-
   state.yangkeMessages = [
     { id: 'ts_y1', role: 'time', text: `今天 ${state.reportTime}` },
     {
       id: 'y_rich',
-      role: 'ai',
+      role: 'ai_brief',
       trace: {
         summary: '已扫完 88 位客户动态 · 啃完 1 篇长文 · 跳过 5 条硬广',
         steps: [
-          '扫描 88 位关注客户近 12 小时朋友圈，过滤掉 5 条公司硬广',
-          '点开周明转发的《东南亚建厂隐性成本复盘》（3800 字）提炼出电价与税务审计卡点',
-          '顺手捕捉到王总海钓“空军”小彩蛋，整理成早报'
+          '扫描 88 位关注客户近 12 小时朋友圈，过滤掉 5 条公司硬广与微商转发',
+          '点开周明转发的《东南亚建厂隐性成本复盘》（3,800 字），提炼出电价与税务审计卡点',
+          '顺手捕捉到王总海钓“空军”小彩蛋，按优先级整理成早报'
         ]
       },
       traceOpen: false,
-      text: bodyText
+      suggestions: ['帮我给周明拟几句评论', '顺手给这几位点个赞', '中午 12 点提醒我回周明']
     }
   ];
 }
@@ -1054,13 +1090,17 @@ function loadYangkeQuiet() {
     { id: 'ts_yq', role: 'time', text: `今天 ${state.reportTime}` },
     {
       id: 'y_quiet',
-      role: 'ai',
-      text: `早，昨晚关注的 **${state.scopeCount} 位** 客户里没啥正经商机（4 条硬广我直接跳过了），不过挑出两个挺有意思的小彩蛋：
-
-- **王总又去海钓“空军”了**：配文嘴硬说「今天鱼口不错，就是风太大」，放大看他桶里干干净净的——老客之间开句这种玩笑，比发十条节日群发管用
-- **今早冷空气刷屏**：圈里已经有 **3 位客户** 在转降温段子和吐槽早起难，今天跟人搭话顺嘴聊两句天气，比直接问「最近忙不忙」自然多了
-
-今天不用绷着刷朋友圈。要不要我给王总点个赞，或者先拟两句玩笑话你看看？`
+      role: 'ai_quiet_brief',
+      trace: {
+        summary: `已扫完 ${state.scopeCount} 位客户动态 · 无紧急商机 · 跳过 4 条硬广`,
+        steps: [
+          `扫描 ${state.scopeCount} 位关注客户近 12 小时朋友圈，过滤掉 4 条公司硬广与微商转发`,
+          '判断无高优先级业务商机，不制造焦虑，转为挑选轻松暖场素材',
+          '捕捉到王总海钓“空军”动态，以及 3 位客户共同在聊降温话题'
+        ]
+      },
+      traceOpen: false,
+      suggestions: ['给王总拟两句海钓玩笑话', '顺手给王总点个赞', '今天有哪 3 位在聊降温？']
     }
   ];
 }
@@ -1072,12 +1112,17 @@ function loadYangkeVipAlert() {
     { id: 'ts_yv', role: 'time', text: '刚刚 14:22' },
     {
       id: 'y_vip',
-      role: 'ai',
-      text: `叮，重点客户 **周明** 刚发朋友圈了！转了篇《东南亚建厂隐性成本复盘》，配文一句「明年预算要重算了」，隔着屏幕都能闻到焦虑味。
-
-我替你把正文速读完了，真正卡他脖子的是 **越南电价涨 18%** 和 **本地 ERP 税务审计**——正好撞在咱们拿手的点上（也贴合你「12月前拿下周明」的目标）。
-
-要不要我先替你点个赞，或者顺着这两个点拟 3 条评论发你看看？`
+      role: 'ai_vip_alert',
+      trace: {
+        summary: '刚捕捉到重点客户动态 · 已速读完 3,800 字转发长文',
+        steps: [
+          '实时监控命中重点客户「周明」刚刚发布的朋友圈动态',
+          '自动点开其转发的《东南亚建厂隐性成本复盘》提炼核心卡点',
+          '匹配到你的跟进目标「12月前拿下周明」，已备好切入角度'
+        ]
+      },
+      traceOpen: false,
+      suggestions: ['帮我给周明拟几句评论', '先替我给周明点个赞', '中午 12 点提醒我回周明']
     }
   ];
 }
@@ -1101,25 +1146,321 @@ function loadYangkeOffline() {
   ];
 }
 
+function getObScopeCount() {
+  const sum = state.obTags.filter(t => t.on).reduce((a, b) => a + b.count, 0);
+  return sum > 40 ? sum - 8 : sum;
+}
+
+function upsertObAuthBubble(payload) {
+  const list = state.yangkeMessages;
+  const idx = list.findIndex(m => m.id === 'ob_auth_live');
+  if (idx !== -1) {
+    const existing = list[idx];
+    Object.assign(existing, payload);
+    if (idx < list.length - 1) {
+      list.splice(idx, 1);
+      list.push(existing);
+    }
+  } else {
+    list.push({ id: 'ob_auth_live', role: 'ob_auth_live', ...payload });
+  }
+  render(); scrollBottom();
+}
+
+function runObMorphWait({ phase, text, waitKind, steps, onDone }) {
+  upsertObAuthBubble({ phase, text, subMode: 'wait', waitKind, pct: steps[0].pct, caption: steps[0].text });
+  let i = 1;
+  const tick = () => {
+    const cur = state.yangkeMessages.find(m => m.id === 'ob_auth_live');
+    if (!cur || cur.subMode !== 'wait' || cur.waitKind !== waitKind) return;
+    if (i < steps.length) {
+      cur.pct = steps[i].pct;
+      cur.caption = steps[i].text;
+      i++;
+      render(); scrollBottom();
+      setTimeout(tick, 900);
+    } else {
+      onDone();
+    }
+  };
+  setTimeout(tick, 850);
+}
+
 function loadYangkeOnboard() {
   state.wxConnected = false;
+  state.obStage = 'idle';
   document.getElementById('status-clock').textContent = '09:10';
   state.yangkeMessages = [
     { id: 'ts_yo', role: 'time', text: '今天 09:10' },
     {
       id: 'y_ob_1',
       role: 'ai_actions',
-      text: `你好，我是 **Soker**。连上微信后，我每天早上帮你看客户朋友圈和转发文章：**有真事才找你，广告直接跳过**。`,
+      text: `@@你好，我是 Soker。@@
+
+我可以每天替你盯着客户朋友圈和转发文章：
+
+- **有真事才叫你**：谁回你了、谁转了行业长文、谁有破冰时机
+- **没大事不啰嗦**：硬广和微商直接跳过，**重要客户第一时间提醒**
+
+先花 **2 分钟** 把微信连上，我们就可以开始了。`,
       buttons: [
-        { id: 'ob_conn', label: '连接微信', sub: '一会儿把码发给身边人或电脑扫一下就行', action: 'ob_start_qr', done: false, doneText: '已生成登录二维码' }
+        { id: 'ob_conn', label: '连接微信', sub: '仅读取你选中的分组 · 随时可断开', action: 'ob_start_qr', done: false, doneText: '已开始连接微信' }
       ]
     }
   ];
 }
 
-// ==========================================
-// TAB 3: GOALS (LONG-TERM AGENT TRACKING)
-// ==========================================
+function startObQrPrep() {
+  setMascotMood('thinking', '正在准备登录二维码…');
+  state.yangkeMessages.push({ id: 'u_ob_c_' + Date.now(), role: 'user', text: '好，连接微信' });
+  runObMorphWait({
+    phase: '步骤 1/3 · 准备登录二维码',
+    text: `正在为你生成专属登录二维码，稍等一下。
+
+先提前提醒一句：一会儿码出来后，==把二维码发给身边的同事或家人==，用你自己的微信扫对方手机。**不能保存到相册用本机自己扫**。`,
+    waitKind: 'qr_prep',
+    steps: [
+      { pct: 35, text: '正在建立安全连接通道…' },
+      { pct: 78, text: '正在生成你的专属登录二维码…' },
+      { pct: 100, text: '马上就好…' }
+    ],
+    onDone: () => {
+      setMascotMood('magnifier', '等待微信扫码');
+      upsertObAuthBubble({
+        phase: '步骤 1/3 · 扫码登录微信',
+        text: `我们先来连接你的微信，按这 **3 步** 操作：
+
+1. ==把下面的二维码发给身边的同事或家人==
+2. 用 **你自己的微信**，直接扫对方手机上的码
+3. 在微信里点一下 **「确认登录」**
+
+> 注意：**不能保存到相册用本机自己扫**（微信限制，相册识别无法完成登录）。连上后随时可以断开。`,
+        subMode: 'qr',
+        qrStatus: 'active'
+      });
+    }
+  });
+}
+
+function handleObScanned() {
+  setMascotMood('thinking', '请在手机微信点确认');
+  upsertObAuthBubble({
+    phase: '步骤 2/3 · 手机微信确认',
+    text: '扫到了！请打开手机微信点一下 **「确认登录」**，不用重复扫。',
+    subMode: 'action',
+    btnLabel: '模拟：已在微信点「确认登录」',
+    btnSub: '点击推进至已登录并同步联系人与标签',
+    action: 'ob_confirm_login',
+    btnDone: false,
+    btnDoneText: '已在微信确认登录'
+  });
+}
+
+function handleObConfirmLogin() {
+  setMascotMood('thinking', '正在接通登录状态…');
+  runObMorphWait({
+    phase: '步骤 2/3 · 接通微信中',
+    text: '收到你的确认啦，正在接通微信登录状态，稍等一下…',
+    waitKind: 'login_verify',
+    steps: [
+      { pct: 48, text: '正在接收微信登录确认…' },
+      { pct: 96, text: '正在核对账号信息…' }
+    ],
+    onDone: () => {
+      state.wxConnected = true;
+      setMascotMood('celebrate', '已经登上了「张航」', 1400);
+      runObMorphWait({
+        phase: '步骤 3/3 · 已登录「张航」，整理分组中',
+        text: `@@已经登上了！@@
+
+刚连上你的微信 **「张航」**。
+
+接下来我需要一点时间把你的 **联系人和微信标签** 整理出来，你先歇口气，整理好我马上叫你。`,
+        waitKind: 'sync_tags',
+        steps: [
+          { pct: 28, text: '正在认识你的微信联系人…' },
+          { pct: 66, text: '正在把你的微信标签和分组理顺…' },
+          { pct: 98, text: '正在完成重复好友去重…' }
+        ],
+        onDone: () => {
+          setMascotMood('celebrate', '已整理好 4 个标签', 1600);
+          upsertObAuthBubble({
+            phase: '✓ 已连上微信「张航」',
+            text: `**同步好啦！** 一共整理出 **4 个微信标签**（120 位好友）。
+
+接下来请选出 **想让我盯着看朋友圈的客户分组**。
+
+**你没选的亲友和同事，我一条都不会看。**`,
+            subMode: 'action',
+            btnLabel: '按微信标签选关注客户',
+            btnSub: '默认推荐：意向 · 制造大客户 · 老客（自动去重）',
+            action: 'ob_pick_scope',
+            btnDone: false,
+            btnDoneText: '已选好关注分组'
+          });
+        }
+      });
+    }
+  });
+}
+
+function openObScopeSheet() {
+  const draw = () => {
+    const cnt = getObScopeCount();
+    openSheet(`
+      <div class="space-y-4">
+        <div>
+          <div class="text-[17px] font-semibold text-[#111111]">选要关注的客户分组</div>
+          <div class="text-xs text-neutral-400 mt-1">多标签重叠的好友会自动去重，随时可改</div>
+        </div>
+        <div class="divide-y divide-neutral-100 border-y border-neutral-100">
+          ${state.obTags.map(t => `
+            <label class="flex items-center justify-between py-3.5 cursor-pointer">
+              <div>
+                <div class="text-[15px] font-medium text-[#111111]">${t.name}</div>
+                <div class="text-xs text-neutral-400">${t.count} 位好友</div>
+              </div>
+              <input type="checkbox" data-obtg="${t.id}" ${t.on ? 'checked' : ''} class="w-5 h-5 accent-[#111111]">
+            </label>
+          `).join('')}
+        </div>
+        <button id="ob-save-scope" ${cnt === 0 ? 'disabled' : ''} class="tactile w-full py-3 rounded-full bg-[#111111] text-white text-[14px] font-medium disabled:opacity-40">
+          确认关注这 ${cnt} 位客户
+        </button>
+      </div>
+    `);
+    document.querySelectorAll('[data-obtg]').forEach(cb => cb.addEventListener('change', () => {
+      const t = state.obTags.find(x => x.id === cb.dataset.obtg);
+      if (t) { t.on = cb.checked; draw(); }
+    }));
+    document.getElementById('ob-save-scope').addEventListener('click', () => {
+      closeSheet();
+      const auth = state.yangkeMessages.find(m => m.id === 'ob_auth_live');
+      if (auth) auth.btnDone = true;
+      const cntNow = getObScopeCount();
+      state.scopeCount = cntNow;
+      const names = state.obTags.filter(t => t.on).map(t => t.name).join('、');
+      state.yangkeMessages.push({ id: 'u_obsc_' + Date.now(), role: 'user', text: `先看「${names}」，共 ${cntNow} 位` });
+      state.yangkeMessages.push({
+        id: 'b_ob_vip_' + Date.now(),
+        role: 'ai_actions',
+        text: `好，已经帮你圈好这 **${cntNow} 位**客户。
+
+里面有没有 **3–5 位最重要的大客户**，发重要动态时你想第一时间知道？也可以先跳过，以后随时加：`,
+        buttons: [{ id: 'btn_ob_vip', label: '挑选重要客户', sub: '只在有真动态时第一时间提醒 · 可跳过', action: 'ob_pick_vip', done: false, doneText: '已确认重要客户' }]
+      });
+      render(); scrollBottom();
+    });
+  };
+  draw();
+}
+
+function openObVipSheet(msgId, btnId) {
+  const filterTags = ['全部', ...state.obTags.filter(t => t.on).map(t => t.name)];
+  if (!filterTags.includes(state.obVipFilterTag)) state.obVipFilterTag = '全部';
+  const draw = () => {
+    const vCount = state.vips.filter(v => v.on).length;
+    const shown = state.vips.filter(v => state.obVipFilterTag === '全部' || v.tag === state.obVipFilterTag);
+    openSheet(`
+      <div class="space-y-4">
+        <div>
+          <div class="text-[17px] font-semibold text-[#111111]">挑选重要客户</div>
+          <div class="text-xs text-neutral-400 mt-1">只在出现真机会时提醒，硬广自动过滤</div>
+        </div>
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          ${filterTags.map(t => `
+            <button data-ob-viptag="${t}" class="px-3 py-1 rounded-full text-[12px] shrink-0 tactile ${state.obVipFilterTag === t ? 'bg-[#111111] text-white font-medium' : 'bg-[#F4F4F5] text-neutral-600'}">${t}</button>
+          `).join('')}
+        </div>
+        <div class="divide-y divide-neutral-100 border-y border-neutral-100">
+          ${shown.map(v => `
+            <label class="flex items-center justify-between py-3.5 cursor-pointer">
+              <div class="text-[15px] font-medium text-[#111111]">${v.name}</div>
+              <input type="checkbox" data-obvp="${v.id}" ${v.on ? 'checked' : ''} class="w-5 h-5 accent-[#111111]">
+            </label>
+          `).join('')}
+        </div>
+        <div class="space-y-2 pt-1">
+          <button id="ob-save-vip" class="tactile w-full py-3 rounded-full bg-[#111111] text-white text-[14px] font-medium">确认这 ${vCount} 位重要客户</button>
+          <button id="ob-skip-vip" class="tactile w-full py-2 text-xs text-neutral-400 hover:text-neutral-800">暂不设置，先跳过</button>
+        </div>
+      </div>
+    `);
+    document.querySelectorAll('[data-ob-viptag]').forEach(btn => btn.addEventListener('click', () => {
+      state.obVipFilterTag = btn.dataset.obViptag;
+      draw();
+    }));
+    document.querySelectorAll('[data-obvp]').forEach(cb => cb.addEventListener('change', () => {
+      const v = state.vips.find(x => x.id === cb.dataset.obvp);
+      if (v) { v.on = cb.checked; draw(); }
+    }));
+    const next = (skipped) => {
+      closeSheet();
+      markBtnInList(state.yangkeMessages, msgId, btnId);
+      const vNames = skipped ? [] : state.vips.filter(v => v.on).map(v => v.name);
+      state.yangkeMessages.push({ id: 'u_obvp_' + Date.now(), role: 'user', text: vNames.length ? `重点盯着 ${vNames.join('、')}` : '先不设重点' });
+      state.obStage = 'awaitingTime';
+      state.yangkeMessages.push({
+        id: 'ob_tm_' + Date.now(),
+        role: 'ob_time_options',
+        intro: vNames.length
+          ? `好，**${vNames.join('、')}** 已经记成 **重要客户** 了。\n\n每天的 **客户动态日报**，你习惯什么时候收？选下面常用时段，或者点 **「其他时间」直接在输入框告诉我具体几点**：`
+          : `没问题，重要客户以后随时跟我说就能加。\n\n每天的 **客户动态日报**，你习惯什么时候收？选下面常用时段，或者点 **「其他时间」直接在输入框告诉我具体几点**：`,
+        chosen: null
+      });
+      render(); scrollBottom();
+    };
+    document.getElementById('ob-save-vip').addEventListener('click', () => next(false));
+    document.getElementById('ob-skip-vip').addEventListener('click', () => next(true));
+  };
+  draw();
+}
+
+function handleObTimePicked(tm) {
+  const m = [...state.yangkeMessages].reverse().find(x => x.role === 'ob_time_options' && !x.chosen);
+  if (m) m.chosen = tm;
+  state.reportTime = tm;
+  state.obStage = 'awaitingPush';
+  state.yangkeMessages.push({ id: 'u_obtm_' + Date.now(), role: 'user', text: `每天 ${tm} 发给我` });
+  state.yangkeMessages.push({
+    id: 'ob_pqr_' + Date.now(),
+    role: 'ob_push_qr',
+    text: `收到，以后每天 **${tm}** 准时发你。
+
+最后一步，把 **重要客户提醒和早报** 接到你的微信里，同样按这 **3 步** 扫：
+
+1. ==把下面的推送码发给身边的同事或家人==
+2. 用 **你自己的微信**，扫对方手机上的码
+3. 点一下确认，以后重要动态直接发到你微信
+
+> 注意：**同样不能保存到相册用本机自己扫**（**2 分钟**内有效）。`,
+    status: 'active'
+  });
+  render(); scrollBottom();
+}
+
+function finishFullOb(bound) {
+  state.obStage = 'idle';
+  state.pushBound = bound;
+  setMascotMood('magnifier', `首次翻看 ${state.scopeCount} 位动态中…`);
+  const vNames = state.vips.filter(v => v.on).map(v => v.name);
+  state.yangkeMessages.push({
+    id: 'b_ob_final_' + Date.now(),
+    role: 'ai',
+    text: `@@全部安排妥当啦！@@
+
+- **关注客户**：**${state.scopeCount} 位**（每日 **${state.reportTime}** 发早报，硬广自动跳过）
+- **重要客户**：${vNames.length ? `**${vNames.join('、')}**（有真动态 **第一时间提醒**）` : '暂未设置，随时说一声就能加'}
+- **微信 Clawbot 推送**：${bound ? '**已扫码绑定**（早报和提醒直接发到你微信）' : '暂未绑定（先在 App 内第一时间通知）'}
+
+我现在已经开始在后台 **慢慢翻看这 ${state.scopeCount} 位客户最近的朋友圈和转发文章** 了，整理好第一批动态需要一点时间。
+
+**你先去忙，有值得跟进的消息，我第一时间叫你。**`,
+    suggestions: ['预览：后台整理好后收到的新版早报', '先切去「获客」逛逛']
+  });
+  render(); scrollBottom();
+}
+
 function openGoalChatSheet(goalId, recommendedObj = null) {
   const isNewRec = !!recommendedObj;
   const g = isNewRec ? recommendedObj : state.goals.find(x => x.id === goalId);
@@ -1295,11 +1636,28 @@ function markChipInList(list, msgId, chipId) {
   if (c) c.done = true;
 }
 
-function runWaitingStage(list, { kind, shortLabel, steps, onDone }) {
+// Show petite 3-dot thinking bubble for ~520ms, then morph THAT EXACT BUBBLE in-place!
+function withThinkingBubble(list, onReady) {
+  const tid = 'th_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+  list.push({ id: tid, role: 'ai_thinking_dots' });
+  render(); scrollBottom();
+  setTimeout(() => {
+    const slot = list.find(x => x.id === tid);
+    if (!slot) return;
+    onReady(slot);
+  }, 520);
+}
+
+function runWaitingStage(list, { kind, shortLabel, ackText, steps, slot = null, onDone }) {
   const originTab = state.activeTab;
-  const wid = 'wait_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
-  const msg = { id: wid, role: 'ai_waiting', kind, pct: steps[0].pct, caption: steps[0].text, allSteps: steps, stepIdx: 0 };
-  list.push(msg);
+  let wid;
+  if (slot) {
+    wid = slot.id;
+    Object.assign(slot, { role: 'ai_waiting', kind, ackText: ackText || '', pct: steps[0].pct, caption: steps[0].text });
+  } else {
+    wid = 'wait_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+    list.push({ id: wid, role: 'ai_waiting', kind, ackText: ackText || '', pct: steps[0].pct, caption: steps[0].text });
+  }
   state.bgTask = { originTab, shortLabel: shortLabel || '替你跑腿中', pct: steps[0].pct, kind };
   syncRestingMascot();
   render(); scrollBottom();
@@ -1311,30 +1669,27 @@ function runWaitingStage(list, { kind, shortLabel, steps, onDone }) {
     if (i < steps.length) {
       cur.pct = steps[i].pct;
       cur.caption = steps[i].text;
-      cur.stepIdx = i;
       if (state.bgTask) state.bgTask.pct = steps[i].pct;
       syncRestingMascot();
       i++;
       render();
       if (state.activeTab === originTab) scrollBottom();
-      setTimeout(tick, 1150);
+      setTimeout(tick, 1050);
     } else {
-      const idx = list.findIndex(x => x.id === wid);
-      if (idx !== -1) list.splice(idx, 1);
       state.bgTask = null;
       updateAvatarProgressRing(false, 0);
-      onDone();
+      // Pass `cur` so onDone morphs THIS EXACT BUBBLE into the final clean AI text reply (zero extra bubbles!)
+      onDone(cur);
     }
   };
-  setTimeout(tick, 1100);
+  setTimeout(tick, 980);
 }
 
-function pushDraftToActiveTab(draftKey, rewriteCasual = false) {
+function pushDraftToActiveTab(draftKey, rewriteCasual = false, existingSlot = null) {
   const bank = DRAFT_BANK[draftKey];
   if (!bank) return;
   state.lastDraftKey = draftKey;
   const list = bank.tab === 'huoke' ? state.huokeMessages : state.yangkeMessages;
-  setMascotMood('thinking', '正在想 3 句顺口的话...', 900);
   const opts = rewriteCasual
     ? bank.options.map(o => ({ tag: o.tag + ' · 更口语', text: o.text.replace(/。$/, '～') }))
     : bank.options;
@@ -1350,15 +1705,23 @@ function pushDraftToActiveTab(draftKey, rewriteCasual = false) {
     { pct: 66, text: '抓出核心痛点，避开生硬推销腔…' },
     { pct: 98, text: '按 3 种不同熟络度起草草稿…' }
   ];
-  runWaitingStage(list, {
+
+  const startStage = (slot) => runWaitingStage(list, {
     kind: 'think',
     shortLabel: `拟 ${bank.target} 话术`,
+    ackText: rewriteCasual
+      ? `好，我按你说的重新调得更口语自然一点，稍等一下…`
+      : `好，我先翻一下 **${bank.target}** 这条动态的上下文，给你想 3 句顺口的…`,
     steps: thinkSteps,
-    onDone: () => {
+    slot,
+    onDone: (bubble) => {
       syncRestingMascot();
-      list.push({
-        id: 'draft_txt_' + Date.now(),
+      Object.assign(bubble, {
         role: 'ai',
+        ackText: undefined,
+        kind: undefined,
+        pct: undefined,
+        caption: undefined,
         trace: {
           summary: `替你翻完上下文并避开推销腔 · 3 步`,
           steps: thinkSteps.map(s => s.text.replace(/…$/, ''))
@@ -1370,6 +1733,9 @@ function pushDraftToActiveTab(draftKey, rewriteCasual = false) {
       if (state.activeTab === bank.tab) scrollBottom();
     }
   });
+
+  if (existingSlot) startStage(existingSlot);
+  else withThinkingBubble(list, startStage);
 }
 
 function openSendConfirmSheet(draftMsgId, optIdx) {
@@ -1637,6 +2003,219 @@ function renderChatList(list) {
   return list.map(m => {
     if (m.role === 'time') return `<div class="text-center text-[12px] text-neutral-400 py-1">${m.text}</div>`;
     if (m.role === 'user') return `<div class="flex justify-end msg-spring"><div class="user-bubble px-4 py-3 text-[14.5px] leading-[1.55] max-w-[82%]">${m.text}</div></div>`;
+    if (m.role === 'ai_brief') {
+      const traceHtml = m.trace ? `
+        <div class="mb-2.5 pb-2 border-b border-black/5">
+          <button data-toggle-trace="${m.id}" class="flex items-center gap-1 text-[11.5px] text-neutral-400 hover:text-neutral-700 transition-colors">
+            <span>${m.trace.summary}</span>
+            <span class="text-[10px]">${m.traceOpen ? '▴' : '▾'}</span>
+          </button>
+          ${m.traceOpen ? `
+            <div class="mt-2 space-y-1 text-[12px] text-neutral-500 pl-0.5">
+              ${m.trace.steps.map(st => `<div class="flex items-start gap-1.5"><span class="text-emerald-600 text-[11px] mt-0.5">✓</span><span>${st}</span></div>`).join('')}
+            </div>
+          ` : ''}
+        </div>
+      ` : '';
+      const sugHtml = (m.suggestions && m.suggestions.length) ? `
+        <div class="flex flex-col items-start gap-1.5 mt-2 pl-1">
+          ${m.suggestions.slice(0, 3).map((s, idx) => `
+            <button data-suggest-msg="${m.id}" data-suggest-idx="${idx}" class="suggest-chip-soft tactile inline-flex items-center gap-1.5 text-left">
+              <span>${s}</span>
+              <i data-lucide="arrow-up-right" class="w-3 h-3 text-neutral-400"></i>
+            </button>
+          `).join('')}
+        </div>
+      ` : '';
+      return `
+        <div class="flex flex-col items-start msg-spring">
+          <div class="muse-bubble px-4 py-3.5 text-[14.5px] leading-[1.6] max-w-[92%] space-y-3">
+            ${traceHtml}
+            <p class="m-0 text-[#111111]">早，周六（11月28日）朋友圈替你扫完啦。整体有 <strong>3 件真事值得动一动</strong>，优先先回 <strong>赵景明</strong> 和 <strong>周明</strong>——一个主动递了见面窗口，一个正卡在具体业务痛点上。</p>
+
+            <div class="space-y-2">
+              <div class="text-[11.5px] font-semibold text-neutral-500">重点先看 · 重要客户</div>
+              <div class="inner-surface px-3.5 py-3 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[14.5px] font-semibold text-[#111111]">赵景明</span>
+                    <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#18181B] text-white">重要</span>
+                  </div>
+                  <span class="text-[11.5px] text-neutral-400">昨夜 22:10</span>
+                </div>
+                <p class="m-0 text-[13.8px] text-neutral-800 leading-[1.58]">回复了你之前的朋友圈，说周日在城里，念叨着想量量七座后车门能开多大。</p>
+                <div class="pl-2.5 border-l-2 border-neutral-300 text-[13px] text-neutral-600 leading-[1.52]"><strong>判断：</strong>这基本就是把门敞开等你约了，趁早顺着敲定周日见面最稳。</div>
+              </div>
+
+              <div class="inner-surface px-3.5 py-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[14.5px] font-semibold text-[#111111]">周明</span>
+                    <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#18181B] text-white">重要</span>
+                  </div>
+                  <span class="text-[11.5px] text-neutral-400">昨天 19:30</span>
+                </div>
+                <p class="m-0 text-[13.8px] text-neutral-800 leading-[1.58]">转发了出海长文并配文愁明年东南亚建厂隐性账。我替你把正文啃完了，核心卡在 <strong>越南电价涨 18%</strong> 和 <strong>本地 ERP 税务审计</strong>。</p>
+                <button data-open-article="zhouming" class="w-full text-left px-3 py-2 rounded-xl bg-[#F5F5F7] hover:bg-[#ECECF0] flex items-center justify-between gap-2 transition-colors">
+                  <div>
+                    <div class="text-[11px] text-neutral-400">公众号 · 制造出海观察</div>
+                    <div class="text-[13px] font-medium text-[#111111] mt-0.5">《东南亚建厂隐性成本复盘》</div>
+                  </div>
+                  <span class="text-[11.5px] font-medium text-blue-600 shrink-0">读要点 ↗</span>
+                </button>
+                <div class="pl-2.5 border-l-2 border-neutral-300 text-[13px] text-neutral-600 leading-[1.52]"><strong>切入点：</strong>顺着“本地税务审计”聊你们踩过的坑，他一眼就知道你懂行。</div>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="text-[11.5px] font-semibold text-neutral-500">顺手推进</div>
+              <div class="inner-surface px-3.5 py-2.5">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-[14px] font-semibold text-[#111111]">陈雨桐</span>
+                  <span class="text-[11.5px] text-neutral-400">昨天 16:15</span>
+                </div>
+                <p class="m-0 text-[13.5px] text-neutral-700 leading-[1.55]">下周带娃自驾往北，问哪段下高速好补电——标准的“递枕头”时机，顺手甩两段补电攻略就能自然聊起来。</p>
+              </div>
+            </div>
+
+            <div class="px-3 py-2.5 rounded-xl bg-white/60 text-[13.5px] text-neutral-700 leading-[1.58]">
+              <strong>顺带一乐：</strong>昨晚 <strong>5 条硬广</strong>已经直接跳过；倒是 <strong>王总</strong> 又去海钓“空军”了还嘴硬说风大，空了也能顺嘴逗他一句。
+            </div>
+
+            <p class="m-0 text-[14px] text-[#111111]">要不要顺手给这几位点个赞，或者先帮谁拟句评论看看？现在忙的话，直接回我一句 <strong>「中午 12 点提醒我回周明」</strong> 我先给你挂进任务。</p>
+          </div>
+          ${sugHtml}
+        </div>
+      `;
+    }
+
+
+    if (m.role === 'ai_quiet_brief') {
+      const traceHtml = m.trace ? `
+        <div class="mb-2.5 pb-2 border-b border-black/5">
+          <button data-toggle-trace="${m.id}" class="flex items-center gap-1 text-[11.5px] text-neutral-400 hover:text-neutral-700 transition-colors">
+            <span>${m.trace.summary}</span>
+            <span class="text-[10px]">${m.traceOpen ? '▴' : '▾'}</span>
+          </button>
+          ${m.traceOpen ? `
+            <div class="mt-2 space-y-1 text-[12px] text-neutral-500 pl-0.5">
+              ${m.trace.steps.map(st => `<div class="flex items-start gap-1.5"><span class="text-emerald-600 text-[11px] mt-0.5">✓</span><span>${st}</span></div>`).join('')}
+            </div>
+          ` : ''}
+        </div>
+      ` : '';
+      const sugHtml = (m.suggestions && m.suggestions.length) ? `
+        <div class="flex flex-col items-start gap-1.5 mt-2 pl-1">
+          ${m.suggestions.slice(0, 3).map((s, idx) => `
+            <button data-suggest-msg="${m.id}" data-suggest-idx="${idx}" class="suggest-chip-soft tactile inline-flex items-center gap-1.5 text-left">
+              <span>${s}</span>
+              <i data-lucide="arrow-up-right" class="w-3 h-3 text-neutral-400"></i>
+            </button>
+          `).join('')}
+        </div>
+      ` : '';
+      return `
+        <div class="flex flex-col items-start msg-spring">
+          <div class="muse-bubble px-4 py-3.5 text-[14.5px] leading-[1.6] max-w-[92%] space-y-3">
+            ${traceHtml}
+            <p class="m-0 text-[#111111]">早，昨晚关注的 <strong>${state.scopeCount} 位</strong> 客户里没啥正经商机（<strong>4 条硬广</strong>已直接跳过），今天不用绷着刷朋友圈。不过挑出 <strong>2 个顺手暖场的小彩蛋</strong>：</p>
+
+            <div class="space-y-2">
+              <div class="text-[11.5px] font-semibold text-neutral-500">顺带一乐 · 轻松破冰</div>
+
+              <div class="inner-surface px-3.5 py-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[14.5px] font-semibold text-[#111111]">王总</span>
+                    <span class="text-[11px] text-neutral-400">· 海钓“空军”</span>
+                  </div>
+                  <span class="text-[11.5px] text-neutral-400">昨晚 20:15</span>
+                </div>
+                <blockquote class="m-0 pl-2.5 border-l-2 border-[#C7C7CC] text-[13.5px] text-[#4A4A52] leading-[1.55]">“今天鱼口不错，就是风太大”</blockquote>
+                <p class="m-0 text-[13.2px] text-neutral-600 leading-[1.55]">放大看他桶里干干净净的——老客之间开句这种玩笑，比发十条节日群发管用得多。</p>
+              </div>
+
+              <div class="inner-surface px-3.5 py-3 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[14px] font-semibold text-[#111111]">今早冷空气刷屏</span>
+                  <span class="text-[11px] text-neutral-500 bg-[#F4F4F5] px-2 py-0.5 rounded-full">3 位客户在聊</span>
+                </div>
+                <p class="m-0 text-[13.5px] text-neutral-700 leading-[1.55]">圈里已经有 <strong>3 位客户</strong> 在转降温段子和吐槽早起难，今天跟人搭话顺嘴聊两句天气，比直接问「最近忙不忙」自然多了。</p>
+              </div>
+            </div>
+
+            <p class="m-0 text-[14px] text-[#111111]">要不要我先给王总点个赞，或者拟两句玩笑话你看看？</p>
+          </div>
+          ${sugHtml}
+        </div>
+      `;
+    }
+
+    if (m.role === 'ai_vip_alert') {
+      const traceHtml = m.trace ? `
+        <div class="mb-2.5 pb-2 border-b border-black/5">
+          <button data-toggle-trace="${m.id}" class="flex items-center gap-1 text-[11.5px] text-neutral-400 hover:text-neutral-700 transition-colors">
+            <span>${m.trace.summary}</span>
+            <span class="text-[10px]">${m.traceOpen ? '▴' : '▾'}</span>
+          </button>
+          ${m.traceOpen ? `
+            <div class="mt-2 space-y-1 text-[12px] text-neutral-500 pl-0.5">
+              ${m.trace.steps.map(st => `<div class="flex items-start gap-1.5"><span class="text-emerald-600 text-[11px] mt-0.5">✓</span><span>${st}</span></div>`).join('')}
+            </div>
+          ` : ''}
+        </div>
+      ` : '';
+      const sugHtml = (m.suggestions && m.suggestions.length) ? `
+        <div class="flex flex-col items-start gap-1.5 mt-2 pl-1">
+          ${m.suggestions.slice(0, 3).map((s, idx) => `
+            <button data-suggest-msg="${m.id}" data-suggest-idx="${idx}" class="suggest-chip-soft tactile inline-flex items-center gap-1.5 text-left">
+              <span>${s}</span>
+              <i data-lucide="arrow-up-right" class="w-3 h-3 text-neutral-400"></i>
+            </button>
+          `).join('')}
+        </div>
+      ` : '';
+      return `
+        <div class="flex flex-col items-start msg-spring">
+          <div class="muse-bubble px-4 py-3.5 text-[14.5px] leading-[1.6] max-w-[92%] space-y-3">
+            ${traceHtml}
+            <p class="m-0 text-[#111111]">叮，重点客户 <strong>周明</strong> 刚发朋友圈了，隔着屏幕都能闻到预算焦虑味：</p>
+
+            <div class="inner-surface px-3.5 py-3 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[15px] font-semibold text-[#111111]">周明</span>
+                  <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#18181B] text-white">重点提醒</span>
+                </div>
+                <span class="text-[11.5px] text-neutral-400">刚刚 14:22</span>
+              </div>
+
+              <blockquote class="m-0 pl-2.5 border-l-2 border-[#C7C7CC] text-[13.8px] text-[#4A4A52] leading-[1.55]">“明年预算要重算了”</blockquote>
+
+              <button data-open-article="zhouming" class="w-full text-left px-3 py-2 rounded-xl bg-[#F5F5F7] hover:bg-[#ECECF0] flex items-center justify-between gap-2 transition-colors">
+                <div>
+                  <div class="text-[11px] text-neutral-400">公众号 · 制造出海观察</div>
+                  <div class="text-[13px] font-medium text-[#111111] mt-0.5">《东南亚建厂隐性成本复盘》</div>
+                </div>
+                <span class="text-[11.5px] font-medium text-blue-600 shrink-0">读要点 ↗</span>
+              </button>
+
+              <div class="pl-2.5 border-l-2 border-neutral-300 text-[13.2px] text-neutral-700 leading-[1.56]">
+                <strong>核心卡点：</strong>我替你把正文速读完了，真正卡他脖子的是 <strong>越南电价涨 18%</strong> 和 <strong>本地 ERP 税务审计</strong>——正好撞在咱们拿手的点上。
+              </div>
+
+              <div class="inline-flex items-center gap-1.5 text-[11.5px] text-neutral-500 bg-[#F5F5F7] px-2.5 py-1 rounded-full">
+                <span>关联目标 · 12月前拿下周明</span>
+              </div>
+            </div>
+
+            <p class="m-0 text-[14px] text-[#111111]">要不要我先替你点个赞，或者顺着这两个点拟 3 条评论发你看看？</p>
+          </div>
+          ${sugHtml}
+        </div>
+      `;
+    }
+
     if (m.role === 'ai') {
       const traceHtml = m.trace ? `
         <div class="mb-2.5 pb-2 border-b border-black/5">
@@ -1651,7 +2230,17 @@ function renderChatList(list) {
           ` : ''}
         </div>
       ` : '';
-      return `<div class="flex justify-start msg-spring"><div class="muse-bubble md-body px-4 py-3.5 text-[14.5px] leading-[1.6] max-w-[90%]">${traceHtml}${renderMarkdown(m.text)}</div></div>`;
+      const sugHtml = (m.suggestions && m.suggestions.length) ? `
+        <div class="flex flex-col items-start gap-1.5 mt-2 pl-1">
+          ${m.suggestions.slice(0, 3).map((s, idx) => `
+            <button data-suggest-msg="${m.id}" data-suggest-idx="${idx}" class="suggest-chip-soft tactile inline-flex items-center gap-1.5 text-left">
+              <span>${s}</span>
+              <i data-lucide="arrow-up-right" class="w-3 h-3 text-neutral-400"></i>
+            </button>
+          `).join('')}
+        </div>
+      ` : '';
+      return `<div class="flex flex-col items-start msg-spring"><div class="muse-bubble md-body px-4 py-3.5 text-[14.5px] leading-[1.6] max-w-[90%]">${traceHtml}${renderMarkdown(m.text)}</div>${sugHtml}</div>`;
     }
 
     if (m.role === 'ai_actions') {
@@ -1697,13 +2286,14 @@ function renderChatList(list) {
         <div class="flex justify-start msg-spring">
           <div class="muse-bubble md-body px-4 py-3.5 text-[14.5px] leading-[1.6] max-w-[92%] space-y-2.5">
             <div>${renderMarkdown(m.intro)}</div>
+            <div class="text-[14.5px] font-semibold text-[#111111] pt-0.5">${m.target} <span class="text-[12px] font-normal text-neutral-400">· ${m.channel}</span></div>
             <div class="space-y-2">
               ${m.options.map((o, idx) => {
                 const isSent = m.sentIdx === idx;
                 return `
                   <div class="inner-surface p-3 space-y-1.5 ${locked && !isSent ? 'opacity-45' : ''}">
-                    <div class="text-[11px] font-medium text-neutral-400">${o.tag}</div>
-                    <div class="text-[13.5px] text-[#111111] leading-[1.55]">${o.text}</div>
+                    <div class="text-[11.5px] font-medium text-neutral-500">${idx + 1}. ${o.tag}</div>
+                    <blockquote class="m-0 pl-2.5 border-l-2 border-[#C7C7CC] text-[13.8px] text-[#4A4A52] leading-[1.58]">${o.text}</blockquote>
                     <div class="pt-0.5 flex items-center justify-between">
                       ${isSent
                         ? `<span class="text-[12px] font-medium text-emerald-700">✓ ${isComment && m.alsoLike ? '已确认发出并顺手点赞' : `已确认发出（${m.channel}）`}</span>`
@@ -1716,6 +2306,134 @@ function renderChatList(list) {
               }).join('')}
             </div>
             ${!locked ? `<div class="text-[11.5px] text-neutral-400">点「选用这句」不会直接发出，会先让你确认和微调</div>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    if (m.role === 'ob_auth_live') {
+      let inner = '';
+      if (m.subMode === 'wait') {
+        const pct = Math.min(100, Math.max(10, m.pct || 15));
+        const stageSvg = m.waitKind === 'sync_tags'
+          ? `<svg viewBox="0 0 220 42" class="w-full h-[38px]">
+              <g transform="translate(8, 2)">
+                <rect x="2" y="12" width="5" height="9" rx="2.5" fill="#18181B"/><rect class="mini-ear-breath" x="3" y="14" width="2.4" height="5" rx="1.2" fill="#FEF08A"/>
+                <rect x="11" y="24" width="13" height="12" rx="5.5" fill="#18181B"/><ellipse cx="19" cy="17" rx="12" ry="11" fill="#202024"/>
+                <ellipse cx="21" cy="17" rx="3.4" ry="4.4" fill="#FFFFFF"/><ellipse cx="27.5" cy="17.5" rx="3.1" ry="4.1" fill="#FFFFFF"/>
+                <g class="mini-pupil-scan"><circle cx="22.2" cy="17.2" r="1.4" fill="#111111"/><circle cx="28.4" cy="17.7" r="1.3" fill="#111111"/></g>
+              </g>
+              <rect class="perf-w1" x="62" y="7" width="138" height="8" rx="4" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="1"/>
+              <rect class="perf-w2" x="70" y="17" width="130" height="8" rx="4" fill="#FFFFFF" stroke="#D4D4D8" stroke-width="1"/>
+              <rect class="perf-w3" x="78" y="27" width="122" height="8" rx="4" fill="#18181B"/>
+            </svg>`
+          : `<svg viewBox="0 0 220 42" class="w-full h-[38px]">
+              <g transform="translate(8, 2)">
+                <rect x="10" y="24" width="13" height="12" rx="5.5" fill="#18181B"/><ellipse cx="18" cy="17" rx="12" ry="11" fill="#202024"/>
+                <ellipse cx="19" cy="17" rx="3.4" ry="4.4" fill="#FFFFFF"/><ellipse cx="25.5" cy="17.5" rx="3.1" ry="4.1" fill="#FFFFFF"/>
+                <circle cx="20.2" cy="17.2" r="1.4" fill="#111111"/><circle cx="26.3" cy="17.7" r="1.3" fill="#111111"/>
+                <rect x="29" y="12" width="5" height="9" rx="2.5" fill="#18181B"/><rect class="mini-ear-breath" x="30.8" y="14" width="2.4" height="5" rx="1.2" fill="#FEF08A"/>
+              </g>
+              <line x1="52" y1="21" x2="152" y2="21" stroke="#E4E4E7" stroke-width="1.2" stroke-dasharray="3 3"/>
+              <g class="perf-airdrop" transform="translate(52, 16)"><rect x="0" y="0" width="24" height="10" rx="5" fill="#18181B"/><line x1="6" y1="5" x2="18" y2="5" stroke="#FEF08A" stroke-width="1.6" stroke-linecap="round"/></g>
+              <rect x="158" y="8" width="38" height="26" rx="7" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="1.2"/>
+            </svg>`;
+        inner = `
+          <div class="inner-surface p-3 space-y-2">
+            ${stageSvg}
+            <div class="h-[2px] rounded-full shimmer-rail"><div class="shimmer-fill rounded-full" style="width:${pct}%"></div></div>
+            <div class="flex items-center justify-between gap-2 text-[11.5px]">
+              <span class="text-neutral-500 truncate">${m.caption}</span>
+              <span class="text-neutral-400 tabular-nums shrink-0">${pct}%</span>
+            </div>
+          </div>`;
+      } else if (m.subMode === 'qr') {
+        inner = `
+          <div class="inner-surface p-3.5 space-y-3">
+            <div class="flex items-center justify-between text-[12px]">
+              <span class="font-medium text-[#111111]">微信登录二维码</span>
+              <span class="text-neutral-500">有效期 03:00</span>
+            </div>
+            <div class="bg-[#FAFAFB] rounded-[12px] py-3 flex flex-col items-center justify-center">
+              <svg viewBox="0 0 100 100" class="w-28 h-28 opacity-95">
+                <rect x="6" y="6" width="26" height="26" rx="4" fill="none" stroke="#111111" stroke-width="5"/><rect x="14" y="14" width="10" height="10" rx="1.5" fill="#111111"/>
+                <rect x="68" y="6" width="26" height="26" rx="4" fill="none" stroke="#111111" stroke-width="5"/><rect x="76" y="14" width="10" height="10" rx="1.5" fill="#111111"/>
+                <rect x="6" y="68" width="26" height="26" rx="4" fill="none" stroke="#111111" stroke-width="5"/><rect x="14" y="76" width="10" height="10" rx="1.5" fill="#111111"/>
+                <rect x="42" y="42" width="16" height="16" rx="3" fill="#111111"/><rect x="70" y="70" width="18" height="18" rx="2" fill="#111111"/>
+              </svg>
+            </div>
+            <div class="flex items-center justify-between text-[12.5px]">
+              <button data-ob-share class="font-medium text-[#111111] underline underline-offset-4">转发二维码</button>
+              <button data-ob-scanned class="px-3.5 py-1.5 rounded-full bg-[#111111] text-white text-xs font-medium tactile">模拟：已扫码</button>
+            </div>
+          </div>`;
+      } else if (m.subMode === 'action') {
+        inner = `
+          <button data-act-btn="${m.id}:live:${m.action}" ${m.btnDone ? 'disabled' : ''} class="inner-action-btn w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 ${m.btnDone ? 'opacity-60' : ''}">
+            <div>
+              <div class="text-[14px] font-medium text-[#111111]">${m.btnDone ? `✓ ${m.btnDoneText}` : m.btnLabel}</div>
+              ${!m.btnDone && m.btnSub ? `<div class="text-[11.5px] text-neutral-500 mt-0.5">${m.btnSub}</div>` : ''}
+            </div>
+            ${m.btnDone ? '' : '<span class="text-[#111111] text-[15px] shrink-0">→</span>'}
+          </button>`;
+      }
+      return `
+        <div class="flex justify-start">
+          <div class="muse-bubble md-body px-4 py-3.5 text-[14.5px] leading-[1.6] w-[90%] space-y-3">
+            <div class="text-[11px] font-medium text-neutral-400">${m.phase}</div>
+            <div>${renderMarkdown(m.text)}</div>
+            ${inner}
+          </div>
+        </div>
+      `;
+    }
+
+    if (m.role === 'ob_time_options') {
+      const opts = [{ tm: '早上 08:00', desc: '上班路上先扫一眼' }, { tm: '晚上 20:00', desc: '晚间复盘顺手维护' }, { tm: '其他时间', desc: '点此在下方输入框自己输入' }];
+      return `
+        <div class="flex justify-start msg-spring">
+          <div class="muse-bubble md-body px-4 py-3.5 text-[14.5px] leading-[1.6] max-w-[90%] space-y-3">
+            <div>${renderMarkdown(m.intro)}</div>
+            <div class="space-y-2">
+              ${opts.map(o => `
+                <button data-ob-tm="${o.tm}" ${m.chosen ? 'disabled' : ''} class="inner-action-btn w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 ${m.chosen && m.chosen !== o.tm ? 'opacity-45' : ''}">
+                  <div><span class="text-[14px] font-semibold text-[#111111]">${o.tm}</span><span class="text-[12px] text-neutral-500 ml-1.5">${o.desc}</span></div>
+                  ${m.chosen ? (m.chosen === o.tm ? '<span class="text-[12px] text-emerald-700 font-medium">✓ 已选</span>' : '') : '<span class="text-[12.5px] font-medium text-[#111111]">选这个</span>'}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (m.role === 'ob_push_qr') {
+      const done = m.status !== 'active';
+      return `
+        <div class="flex justify-start msg-spring">
+          <div class="muse-bubble md-body px-4 py-3.5 text-[14.5px] leading-[1.6] max-w-[90%] space-y-3">
+            <div>${renderMarkdown(m.text)}</div>
+            <div class="inner-surface p-3.5 space-y-3">
+              <div class="flex items-center justify-between text-[12px]">
+                <span class="font-medium text-[#111111]">${m.status === 'bound' ? '✓ 微信 Clawbot 已绑定' : m.status === 'skipped' ? '已暂不绑定' : '微信 Clawbot 推送绑定码'}</span>
+                ${!done ? '<span class="text-neutral-500">有效期 02:00</span>' : ''}
+              </div>
+              <div class="bg-[#FAFAFB] rounded-[12px] py-3 flex flex-col items-center justify-center">
+                <svg viewBox="0 0 100 100" class="w-28 h-28 ${done ? 'opacity-20' : 'opacity-95'}">
+                  <rect x="6" y="6" width="26" height="26" rx="4" fill="none" stroke="#111111" stroke-width="5"/><rect x="14" y="14" width="10" height="10" rx="1.5" fill="#111111"/>
+                  <rect x="68" y="6" width="26" height="26" rx="4" fill="none" stroke="#111111" stroke-width="5"/><rect x="76" y="14" width="10" height="10" rx="1.5" fill="#111111"/>
+                  <rect x="6" y="68" width="26" height="26" rx="4" fill="none" stroke="#111111" stroke-width="5"/><rect x="14" y="76" width="10" height="10" rx="1.5" fill="#111111"/>
+                  <rect x="40" y="40" width="20" height="20" rx="5" fill="#111111"/><circle cx="46.5" cy="50" r="2.2" fill="#FFFFFF"/><circle cx="53.5" cy="50" r="2.2" fill="#FFFFFF"/>
+                  <rect x="70" y="70" width="18" height="18" rx="3" fill="#111111"/>
+                </svg>
+              </div>
+              ${!done ? `
+                <div class="flex items-center justify-between text-[12.5px]">
+                  <button data-ob-pskip="${m.id}" class="text-neutral-400 hover:text-neutral-700">暂不绑定</button>
+                  <button data-ob-pbind="${m.id}" class="px-3.5 py-1.5 rounded-full bg-[#111111] text-white text-xs font-medium tactile">模拟：已扫码绑定</button>
+                </div>
+              ` : ''}
+            </div>
           </div>
         </div>
       `;
@@ -1752,6 +2470,19 @@ function renderChatList(list) {
         </div>
       `;
     }
+    // Petite 56px LLM Thinking Micro-Bubble (morphs in-place on first token!)
+    if (m.role === 'ai_thinking_dots') {
+      return `
+        <div class="flex justify-start msg-spring">
+          <div class="muse-bubble px-4 py-3.5 flex items-center gap-1.5">
+            <span class="tdot-1 w-[6px] h-[6px] rounded-full bg-[#18181B]"></span>
+            <span class="tdot-2 w-[6px] h-[6px] rounded-full bg-[#18181B]"></span>
+            <span class="tdot-3 w-[6px] h-[6px] rounded-full bg-[#18181B]"></span>
+          </div>
+        </div>
+      `;
+    }
+
     if (m.role === 'ai_waiting') {
       const pct = Math.min(100, Math.max(8, m.pct || 12));
       let stageSvg = '';
@@ -1889,14 +2620,17 @@ function renderChatList(list) {
 
       return `
         <div class="flex justify-start msg-spring">
-          <div class="muse-bubble px-3.5 py-2.5 w-[82%] space-y-2">
-            ${stageSvg}
-            <div class="h-[2px] rounded-full shimmer-rail">
-              <div class="shimmer-fill rounded-full" style="width:${pct}%"></div>
-            </div>
-            <div class="flex items-center justify-between gap-2 text-[11.5px]">
-              <span class="text-neutral-600 truncate">${m.caption}</span>
-              <span class="text-neutral-400 tabular-nums shrink-0">${pct}%</span>
+          <div class="muse-bubble md-body px-4 py-3.5 w-[88%] space-y-2.5 text-[14.5px] leading-[1.6]">
+            ${m.ackText ? `<div>${renderMarkdown(m.ackText)}</div>` : ''}
+            <div class="inner-surface px-3 py-2.5 space-y-2">
+              ${stageSvg}
+              <div class="h-[2px] rounded-full shimmer-rail">
+                <div class="shimmer-fill rounded-full" style="width:${pct}%"></div>
+              </div>
+              <div class="flex items-center justify-between gap-2 text-[11.5px]">
+                <span class="text-neutral-500 truncate">${m.caption}</span>
+                <span class="text-neutral-400 tabular-nums shrink-0">${pct}%</span>
+              </div>
             </div>
           </div>
         </div>
@@ -2036,19 +2770,45 @@ function render() {
       }
       else if (act === 'ob_start_qr') {
         markBtnInList(state.yangkeMessages, mid, bid);
-        state.yangkeMessages.push({
-          id: 'ob_qr_' + Date.now(),
-          role: 'ai_qr_mini',
-          text: '把下面这张码 **发给身边的同事或家人**（或发到电脑），对着对方屏幕用微信「扫一扫」就行：',
-          status: 'active'
-        });
-        setMascotMood('thinking', '等待微信扫码...');
-        render(); scrollBottom();
+        startObQrPrep();
+      } else if (act === 'ob_confirm_login') {
+        handleObConfirmLogin();
+      } else if (act === 'ob_pick_scope') {
+        openObScopeSheet();
+      } else if (act === 'ob_pick_vip') {
+        openObVipSheet(mid, bid);
+      } else if (act === 'load_rich_now') {
+        markBtnInList(state.yangkeMessages, mid, bid);
+        loadYangkeRich();
+        syncRestingMascot();
+        render();
       }
     });
   });
 
   vp.querySelectorAll('[data-ob-share]').forEach(b => b.addEventListener('click', () => showToast('已调起分享面板，可发给身边人或电脑')));
+  vp.querySelectorAll('[data-ob-scanned]').forEach(b => b.addEventListener('click', handleObScanned));
+  vp.querySelectorAll('[data-ob-tm]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.obTm === '其他时间') {
+      const inp = document.getElementById('chat-input');
+      if (inp) { inp.placeholder = '直接输入时间，如：每天早上 9 点半'; inp.focus(); }
+      showToast('直接在下方输入框告诉我具体几点就行');
+      return;
+    }
+    handleObTimePicked(b.dataset.obTm);
+  }));
+  vp.querySelectorAll('[data-ob-pbind]').forEach(b => b.addEventListener('click', () => {
+    const q = state.yangkeMessages.find(x => x.id === b.dataset.obPbind);
+    if (q) q.status = 'bound';
+    state.yangkeMessages.push({ id: 'u_pb_' + Date.now(), role: 'user', text: '扫好了，已绑定微信推送' });
+    finishFullOb(true);
+  }));
+  vp.querySelectorAll('[data-ob-pskip]').forEach(b => b.addEventListener('click', () => {
+    const q = state.yangkeMessages.find(x => x.id === b.dataset.obPskip);
+    if (q) q.status = 'skipped';
+    state.yangkeMessages.push({ id: 'u_ps_' + Date.now(), role: 'user', text: '先不绑，在 App 里看就行' });
+    finishFullOb(false);
+  }));
   vp.querySelectorAll('[data-ob-scan]').forEach(b => b.addEventListener('click', () => {
     const m = state.yangkeMessages.find(x => x.id === b.dataset.obScan);
     if (m) m.status = 'done';
@@ -2183,7 +2943,49 @@ function render() {
     openGoalChatSheet(null, r);
   }));
 
-  vp.querySelectorAll('[data-toggle-trace]').forEach(b => b.addEventListener('click', () => {
+    vp.querySelectorAll('[data-open-article]').forEach(b => b.addEventListener('click', () => {
+    openSheet(`
+      <div class="space-y-4">
+        <div>
+          <div class="text-[17px] font-semibold text-[#111111]">公众号深读 · 核心要点</div>
+          <div class="text-xs text-neutral-400 mt-1">周明转发 · 《东南亚建厂隐性成本复盘》</div>
+        </div>
+        <div class="space-y-2.5 text-[14px] text-neutral-700 leading-relaxed">
+          <p class="m-0">1. <strong>越南工业电价涨 18%</strong>：旺季限电叠加峰谷价差，综合电费超预期。</p>
+          <p class="m-0">2. <strong>本地 ERP 税务审计</strong>：跨境物料流与本地发票科目对不上，容易触发补税复核。</p>
+          <p class="m-0">3. <strong>熟手技工留存成本</strong>：外派补贴与培训周期普遍被低估 3–6 个月。</p>
+          <blockquote class="pl-3 border-l-2 border-neutral-300 text-neutral-500 my-2">“去东南亚建厂，土地和人工只是明面账，决定回本周期的往往是电价和财税合规。”</blockquote>
+        </div>
+        <button id="full-art-draft" class="tactile w-full py-3 rounded-full bg-[#111111] text-white text-[14px] font-medium">顺着这篇给周明拟评论</button>
+      </div>
+    `);
+    const btn = document.getElementById('full-art-draft');
+    if (btn) btn.addEventListener('click', () => {
+      closeSheet();
+      const inp = document.getElementById('chat-input');
+      if (inp) { inp.value = '帮我给周明拟几句评论'; handleSend(); }
+    });
+  }));
+  vp.querySelectorAll('[data-suggest-msg]').forEach(b => b.addEventListener('click', () => {
+    const arr = state.activeTab === 'huoke' ? state.huokeMessages : state.yangkeMessages;
+    const m = arr.find(x => x.id === b.dataset.suggestMsg);
+    if (!m || !m.suggestions) return;
+    const text = m.suggestions[Number(b.dataset.suggestIdx)];
+    m.suggestions = [];
+    if (text.includes('新版早报')) {
+      loadYangkeRich();
+      render(); scrollBottom();
+      return;
+    }
+    if (text.includes('切去「获客」')) {
+      switchTab('huoke');
+      return;
+    }
+    const inp = document.getElementById('chat-input');
+    if (inp) { inp.value = text; handleSend(); }
+  }));
+
+vp.querySelectorAll('[data-toggle-trace]').forEach(b => b.addEventListener('click', () => {
     const m = activeList.find(x => x.id === b.dataset.toggleTrace);
     if (m) { m.traceOpen = !m.traceOpen; render(); }
   }));
@@ -2211,18 +3013,20 @@ function sendText() {
   if (state.activeTab === 'goals') {
     state.goals.unshift({
       id: 'g_' + Date.now(),
+      typeTag: '重要客户',
       title: txt,
-      source: '刚刚新建 · 全链路盯盘',
+      source: '刚刚新建 · 任务跟进',
       status: 'active',
-      progressText: '刚启动 · Soker 正在拆解节奏',
+      progressText: '刚启动',
       progressPct: 10,
-      nextAction: '已纳入抖音巡逻与每日早报高优关注，有相关信号第一时间推你',
-      cadence: '每周自动复盘进展',
-      history: [{ role: 'ai', text: `收到新目标「${txt}」！我已经开始在后台盯紧相关线索和动态了，随时点进来可以改节奏。` }]
+      nextAction: '已纳入日常盯盘，有相关动态第一时间提醒你',
+      cadence: '持续跟进',
+      ammo: `已按「${txt}」开启跟进，随时点进来可以在下面改要求。`,
+      history: []
     });
     updateBadges();
-    setMascotMood('celebrate', '新目标已接单 ✓', 2000);
-    showToast('已新增长期目标，Soker 开始跟进');
+    setMascotMood('celebrate', '新任务已接单 ✓', 2000);
+    showToast('已新增长期任务，Soker 开始跟进');
     render();
     return;
   }
@@ -2231,205 +3035,149 @@ function sendText() {
   list.push({ id: 'u_' + Date.now(), role: 'user', text: txt });
   render(); scrollBottom();
 
-  // 0) Defer / Remind Me Later ("中午12点提醒我回周明" -> auto-creates a Task!)
-  if (txt.includes('提醒我') || txt.includes('稍后') || txt.includes('一会儿提醒')) {
-    state.goals.unshift({
-      id: 'g_rem_' + Date.now(),
-      typeTag: '定时提醒',
-      title: txt,
-      source: '来自养客早报 · 一句话创建',
-      status: 'active',
-      progressText: '等待到点提醒',
-      progressPct: 20,
-      nextAction: '到点我会带着上下文和 3 句草稿准时叫你，不会忘',
-      cadence: '到点单次提醒',
-      ammo: '已帮你把相关客户上下文打包存好，到点直接点开就能发。',
-      linkedDraftKey: txt.includes('周明') ? 'zhou_comment' : txt.includes('赵') ? 'zhao_dm' : 'chen_comment',
-      history: []
-    });
-    updateBadges();
-    setMascotMood('celebrate', '已记进任务，到点叫你 ✓', 2200);
-    setTimeout(() => {
-      list.push({ id: 'a_rem_' + Date.now(), role: 'ai', text: `好嘞，已经把 **「${txt}」** 挂进底部「任务」里了，到点我带着上下文准时叫你，现在放心忙你的！` });
+  // Every single user message immediately spawns the petite 3-dot thinking micro-bubble!
+  withThinkingBubble(list, (slot) => {
+    const morphToReply = (replyText, mood = null, moodPill = '', moodMs = 2000) => {
+      Object.assign(slot, { role: 'ai', text: replyText });
+      if (mood) setMascotMood(mood, moodPill, moodMs);
       render(); scrollBottom();
-    }, 320);
-    return;
-  }
+    };
 
-  // 1) Confirm sending a drafted option ("发第1句" / "就第一句" / "发1" / "好，发吧")
-  const numMatch = txt.match(/(?:第)?\s*([123一二三])\s*(?:句|条)?/);
-  if (state.pendingDraft && (txt.includes('发') || txt.includes('就这') || txt.includes('可以')) && (numMatch || txt.includes('发吧'))) {
-    const mapIdx = { '1': 0, '一': 0, '2': 1, '二': 1, '3': 2, '三': 2 };
-    const idx = numMatch ? (mapIdx[numMatch[1]] ?? 0) : 0;
-    const pd = state.pendingDraft;
-    state.pendingDraft = null;
-    const isComment = pd.channel.includes('朋友圈评论');
-    runWaitingStage(list, {
-      kind: 'comment',
-      shortLabel: `发给 ${pd.target}`,
-      steps: [
-        { pct: 25, text: `正在打开 ${pd.target} 的${pd.channel}…` },
-        { pct: 65, text: '填入第 ' + (idx + 1) + ' 句并核对无误…' },
-        { pct: 100, text: isComment ? '发出评论并顺手点赞中…' : '纸飞机送达中…' }
-      ],
-      onDone: () => {
-        setMascotMood('celebrate', isComment ? '发出并点赞啦 ✓' : '发出啦 ✓', 2000);
-        list.push({
-          id: 'a_sent_' + Date.now(),
-          role: 'ai',
-          text: `好嘞，第 ${idx + 1} 句已经替你发给 **${pd.target}** 了${isComment ? '，赞也顺手点好了' : ''}。对方要是回复你，我第一时间叫你。`
-        });
-        render(); scrollBottom();
-      }
-    });
-    return;
-  }
-
-  // 2) Rewrite tone ("随意" / "口语" / "短一点" / "换")
-  if (state.lastDraftKey && (txt.includes('随意') || txt.includes('口语') || txt.includes('短') || txt.includes('换'))) {
-    pushDraftToActiveTab(state.lastDraftKey, true);
-    return;
-  }
-
-  if (state.activeTab === 'yangke' && !state.wxConnected) {
-    setMascotMood('facepalm', '微信掉线了 · 先连一下', 2600);
-    setTimeout(() => {
-      list.push({ id: 'a_off_blk_' + Date.now(), role: 'ai', text: '我现在和你的微信断开了，暂时操作不了呢——先点上面白按钮连回来，我马上替你去跑腿！' });
-      render(); scrollBottom();
-    }, 280);
-    return;
-  }
-
-  // 3) Pure-chat Like ("点赞" / "点个赞") -> Soker running & pushing 👍!
-  if (txt.includes('赞')) {
-    const who = txt.includes('王') ? '**王总**' : txt.includes('周') ? '**周明**' : '**周明、陈雨桐、王总** 这 3 条动态';
-    runWaitingStage(list, {
-      kind: 'like',
-      shortLabel: '点赞跑腿中',
-      steps: [
-        { pct: 22, text: '正在翻开朋友圈…' },
-        { pct: 58, text: '找到这几条动态啦…' },
-        { pct: 92, text: '正在替你给这 3 位客户点赞…' }
-      ],
-      onDone: () => {
-        setMascotMood('celebrate', '都点好赞啦 ✓', 2000);
-        state.activityFeed.unshift({
-          id: 'af_' + Date.now(),
-          time: '刚刚',
-          category: '养客 · 点赞执行',
-          summary: `已按你的要求给 ${who.replace(/\*\*/g, '')} 完成了朋友圈点赞。`
-        });
-        list.push({
-          id: 'a_lk_' + Date.now(),
-          role: 'ai',
-          text: `好嘞，已经替你给 ${who} 点好赞啦。以后如果每天早报都想默认顺手点赞，跟我说一声就行，不然我每次都会先问你。`
-        });
-        render(); scrollBottom();
-      }
-    });
-    return;
-  }
-
-  // 4) Pure-chat Draft requests
-  if (state.activeTab === 'huoke') {
-    if (txt.includes('加微信') || txt.includes('转养客')) {
-      state.scopeCount += 1;
-      if (!state.vips.find(v => v.name.includes('陈厂长'))) {
-        state.vips.unshift({ id: 'v_chen_dy', name: '陈厂长（苏州精密）', note: '抖音获客转入 · 越南建厂', on: true });
-      }
-      setMascotMood('celebrate', `已转入养客（留意 ${state.scopeCount} 位）`, 2200);
-      setTimeout(() => {
-        list.push({ id: 'a_tr_' + Date.now(), role: 'ai', text: `搞定！已经把 **陈厂长（苏州精密）** 转进「养客」重点名单（现在留意 **${state.scopeCount} 位**），他发朋友圈我就第一时间叫你。` });
-        render(); scrollBottom();
-      }, 320);
-      return;
-    }
-    if (txt.includes('目标')) {
+    // 0) Defer / Remind Me Later
+    if (txt.includes('提醒我') || txt.includes('稍后') || txt.includes('一会儿提醒')) {
       state.goals.unshift({
-        id: 'g_' + Date.now(),
-        title: '本月跟进抖音线索：陈厂长-苏州精密',
-        source: '来自获客 · 跨模块联动',
+        id: 'g_rem_' + Date.now(),
+        typeTag: '定时提醒',
+        title: txt,
+        source: '来自养客早报 · 一句话创建',
         status: 'active',
-        progressText: '刚建立 · 待发破冰私信',
-        progressPct: 15,
-        nextAction: '先发抖音破冰私信，加上微信后自动转入朋友圈盯盘',
-        cadence: '每 2 天提醒一次进展',
-        history: [{ role: 'ai', text: '已从抖音获客接过来啦！加到他微信后告诉我一声，我帮你无缝切到朋友圈养客。' }]
+        progressText: '等待到点提醒',
+        progressPct: 20,
+        nextAction: '到点我会带着上下文和 3 句草稿准时叫你，不会忘',
+        cadence: '到点单次提醒',
+        ammo: '已帮你把相关客户上下文打包存好，到点直接点开就能发。',
+        linkedDraftKey: txt.includes('周明') ? 'zhou_comment' : txt.includes('赵') ? 'zhao_dm' : 'chen_comment',
+        history: []
       });
       updateBadges();
-      setMascotMood('celebrate', '已挂进长期目标 ✓', 2000);
-      setTimeout(() => {
-        list.push({ id: 'a_gl_' + Date.now(), role: 'ai', text: '好，已经把 **陈厂长-苏州精密** 挂进底部「目标」里长期盯着了，每 2 天提醒你一次进展。' });
-        render(); scrollBottom();
-      }, 320);
+      morphToReply(`好嘞，已经把 **「${txt}」** 挂进底部「任务」里了，到点我带着上下文准时叫你，现在放心忙你的！`, 'celebrate', '已记进任务，到点叫你 ✓', 2200);
       return;
     }
-    if (txt.includes('陈') || txt.includes('私信') || txt.includes('破冰')) { pushDraftToActiveTab('dy_chen'); return; }
-    if (txt.includes('大鹏') || txt.includes('七座') || txt.includes('评论')) { pushDraftToActiveTab('dy_dapeng'); return; }
-    state.douyinPersona = txt;
-    setMascotMood('hunting', '已按新画像开始巡逻', 2000);
-    setTimeout(() => {
-      list.push({ id: 'a_hk_' + Date.now(), role: 'ai', text: `收到！已经把抖音找客画像更新为「**${txt}**」，下一轮巡逻就会按这个方向捞线索。` });
-      render(); scrollBottom();
-    }, 320);
-    return;
-  }
 
-  // Semantic emotional triggers (not limited to actions!)
-  if (txt.includes('王总') || txt.includes('钓') || txt.includes('玩笑') || txt.includes('逗')) {
-    setMascotMood('laugh', '哈哈哈哈太逗了', 2600);
-    pushDraftToActiveTab('wang_joke');
-    return;
-  }
-  if (txt.includes('哈哈') || txt.includes('笑死') || txt.includes('好玩')) {
-    setMascotMood('laugh', '哈哈哈我也笑出声', 3000);
-    setTimeout(() => {
-      list.push({ id: 'a_lg_' + Date.now(), role: 'ai', text: '哈哈哈哈跟客户聊得轻松点本来就更容易熟，今天心情不错吧！' });
-      render(); scrollBottom();
-    }, 320);
-    return;
-  }
-  if (txt.includes('尴尬') || txt.includes('太尬') || txt.includes('搞砸') || txt.includes('捂脸') || txt.includes('丢人')) {
-    setMascotMood('facepalm', '哎呀捂脸，我来救场', 3200);
-    setTimeout(() => {
-      list.push({ id: 'a_fp_' + Date.now(), role: 'ai', text: '哎呀没事没事，朋友圈互动没那么严肃～发我看看具体哪句，我帮你顺手圆回来！' });
-      render(); scrollBottom();
-    }, 320);
-    return;
-  }
-  if (txt.includes('累') || txt.includes('忙') || txt.includes('头疼') || txt.includes('难搞') || txt.includes('焦虑')) {
-    setMascotMood('sweat', '辛苦啦，琐事交给我', 3200);
-    setTimeout(() => {
-      list.push({ id: 'a_sw_' + Date.now(), role: 'ai', text: '最近跑客户够辛苦的，刷朋友圈和挑重点这种费神活儿交给我，你只管歇口气、大事我叫你。' });
-      render(); scrollBottom();
-    }, 320);
-    return;
-  }
-  if (txt.includes('拿下') || txt.includes('成交') || txt.includes('约到') || txt.includes('太棒')) {
-    setMascotMood('starry', '哇塞太牛了！！', 3200);
-    setTimeout(() => {
-      list.push({ id: 'a_st_' + Date.now(), role: 'ai', text: '哇塞恭喜！！这一单稳了，要不要顺手把「目标」里的进度也给你标成达成？' });
-      render(); scrollBottom();
-    }, 320);
-    return;
-  }
-  if (txt.includes('周明') || txt.includes('出海') || txt.includes('长文')) { pushDraftToActiveTab('zhou_comment'); return; }
-  if (txt.includes('赵') || txt.includes('约')) { pushDraftToActiveTab('zhao_dm'); return; }
-  if (txt.includes('陈雨桐') || txt.includes('补电')) { pushDraftToActiveTab('chen_comment'); return; }
-  if (txt.includes('？') || txt.includes('?') || txt.includes('怎么') || txt.includes('为什么')) {
-    setMascotMood('curious', '让我想想这个问题…', 2800);
-    setTimeout(() => {
-      list.push({ id: 'a_cu_' + Date.now(), role: 'ai', text: '好问题！你告诉我具体是哪位客户或哪条动态，我帮你举着放大镜翻翻背景再给你出主意。' });
-      render(); scrollBottom();
-    }, 320);
-    return;
-  }
+    // 1) Confirm sending a drafted option -> Two-Stage Single-Bubble Comment Execution!
+    const numMatch = txt.match(/(?:第)?\s*([123一二三])\s*(?:句|条)?/);
+    if (state.pendingDraft && (txt.includes('发') || txt.includes('就这') || txt.includes('可以')) && (numMatch || txt.includes('发吧'))) {
+      const mapIdx = { '1': 0, '一': 0, '2': 1, '二': 1, '3': 2, '三': 2 };
+      const idx = numMatch ? (mapIdx[numMatch[1]] ?? 0) : 0;
+      const pd = state.pendingDraft;
+      state.pendingDraft = null;
+      const isComment = pd.channel.includes('朋友圈评论');
+      runWaitingStage(list, {
+        kind: 'comment',
+        shortLabel: `发给 ${pd.target}`,
+        ackText: `好嘞，我去把第 ${idx + 1} 句发给 **${pd.target}**${isComment ? '，顺手把赞也点上' : ''}，稍等一下…`,
+        slot,
+        steps: [
+          { pct: 28, text: `正在打开 ${pd.target} 的${pd.channel}…` },
+          { pct: 68, text: '核对好第 ' + (idx + 1) + ' 句文案…' },
+          { pct: 100, text: isComment ? '正在发出评论并顺手点赞…' : '正在送达…' }
+        ],
+        onDone: (bubble) => {
+          setMascotMood('celebrate', isComment ? '发出并点赞啦 ✓' : '发出啦 ✓', 2000);
+          state.activityFeed.unshift({
+            id: 'af_' + Date.now(),
+            time: '刚刚',
+            category: `养客 · ${pd.channel}`,
+            summary: `已按你的确认给 ${pd.target} 发出第 ${idx + 1} 句${isComment ? '并顺手点赞' : ''}。`
+          });
+          Object.assign(bubble, {
+            role: 'ai', ackText: undefined, kind: undefined, pct: undefined, caption: undefined,
+            text: `好嘞，第 ${idx + 1} 句已经替你发给 **${pd.target}** 了${isComment ? '，赞也顺手点好了' : ''}。对方要是回复你，我第一时间叫你。`
+          });
+          render(); scrollBottom();
+        }
+      });
+      return;
+    }
 
-  setMascotMood('magnifier', '我仔细记下了', 1800);
-  setTimeout(() => {
-    list.push({ id: 'a_yk_' + Date.now(), role: 'ai', text: '收到！想让我给谁拟评论（比如「帮我给周明拟句评论」）、顺手点个赞，或者随便聊聊客户情况都行。' });
-    render(); scrollBottom();
-  }, 320);
+    // 2) Rewrite tone
+    if (state.lastDraftKey && (txt.includes('随意') || txt.includes('口语') || txt.includes('短') || txt.includes('换'))) {
+      pushDraftToActiveTab(state.lastDraftKey, true, slot);
+      return;
+    }
+
+    // Offline guard
+    if (state.activeTab === 'yangke' && !state.wxConnected) {
+      morphToReply('我现在和你的微信断开了，暂时操作不了呢——先点上面白按钮连回来，我马上替你去跑腿！', 'facepalm', '微信掉线了 · 先连一下', 2600);
+      return;
+    }
+
+    // 3) Pure-chat Like -> Two-Stage Single-Bubble Like Execution!
+    if (txt.includes('赞')) {
+      const who = txt.includes('王') ? '**王总**' : txt.includes('周') ? '**周明**' : '**周明、陈雨桐、王总** 这 3 条动态';
+      runWaitingStage(list, {
+        kind: 'like',
+        shortLabel: '点赞跑腿中',
+        ackText: `好嘞，我去替你给 ${who} 点个赞，稍等一下…`,
+        slot,
+        steps: [
+          { pct: 26, text: '正在翻开朋友圈…' },
+          { pct: 64, text: '找到这几条动态啦…' },
+          { pct: 95, text: '正在逐条点上赞…' }
+        ],
+        onDone: (bubble) => {
+          setMascotMood('celebrate', '都点好赞啦 ✓', 2000);
+          state.activityFeed.unshift({
+            id: 'af_' + Date.now(),
+            time: '刚刚',
+            category: '养客 · 点赞执行',
+            summary: `已按你的要求给 ${who.replace(/\*\*/g, '')} 完成了朋友圈点赞。`
+          });
+          Object.assign(bubble, {
+            role: 'ai', ackText: undefined, kind: undefined, pct: undefined, caption: undefined,
+            text: `好嘞，已经替你给 ${who} 点好赞啦。以后如果每天早报都想默认顺手点赞，跟我说一声就行，不然我每次都会先问你。`
+          });
+          render(); scrollBottom();
+        }
+      });
+      return;
+    }
+
+    // 4) Huoke natural requests
+    if (state.activeTab === 'huoke') {
+      if (txt.includes('加微信') || txt.includes('转养客')) {
+        state.scopeCount += 1;
+        if (!state.vips.find(v => v.name.includes('陈厂长'))) {
+          state.vips.unshift({ id: 'v_chen_dy', name: '陈厂长（苏州精密）', note: '抖音线索转化 · 已自动匹配微信好友', wxid: 'wxid_chen_sz_precision', fromHuoke: true, on: true, focus: '初始来源（抖音获客）：留言问越南搬线电价与税务审计', lastTouch: '刚刚由抖音线索转入养客' });
+        }
+        state.activityFeed.unshift({ id: 'af_' + Date.now(), time: '刚刚', category: '客户流转 · 获客 → 养客', summary: '已将 @陈厂长-苏州精密 标记「来自获客」并转入养客重点盯盘。' });
+        morphToReply(`搞定！已经把 **陈厂长（苏州精密）** 标上「来自获客」转进「养客」重点名单（现在留意 **${state.scopeCount} 位**），他发朋友圈我就第一时间叫你。`, 'celebrate', `已转入养客（留意 ${state.scopeCount} 位）`, 2200);
+        return;
+      }
+      if (txt.includes('陈') || txt.includes('私信') || txt.includes('破冰')) { pushDraftToActiveTab('dy_chen', false, slot); return; }
+      if (txt.includes('大鹏') || txt.includes('七座') || txt.includes('评论')) { pushDraftToActiveTab('dy_dapeng', false, slot); return; }
+      state.douyinPersona = txt;
+      morphToReply(`收到！已经把抖音找客画像更新为「**${txt}**」，下一轮巡逻就会按这个方向捞线索。`, 'hunting', '已按新画像开始巡逻', 2000);
+      return;
+    }
+
+    // 5) Semantic emotional triggers & Yangke drafts
+    if (txt.includes('王总') || txt.includes('钓') || txt.includes('玩笑') || txt.includes('逗')) {
+      setMascotMood('laugh', '挺有意思的', 2400);
+      pushDraftToActiveTab('wang_joke', false, slot);
+      return;
+    }
+    if (txt.includes('哈哈') || txt.includes('笑死') || txt.includes('好玩')) { morphToReply('哈哈跟客户聊得轻松点本来就更容易熟，今天心情不错吧！', 'laugh', '会心一笑', 2800); return; }
+    if (txt.includes('尴尬') || txt.includes('太尬') || txt.includes('搞砸') || txt.includes('捂脸')) { morphToReply('没事没事，朋友圈互动没那么严肃～发我看看具体哪句，我帮你顺手圆回来。', 'facepalm', '我来帮你圆回来', 2800); return; }
+    if (txt.includes('累') || txt.includes('忙') || txt.includes('头疼') || txt.includes('焦虑')) { morphToReply('跑客户够辛苦的，刷朋友圈和挑重点这种费神活儿交给我，你歇口气、大事我叫你。', 'sweat', '琐事交给我来盯', 2800); return; }
+    if (txt.includes('拿下') || txt.includes('成交') || txt.includes('约到')) { morphToReply('漂亮！恭喜这一单稳了，要不要顺手把「任务」里的进度也给你标成完成？', 'starry', '高光时刻！', 2800); return; }
+    if (txt.includes('周明') || txt.includes('出海') || txt.includes('长文')) { pushDraftToActiveTab('zhou_comment', false, slot); return; }
+    if (txt.includes('赵') || txt.includes('约')) { pushDraftToActiveTab('zhao_dm', false, slot); return; }
+    if (txt.includes('陈雨桐') || txt.includes('补电')) { pushDraftToActiveTab('chen_comment', false, slot); return; }
+    if (txt.includes('？') || txt.includes('?') || txt.includes('怎么') || txt.includes('为什么')) { morphToReply('好问题！告诉我具体是哪位客户或哪条动态，我帮你翻翻背景再给你出主意。', 'curious', '正在梳理思路…', 2600); return; }
+
+    morphToReply('收到！想让我给谁拟评论（比如「帮我给周明拟句评论」）、顺手点个赞，或者随便聊聊客户情况都行。', 'magnifier', '我仔细记下了', 1800);
+  });
 }
 
 document.getElementById('btn-send').addEventListener('click', sendText);
@@ -2587,9 +3335,9 @@ function openConnectionCenter(initialTab = 'feed') {
               <div>
                 <div class="font-medium text-[#111111] flex items-center gap-1.5">
                   <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                  <span>早报时间与微信推送</span>
+                  <span>微信 Clawbot 推送与早报</span>
                 </div>
-                <div class="text-[12px] text-neutral-400 mt-0.5">每日 ${state.reportTime} 送达 · 掉线超 3 分钟微信提醒</div>
+                <div class="text-[12px] text-neutral-400 mt-0.5">每日 ${state.reportTime} · 重要客户提醒与早报直达微信 Clawbot</div>
               </div>
               <button id="cc-time-cycle" class="text-[12.5px] font-medium text-[#111111] underline underline-offset-4 shrink-0">改时间</button>
             </div>

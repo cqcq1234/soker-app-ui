@@ -48,7 +48,11 @@ extension SokerStore {
     }
 
     private func prepareCode(_ kind: ChallengeKind) {
-        let phase: WeChatPhase = kind == .push ? .preparingPush : .preparingLogin
+        let phase: WeChatPhase = switch kind {
+        case .login: .preparingLogin
+        case .push: .preparingPush
+        case .fastRestore: .preparingRestore
+        }
         runAuthorization(phase, seconds: 1.5) { store in
             let code: WeChatChallenge?
             if let gateway = store.service as? GatewaySokerService {
@@ -61,6 +65,9 @@ extension SokerStore {
                 store.setWeChatPhase(kind == .push ? .pushExpired : kind == .fastRestore ? .fastFailed : .loginExpired)
                 return
             }
+            store.authorizationReady = true
+            try? await Task.sleep(for: .seconds(min(0.18, store.workSeconds)))
+            guard !Task.isCancelled, store.data.weChat.phase == phase else { return }
             switch kind {
             case .login: store.setWeChatPhase(.loginCode(code))
             case .push: store.setWeChatPhase(.pushCode(code))
@@ -72,12 +79,16 @@ extension SokerStore {
     private func runAuthorization(_ phase: WeChatPhase, seconds: Double,
                                   advance: @escaping @MainActor (SokerStore) async -> Void) {
         authorizationTask?.cancel()
+        authorizationStart = .now
+        authorizationReady = false
+        authorizationDuration = min(seconds, workSeconds)
         setWeChatPhase(phase)
         authorizationTask = Task { [weak self] in
             guard let self else { return }
             try? await Task.sleep(for: .seconds(min(seconds, workSeconds)))
             guard !Task.isCancelled, data.weChat.phase == phase else { return }
             await advance(self)
+            if !Task.isCancelled, data.weChat.phase == phase { authorizationTask = nil }
         }
     }
 
@@ -159,14 +170,18 @@ extension SokerStore {
     }
 
     func refreshFriends(replyID: UUID? = nil) {
-        guard data.weChat.phase == .active, work[.nurture] == nil else { return }
-        playWork(.sync, on: .nurture, replyID: replyID, acknowledgement: "好，我去对一下好友名单。") { [weak self] in
-            guard let self, self.data.weChat.phase == .active else { return }
-            guard let directory = self.service.syncContacts() else {
+        guard data.weChat.phase == .active || canPracticeBeforeBinding, work[.nurture] == nil else { return }
+        playWork(.sync, on: .nurture, celebrate: true, replyID: replyID, acknowledgement: "好，我去对一下好友名单。", prepare: {
+            if let gateway = self.service as? GatewaySokerService { return try? await gateway.loadDirectory() }
+            return self.service.syncContacts()
+        }) { [weak self] directory in
+            guard let self, self.data.weChat.phase == .active || self.canPracticeBeforeBinding else { return }
+            guard let directory else {
                 self.tell("好友名单刚才没读完。你说一声「同步通讯录」，我再试一次。", in: .nurture, replyID: replyID)
                 return
             }
             self.data.directory = directory
+            self.data.weChat.savedGroups = self.groups
             self.resolvePendingLeads()
             self.tell("好友名单整理好了。新加到的好友也一起对过了。", in: .nurture, replyID: replyID)
             self.log("微信养客", "好友名单已整理，已核对等待关联的线索。")
@@ -174,10 +189,9 @@ extension SokerStore {
     }
 
     func setScope(_ selection: Set<String>) {
-        guard data.weChat.phase == .scope, !selection.isEmpty else { return }
+        guard data.weChat.phase == .scope, !selection.isEmpty || !groups.contains(where: { !memberIDs(in: $0).isEmpty }) else { return }
         data.weChat.scope = selection
-        let chosen = Set(groups.filter { selection.contains($0.id) }.flatMap(\.memberIDs))
-            .union(data.directory.filter { !$0.tags.isDisjoint(with: selection) }.map(\.id))
+        let chosen = Set(groups.filter { selection.contains($0.id) }.flatMap(memberIDs(in:)))
         let people = data.directory.filter { chosen.contains($0.id) }
         for index in data.people.indices {
             let watched = chosen.contains(data.people[index].id) || data.people[index].fromLead
@@ -211,11 +225,6 @@ extension SokerStore {
             tell("好，早报改到每天 **\(time.label)**。", in: .nurture, replyID: replyID)
             pushSettings()
         }
-    }
-
-    func cycleReportTime() {
-        let presets = [DailyTime(hour: 8, minute: 0), .init(hour: 8, minute: 30), .init(hour: 9, minute: 0)]
-        chooseReportTime(presets[((presets.firstIndex(of: data.reportTime) ?? -1) + 1) % presets.count])
     }
 
     func issuePushCode() {
@@ -261,12 +270,12 @@ extension SokerStore {
     }
 
     private var firstLookCopy: String {
-        let destination = data.weChat.pushBound ? "在这里和微信 Clawbot 第一时间告诉你" : "在 App 内第一时间通知你"
-        return "安排好了。我已经开始在后台翻看这 **\(scopeCount) 位** 客户最近的朋友圈和转发文章。你先忙，有消息我会\(destination)。"
+        WeChatCopy.handoff(store: self)
     }
 
     private func finishAuthorization(_ row: ChatEntry?, copy: String) {
         var completion = ChatEntry.assistant(copy)
+        completion.isAuthorizationCopy = true
         if let row { completion.id = row.id }
         append(completion, to: .nurture)
     }
@@ -274,11 +283,17 @@ extension SokerStore {
     func pushSettings() {
         guard let gateway = service as? GatewaySokerService else { return }
         let settings = gatewaySettings
-        Task { _ = try? await gateway.settings(settings, firstLook: false) }
+        let previous = settingsTask
+        let session = sessionID
+        settingsTask = Task { [weak self] in
+            await previous?.value
+            guard !Task.isCancelled, self?.sessionID == session else { return }
+            _ = try? await gateway.settings(settings, firstLook: false)
+        }
     }
 
     private var gatewaySettings: GatewaySokerService.Settings {
-        .init(scope: data.weChat.scope.sorted(), priority: watchedPeople.filter(\.focused).map(\.id),
+        .init(scope: data.weChat.scope.sorted(), scopeCount: scopeCount, watchedIDs: scopeIDs.sorted(), priority: watchedPeople.filter(\.focused).map(\.id),
               reportTime: data.reportTime.label, pushBound: data.weChat.pushBound, quietHours: data.quietHours, tone: data.tone)
     }
 
@@ -296,7 +311,7 @@ extension SokerStore {
             if let rowID, let index = self.data.chats[.nurture]?.firstIndex(where: { $0.id == rowID }) {
                 self.data.chats[.nurture]?[index].text = text
             } else {
-                self.tell(text, in: .nurture)
+                self.finishAuthorization(nil, copy: text)
             }
         }
     }
@@ -359,6 +374,7 @@ extension SokerStore {
     }
 
     func canUseWeChat(replyID: UUID? = nil) -> Bool {
+        if canPracticeBeforeBinding { return true }
         guard data.weChat.phase == .active else {
             if replyID != nil { tell("先把微信连上，就能接着来。", in: .nurture, replyID: replyID) }
             showWeChatStep(bump: true)
@@ -373,6 +389,7 @@ extension SokerStore {
 
     func tick() {
         guard data.signedIn else { return }
+        if data.weChat.phase == .loginSucceeded, authorizationTask == nil, work[.nurture] == nil { syncWeChatContacts() }
         expireWeChatCode()
         if data.weChat.phase.challenge != nil { checkWeChatCode(userChecked: false) }
         processWeChatHealth()
@@ -401,7 +418,11 @@ extension SokerStore {
                 for report in snapshot.reports ?? [] {
                     guard !(self.data.remoteReportIDs ?? []).contains(report.id) else { continue }
                     self.data.remoteReportIDs = (self.data.remoteReportIDs ?? []).union([report.id])
-                    self.showEngineResponse(.init(report.body, trace: report.trace), on: .nurture)
+                    self.showEngineResponse(.init(report.body, trace: report.trace, suggestions: report.suggestedReplies),
+                                            on: .nurture, report: report.report)
+                    if report.kind == "daily", let targets = report.targets {
+                        self.data.reportTargets = targets
+                    }
                     self.log("微信养客", report.pushed ? "消息已发到 App 和微信。" : "消息已放在养客。")
                     self.data.weChat.firstLookAt = nil
                     if self.tab == .nurture { await gateway.markRead() }

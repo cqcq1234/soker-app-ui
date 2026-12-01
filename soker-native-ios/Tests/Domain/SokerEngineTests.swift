@@ -1,7 +1,53 @@
 import XCTest
+import SwiftUI
 @testable import Soker
 
 final class SokerEngineTests: XCTestCase {
+    @MainActor
+    func testFirstRunPracticesActionsOnSharedContentAndPreservesOnboarding() async throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
+        let store = SokerStore(service: LocalSokerService(), preferences: defaults, persistenceKey: "first", workSeconds: 0.06)
+        XCTAssertEqual(store.data.weChat.phase, .unbound)
+        store.submit("给他们点个赞", on: .nurture)
+        XCTAssertEqual(store.work[.nurture]?.kind, .like)
+        await complete(store, tab: .nurture)
+        XCTAssertFalse(store.data.receipts.isEmpty)
+        store.submit("许明刚发了条朋友圈：“第一批样品到店了”", on: .nurture)
+        let post = try XCTUnwrap(store.data.sharedPracticeMoments?.first)
+        XCTAssertEqual(post.name, "许明")
+        XCTAssertEqual(post.copy, "第一批样品到店了")
+        store.submit("可以帮我给这条朋友圈点个赞吗？", on: .nurture)
+        XCTAssertEqual(store.work[.nurture]?.kind, .like)
+        await complete(store, tab: .nurture)
+        XCTAssertTrue(store.data.receipts.values.contains { $0.target.id == post.id && $0.kind == .like })
+        store.submit("给他拟评论", on: .nurture)
+        XCTAssertEqual(store.work[.nurture]?.kind, .think)
+        await complete(store, tab: .nurture)
+        XCTAssertEqual(store.data.pendingDrafts[.nurture]?.target.id, post.id)
+        XCTAssertEqual(store.data.pendingDrafts[.nurture]?.options.count, 3)
+        store.submit("发第1句", on: .nurture)
+        XCTAssertEqual(store.work[.nurture]?.kind, .comment)
+        await complete(store, tab: .nurture)
+        XCTAssertTrue(store.data.receipts.values.contains { $0.target.id == post.id && $0.kind == .comment })
+        store.submit("中午12点提醒我回许明", on: .nurture)
+        XCTAssertEqual(store.work[.nurture]?.kind, .fileTask)
+        XCTAssertEqual(store.activeTaskCount, 1)
+        let duringAnimation = SokerStore(service: LocalSokerService(), preferences: defaults, persistenceKey: "first")
+        XCTAssertEqual(duringAnimation.activeTaskCount, 1)
+        XCTAssertTrue(duringAnimation.entries(for: .nurture).last?.text.contains("已经放进") == true)
+        await complete(store, tab: .nurture)
+        store.submit("陈厂长已加微信", on: .acquisition)
+        XCTAssertEqual(store.work[.acquisition]?.kind, .fileCustomer)
+        await complete(store, tab: .acquisition)
+        XCTAssertTrue(store.watchedPeople.contains { $0.id == "lead-chen-wx" && $0.fromLead })
+        XCTAssertEqual(store.data.weChat.phase, .unbound)
+        let reopened = SokerStore(service: LocalSokerService(), preferences: defaults, persistenceKey: "first", workSeconds: 0.06)
+        reopened.submit("许明发了条朋友圈：刚做完手术，帮我给这条点个赞", on: .nurture)
+        XCTAssertNil(reopened.work[.nurture])
+        XCTAssertEqual(reopened.data.sharedPracticeMoments?.count, 2)
+        XCTAssertEqual(reopened.data.receipts.count, store.data.receipts.count)
+    }
+
     func testSemanticMarkdownCleanupAndClawbotCapabilities() {
         let source = "# 一条消息\n---\n- **周明**（文章）：有更新✨\n> 客户原话\n| 表 | 格 |\n\u{60}\u{60}\u{60}swift\nprint(1)\n\u{60}\u{60}\u{60}\n**这段文字太长不能全部加粗**"
         let expected = "一条消息\n\n• 「周明」（文章）：有更新\n▏ 客户原话\n\n这段文字太长不能全部加粗"
@@ -9,6 +55,140 @@ final class SokerEngineTests: XCTestCase {
         XCTAssertEqual(ChannelMarkdown.plainText(source, supportsBold: true),
                        expected.replacingOccurrences(of: "「周明」", with: "**周明**"))
         XCTAssertEqual(ChannelMarkdown.clean("1. （专业共鸣）\n> 草稿正文"), "1. （专业共鸣）\n> 草稿正文")
+    }
+
+    func testSuggestionsAndReportCardsSurviveReloadAndOldChatStillDecodes() throws {
+        let raw = #"{"reply_markdown":"要先看看哪位？","pending_action":{"type":"none"},"suggested_replies":["给周明拟评论","给周明拟评论","讲讲API","试一下✨","这句话实在太长所以不适合当作快捷输入推荐","给他们点个赞","中午12点提醒我回周明","第四条"]}"#
+        let response = try JSONDecoder().decode(SokerEngineResponse.self, from: Data(raw.utf8))
+        XCTAssertEqual(response.chatEntry.suggestedReplies, ["给周明拟评论", "给他们点个赞", "中午12点提醒我回周明"])
+        let old = #"{"id":"61DD591F-C2EE-42A9-9A58-5942B20C31D9","role":"assistant","text":"昨天的消息"}"#
+        XCTAssertNil(try JSONDecoder().decode(ChatEntry.self, from: Data(old.utf8)).report)
+        let report = NurturePolicy.report(.rich, moments: LocalFixtures.moments, scopeCount: 6, tone: .playful,
+                                          quietStreak: 0, now: Date(), focusedIDs: ["zhao", "zhou"])
+        let saved = try JSONDecoder().decode(ChatEntry.self, from: JSONEncoder().encode(report.entry))
+        let layout = try XCTUnwrap(saved.report)
+        XCTAssertEqual(layout.sections.map(\.title), ["重点先看", "顺手推进", "顺带一乐"])
+        XCTAssertEqual(layout.adNote, "另外跳过了 5 条硬广。")
+        let article = try XCTUnwrap(layout.sections.first?.cards.last?.article)
+        XCTAssertEqual(article.id, "zhou-article")
+        XCTAssertEqual(article.caption, "明年预算要重算了")
+        XCTAssertTrue(article.findings?.contains("18%") == true)
+        XCTAssertTrue(ChannelMarkdown.plainText(layout.markdown).contains("▏ 明年预算要重算了"))
+        XCTAssertEqual(saved.suggestedReplies?.count, 3)
+        let unseen = try XCTUnwrap(LocalFixtures.moments.first { $0.id == "lin-private-article" }?.card.article)
+        XCTAssertNil(unseen.excerpt)
+        XCTAssertNil(unseen.findings)
+    }
+
+    func testArticleSourceSurvivesReportArchiveAndRejectsNonArticleDestinations() throws {
+        var moment = try XCTUnwrap(LocalFixtures.moments.first { $0.article != nil })
+        let url = "https://mp.weixin.qq.com/s?__biz=test&mid=1&idx=1&sn=example"
+        moment.article?.originalURL = url
+        let entry = NurturePolicy.report(.rich, moments: [moment], scopeCount: 1, tone: .crisp,
+                                         quietStreak: 0, now: .now).entry
+        let saved = try JSONDecoder().decode(ChatEntry.self, from: JSONEncoder().encode(entry))
+        XCTAssertEqual(saved.report?.sections.first?.cards.first?.article?.sourceLink?.absoluteString, url)
+        for invalid in ["https://mp.weixin.qq.com/", "https://mp.weixin.qq.com/s", "https://example.com/s/one", "file:///s/one"] {
+            XCTAssertNil(ReportArticle.weChatLink(invalid))
+        }
+        XCTAssertTrue(entry.text.contains("**建议**"))
+        let report = LocalFixtures.initial(now: .now).chats[.nurture]?.last?.report
+        XCTAssertTrue(report?.lightNote?.contains("硬广") == true)
+        XCTAssertTrue(report?.lightNote?.contains("风太大") == true)
+        XCTAssertFalse(report?.lightNote?.contains("建议") == true)
+    }
+
+    @MainActor
+    func testQuestionCanFinishWhileAnotherActionKeepsItsOwnProgress() async throws {
+        let store = SokerStore(service: LocalSokerService(), persistenceKey: nil, workSeconds: 1.5,
+                               engine: ReadOnlyTestEngine())
+        store.submit("给他们点个赞", on: .nurture)
+        let actionID = try XCTUnwrap(store.work[.nurture]?.id)
+        store.submit("为什么客户会换供应商？", on: .nurture)
+        for _ in 0..<30 where store.concurrentQuestions.count > 0 { try await Task.sleep(for: .milliseconds(15)) }
+        XCTAssertEqual(store.entries(for: .nurture).last?.text, "先问问交期和质量哪一项影响更大。")
+        XCTAssertEqual(store.work[.nurture]?.id, actionID)
+        store.signOut()
+        XCTAssertTrue(store.concurrentQuestions.isEmpty)
+    }
+
+    func testInterleavedLegacyReportIsGroupedOnceInReadingOrder() throws {
+        let items = LocalFixtures.moments
+        let report = NurturePolicy.report(.rich, moments: items, scopeCount: 6, tone: .playful, quietStreak: 0,
+                                          now: .now, focusedIDs: ["zhao", "chen"])
+        let layout = try XCTUnwrap(report.entry.report)
+        XCTAssertEqual(layout.sections.map(\.title), ["重点先看", "顺手推进", "顺带一乐"])
+        XCTAssertEqual(layout.sections[0].cards.map(\.title), ["赵景明", "陈雨桐"])
+        let data = try JSONEncoder().encode(layout)
+        var old = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let sections = try XCTUnwrap(old["sections"] as? [[String: Any]])
+        let priority = try XCTUnwrap(sections[0]["cards"] as? [[String: Any]])
+        old["sections"] = [sections[1], ["title": "重点先看 · 重要客户", "cards": [priority[0]]], sections[2],
+                           ["title": "重点先看 · 回了你", "cards": priority]]
+        let loaded = try JSONDecoder().decode(ReportLayout.self, from: JSONSerialization.data(withJSONObject: old))
+        XCTAssertEqual(loaded.sections.map(\.title), layout.sections.map(\.title))
+        XCTAssertEqual(loaded.sections[0].cards.count, 2)
+    }
+
+    @MainActor
+    func testAdviceQuestionsDoNotExecuteActionsOrOpenDraftSelectors() {
+        let input = SokerEngineInput(userText: "", conversationHistory: [], currentTab: .nurture, customers: [],
+                                     tasks: [], toneStyle: .playful)
+        for question in ["怎么写客户私信？", "给他们点赞合适吗", "如何解读周明的文章", "早报有什么用", "分析一下这次见面的节奏", "举例说明点赞的风险", "我应该给他们点赞还是评论", "我有点担心频繁点赞"] {
+            let turn = SokerEngineInput(userText: question, conversationHistory: [], currentTab: input.currentTab,
+                                        customers: [], tasks: [], toneStyle: .playful)
+            let plan = LocalSmartMockEngine().plan(for: turn)
+            if case .remoteReply = plan.operation {} else { XCTFail(question) }
+            XCTAssertEqual(plan.response.pendingAction.type, .none)
+        }
+    }
+
+    @MainActor
+    func testPoliteDraftRequestStoresThreeOptionsForConfirmation() async throws {
+        let store = makeStore()
+        store.submit("能帮我给周明写三句评论吗？", on: .nurture)
+        await complete(store, tab: .nurture)
+        XCTAssertEqual(store.data.pendingDrafts[.nurture]?.target.name, "周明")
+        XCTAssertEqual(store.data.pendingDrafts[.nurture]?.options.count, 3)
+        XCTAssertTrue(store.data.receipts.isEmpty)
+    }
+
+    @MainActor
+    func testArticleShortcutPinsThePostAndLikeUntilTheUserConfirms() async throws {
+        let service = LocalSokerService()
+        let store = SokerStore(service: service, persistenceKey: nil, workSeconds: 0.05)
+        var older = try XCTUnwrap(LocalFixtures.moments.first { $0.id == "zhou-article" })
+        older.hoursAgo = 30
+        service.extraMoments = [.init(id: "second-share", contactID: "zhou", name: "周明", signal: .link,
+                                      shortAction: "分享文章", copy: "另一笔账", hoursAgo: 0.1, article: older.article)]
+        store.submit("顺着这篇给周明拟评论", on: .nurture, selectedMomentID: older.id)
+        await complete(store, tab: .nurture)
+        let draft = try XCTUnwrap(store.data.pendingDrafts[.nurture])
+        XCTAssertEqual(draft.target.id, older.id)
+        XCTAssertEqual(draft.message.text.components(separatedBy: "\n").first, "**周明**")
+        XCTAssertEqual(draft.message.text.components(separatedBy: "\n").filter { $0.hasPrefix("> ") }.count, 3)
+        XCTAssertEqual(store.entries(for: .nurture).last?.suggestedReplies, ["发第1句", "再随意点", "顺便点个赞"])
+        XCTAssertTrue(store.data.receipts.isEmpty)
+        store.submit("顺便点个赞", on: .nurture)
+        await complete(store, tab: .nurture)
+        XCTAssertEqual(store.data.receipts.values.first?.target.id, older.id)
+        XCTAssertEqual(store.data.receipts.values.first?.kind, .like)
+        store.submit("顺着这篇给周明拟评论", on: .nurture, selectedMomentID: "removed")
+        XCTAssertNil(store.data.pendingDrafts[.nurture])
+    }
+
+    func testArticleQuotationUsesOriginalPunctuationAndRejectsInventedNumbers() {
+        let source = ["明年预算要重算了", "电价涨了18%。"]
+        XCTAssertEqual(ChannelMarkdown.groundedQuotes(in: "读过了。\n\n> 明年预算要重算了。", sources: source),
+                       "读过了。\n\n> 明年预算要重算了")
+        XCTAssertNil(ChannelMarkdown.groundedQuotes(in: "> 电价涨了19%。", sources: source))
+        XCTAssertTrue(ChannelMarkdown.groundedQuotes(in: "可以先聊电费。", sources: source)?.contains("> 明年预算要重算了") == true)
+    }
+
+    func testBothChannelsStripNestedAndTableSyntax() {
+        let rendered = ChannelMarkdown.clean("### 今天 ###\n品名 | 总量\n--- | ---\n苹果 | 12\n\n- [x] __事实__\n  - > > 客户原话")
+        XCTAssertEqual(rendered, "今天\n\n- 事实\n> 客户原话")
+        XCTAssertEqual(ChannelMarkdown.plainText(rendered), "今天\n\n• 事实\n▏ 客户原话")
     }
 
     @MainActor
@@ -24,6 +204,7 @@ final class SokerEngineTests: XCTestCase {
 
         let empty = makeStore()
         empty.data.reportTargets = []
+        empty.data.chats[.nurture] = []
         empty.submit("给他们点个赞", on: .nurture)
         XCTAssertNil(empty.work[.nurture])
         XCTAssertNotNil(empty.data.conversations?[.nurture]?.pendingIntent)
@@ -97,11 +278,12 @@ final class SokerEngineTests: XCTestCase {
     }
 
     @MainActor
-    func testTransferAndTaskCanContinueWithShortReplies() {
+    func testTransferAndTaskCanContinueWithShortReplies() async {
         let store = makeStore()
         store.submit("陈厂长已加微信", on: .acquisition)
         XCTAssertTrue(store.watchedPeople.contains { $0.id == "lead-chen-wx" && $0.fromLead })
         XCTAssertEqual(store.data.activity.first?.category, "客户流转 · 获客 → 养客")
+        await complete(store, tab: .acquisition)
         store.submit("老李已加微信", on: .acquisition)
         XCTAssertNotNil(store.data.conversations?[.acquisition]?.pendingIntent)
         store.submit("li_autoparts", on: .acquisition)
@@ -139,6 +321,161 @@ final class SokerEngineTests: XCTestCase {
     }
 
     @MainActor
+    func testCompactScopeAndWaitingStageInNativePhoneWindow() async throws {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let scene = try XCTUnwrap(scenes.first { $0.activationState == .foregroundActive } ?? scenes.first)
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let idleTimer = UIApplication.shared.isIdleTimerDisabled
+        UIApplication.shared.isIdleTimerDisabled = true
+        defer { UIApplication.shared.isIdleTimerDisabled = idleTimer }
+        let store = SokerStore(service: LocalSokerService(), persistenceKey: nil, workSeconds: 4)
+        let host = UIHostingController(rootView: PickerReviewHost(store: store, picker: nil))
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer {
+            window.isHidden = true
+            previous?.makeKey()
+        }
+        func capture(_ name: String) {
+            let image = UIGraphicsImageRenderer(bounds: window.bounds).image { context in
+                if !window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) { window.layer.render(in: context.cgContext) }
+            }
+            let shot = XCTAttachment(image: image)
+            shot.name = name
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+        try await Task.sleep(for: .milliseconds(650))
+        capture("日报阅读层次")
+        store.data.chats[.nurture] = [.time("今天")]
+        store.setWeChatPhase(.unbound)
+        store.startWeChatLogin()
+        try await Task.sleep(for: .milliseconds(700))
+        XCTAssertEqual(store.data.weChat.phase, .preparingLogin)
+        capture("登录码扫描取景")
+
+        store.setWeChatPhase(.syncFailed)
+        store.syncWeChatContacts()
+        try await Task.sleep(for: .milliseconds(1500))
+        XCTAssertEqual(store.work[.nurture]?.kind, .sync)
+        capture("联系人同步官方IP")
+        let deadline = ContinuousClock.now.advanced(by: .seconds(8))
+        while store.data.weChat.phase != .scope && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(90))
+        }
+        XCTAssertEqual(store.data.weChat.phase, .scope)
+        host.rootView = PickerReviewHost(store: store, picker: .scope)
+        try await Task.sleep(for: .milliseconds(1100))
+        XCTAssertNotNil(host.presentedViewController)
+        capture("关注客户实测高度")
+        host.rootView = PickerReviewHost(store: store, picker: nil)
+        try await Task.sleep(for: .milliseconds(450))
+        store.setScope(store.initialScopeSelection)
+        host.rootView = PickerReviewHost(store: store, picker: .priority)
+        try await Task.sleep(for: .milliseconds(850))
+        XCTAssertNotNil(host.presentedViewController)
+        capture("重要客户筛选抽屉")
+        host.rootView = PickerReviewHost(store: store, picker: nil)
+        try await Task.sleep(for: .milliseconds(450))
+        store.setPriorities(["zhou", "chen"])
+        try await Task.sleep(for: .milliseconds(650))
+        XCTAssertEqual(store.data.weChat.phase, .time)
+        capture("早报三个时段")
+    }
+
+    @MainActor
+    func testColdProcessUsesDeviceConfigurationForRealConversationAndRewrite() async throws {
+        guard ProcessInfo.processInfo.environment["SOKER_VERIFY_REMOTE"] == "1" else {
+            throw XCTSkip("Enable the configured model to run the integration test.")
+        }
+        // The empty environment forces a physical phone to use the app's durable Keychain item.
+        let config = try XCTUnwrap(LLMConfiguration.load(environment: [:]))
+        let store = SokerStore(service: LocalSokerService(), persistenceKey: nil, workSeconds: 0.1,
+                               engine: RemoteLLMEngine(configuration: config))
+        func answer(_ text: String) async throws -> ChatEntry {
+            store.submit(text, on: .nurture)
+            let deadline = ContinuousClock.now.advanced(by: .seconds(100))
+            while store.work[.nurture] != nil && ContinuousClock.now < deadline {
+                try await Task.sleep(for: .milliseconds(80))
+            }
+            XCTAssertNil(store.work[.nurture])
+            let entry = try XCTUnwrap(store.entries(for: .nurture).last)
+            XCTAssertEqual(entry.role, .assistant)
+            return entry
+        }
+        let a = Int.random(in: 310...589), b = Int.random(in: 35...79)
+        let math = try await answer("客户订了\(a)件，又加了\(b)件，一共多少件？只给阿拉伯数字。")
+        XCTAssertTrue(math.text.contains(String(a + b)), math.text)
+        let advice = try await answer("周明的文章里提到的电价涨幅翻倍是多少？请用百分数回答。")
+        XCTAssertTrue(advice.text.contains("36%") || advice.text.contains("36％"), advice.text)
+        _ = try await answer("给周明拟评论")
+        let first = try XCTUnwrap(store.data.pendingDrafts[.nurture])
+        XCTAssertEqual(first.options.count, 3)
+        XCTAssertNotEqual(first.options, LocalFixtures.draftOptions(target: first.target, kind: first.kind))
+        _ = try await answer("换个口吻，更轻松一些")
+        let second = try XCTUnwrap(store.data.pendingDrafts[.nurture])
+        XCTAssertEqual(second.options.count, 3)
+        XCTAssertNotEqual(first.options, second.options)
+        XCTAssertTrue(store.data.receipts.isEmpty)
+    }
+
+    @MainActor
+    func testNativeComposerSendsFreeQuestionWithPhoneConfiguration() async throws {
+        guard ProcessInfo.processInfo.environment["SOKER_VERIFY_REMOTE"] == "1" else {
+            throw XCTSkip("Run with a configured conversation model.")
+        }
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let scene = try XCTUnwrap(scenes.first { $0.activationState == .foregroundActive } ?? scenes.first)
+        let config = try XCTUnwrap(LLMConfiguration.load(environment: [:]))
+        let store = SokerStore(service: LocalSokerService(), persistenceKey: nil, workSeconds: 0.1,
+                               engine: RemoteLLMEngine(configuration: config))
+        let window = try XCTUnwrap(scene.windows.first(where: \.isKeyWindow) ?? scene.windows.first)
+        let previous = window.rootViewController
+        window.rootViewController = UIHostingController(rootView: SokerRoot(store: store))
+        window.makeKeyAndVisible()
+        defer { window.rootViewController = previous }
+        try await Task.sleep(for: .milliseconds(450))
+        // Asking to edit the report time focuses the same field used for any conversation.
+        store.submit("改早报时间", on: .nurture)
+        try await Task.sleep(for: .milliseconds(600))
+
+        func composer(in view: UIView) -> UITextField? {
+            if let field = view as? UITextField { return field }
+            for child in view.subviews {
+                if let field = composer(in: child) { return field }
+            }
+            return nil
+        }
+        let keyboardDeadline = ContinuousClock.now.advanced(by: .seconds(4))
+        while composer(in: window) == nil && ContinuousClock.now < keyboardDeadline {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        let field = try XCTUnwrap(composer(in: window), "focused request \(store.awaitingReportTime), scene \(scene.activationState.rawValue)")
+        let a = Int.random(in: 250...480), b = Int.random(in: 20...69)
+        let question = "我有\(a)件样品，又到\(b)件，一共几件？只回答数字。"
+        field.insertText(question)
+        try await Task.sleep(for: .milliseconds(180))
+        XCTAssertEqual(field.text, question)
+        field.sendActions(for: .editingChanged)
+        try await Task.sleep(for: .milliseconds(100))
+        field.sendActions(for: .editingDidEndOnExit)
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertTrue(store.entries(for: .nurture).contains { $0.role == .user && $0.text == question })
+        let deadline = ContinuousClock.now.advanced(by: .seconds(90))
+        while store.work[.nurture] != nil && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(150))
+        }
+        let entry = try XCTUnwrap(store.entries(for: .nurture).last)
+        XCTAssertEqual(entry.role, .assistant)
+        XCTAssertTrue(entry.text.contains(String(a + b)), entry.text)
+        let answer = XCTAttachment(string: "\(a) + \(b)\n" + entry.text)
+        answer.name = "输入框自由发问"
+        answer.lifetime = .keepAlways
+        add(answer)
+    }
+
+    @MainActor
     private func makeStore() -> SokerStore {
         SokerStore(service: LocalSokerService(), persistenceKey: nil, workSeconds: 0.05)
     }
@@ -156,5 +493,23 @@ final class SokerEngineTests: XCTestCase {
 private struct UnexpectedActionEngine: SokerEngineProtocol {
     func respond(to input: SokerEngineInput) async -> SokerEngineResponse {
         .init("已帮你送出", action: .init(type: .executeComment, targets: ["周明"]))
+    }
+}
+
+private struct ReadOnlyTestEngine: SokerEngineProtocol {
+    func respond(to input: SokerEngineInput) async -> SokerEngineResponse {
+        .init("先问问交期和质量哪一项影响更大。")
+    }
+}
+
+private struct PickerReviewHost: View {
+    let store: SokerStore
+    let picker: CustomerPickerKind?
+
+    var body: some View {
+        SokerRoot(store: store)
+            .fullScreenCover(item: .constant(picker)) { kind in
+                CustomerPickerPresentation(store: store, kind: kind)
+            }
     }
 }

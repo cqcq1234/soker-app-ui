@@ -35,7 +35,7 @@ enum MascotMood: String, Codable {
 }
 
 enum WorkKind: String {
-    case like, comment, think, douyin, sync
+    case like, comment, think, douyin, sync, fileTask, fileCustomer
 
     var label: String {
         switch self {
@@ -44,6 +44,8 @@ enum WorkKind: String {
         case .think: "理思路"
         case .douyin: "找线索"
         case .sync: "整理名单"
+        case .fileTask: "记下任务"
+        case .fileCustomer: "整理客户"
         }
     }
 
@@ -54,13 +56,15 @@ enum WorkKind: String {
         case .think: ["看一眼客户怎么说的", "把最值得聊的点挑出来", "想一句自然的开场白"]
         case .douyin: ["看看评论区都在问什么", "顺着原话核对主页", "把值得聊的人记下来"]
         case .sync: ["看看名单里有哪些好友", "把重复的好友合在一起", "按分组放好"]
+        case .fileTask: ["核对跟进时间", "把提醒放进任务", "记好这次安排"]
+        case .fileCustomer: ["对一下微信好友", "把原来的留言带过去", "收好客户记录"]
         }
     }
 
     var mood: MascotMood {
         switch self {
         case .like: .normal
-        case .comment, .sync: .magnifier
+        case .comment, .sync, .fileTask, .fileCustomer: .magnifier
         case .think: .curious
         case .douyin: .starry
         }
@@ -90,11 +94,14 @@ struct ChatEntry: Codable, Identifiable {
     var role: Role
     var text = ""
     var trace: Trace?
+    var isAuthorizationCopy: Bool?
+    var report: ReportLayout?
+    var suggestedReplies: [String]?
 
     static func time(_ text: String) -> Self { .init(role: .time, text: text) }
     static func user(_ text: String) -> Self { .init(role: .user, text: text) }
-    static func assistant(_ text: String, trace: Trace? = nil) -> Self {
-        .init(role: .assistant, text: text, trace: trace)
+    static func assistant(_ text: String, trace: Trace? = nil, suggestions: [String]? = nil) -> Self {
+        .init(role: .assistant, text: text, trace: trace, suggestedReplies: suggestions.map(ChannelMarkdown.suggestions))
     }
     static var weChat: Self { .init(role: .weChat) }
 }
@@ -126,6 +133,11 @@ struct ScopeTag: Identifiable, Codable {
     let id: String
     let name: String
     let memberIDs: Set<String>
+    var recommended: Bool? = nil
+
+    var isRecommended: Bool {
+        recommended ?? name.containsAny(["客户", "老客", "潜客"])
+    }
 }
 
 struct CustomerMemory: Codable, Identifiable {
@@ -261,6 +273,14 @@ struct DraftSet: Codable, Equatable {
     let kind: ActionKind
     let options: [DraftOption]
 
+    var suggestions: [String] {
+        var choices = ["发第1句", "再随意点"]
+        if target.tab == .nurture && kind == .comment {
+            choices.append("顺便点个赞")
+        }
+        return ChannelMarkdown.suggestions(choices)
+    }
+
     var message: ChatEntry {
         let choices = options.enumerated().map { index, option in
             "\(index + 1). （\(option.style)）\n> \(option.text)"
@@ -316,6 +336,7 @@ struct WeChatChallenge: Codable, Equatable, Identifiable {
 enum WeChatPhase: Codable, Equatable {
     case unbound
     case preparingLogin
+    case preparingRestore
     case verifyingLogin
     case loginSucceeded
     case preparingPush
@@ -343,9 +364,16 @@ enum WeChatPhase: Codable, Equatable {
     }
 
     var needsInput: Bool { self != .active }
+
+    var hasLoginConfirmation: Bool {
+        switch self {
+        case .loginSucceeded, .syncing, .syncFailed, .scope, .priority, .time, .preparingPush, .pushCode, .pushExpired, .active: true
+        default: false
+        }
+    }
     var isOffline: Bool {
         switch self {
-        case .offline, .fastConfirm, .fastFailed: true
+        case .offline, .preparingRestore, .fastConfirm, .fastFailed: true
         default: false
         }
     }
@@ -354,6 +382,7 @@ enum WeChatPhase: Codable, Equatable {
         switch self {
         case .unbound: "未连接微信"
         case .preparingLogin: "准备登录码"
+        case .preparingRestore: "准备微信确认"
         case .verifyingLogin: "正在确认登录"
         case .loginSucceeded: "微信已登录"
         case .preparingPush: "准备微信推送码"
@@ -410,6 +439,7 @@ struct SokerData: Codable {
     var pendingDrafts: [SokerTab: DraftSet] = [:]
     var proactive: ProactiveState?
     var remoteReportIDs: Set<String>?
+    var sharedPracticeMoments: [Moment]?
     var conversations: [SokerTab: ConversationMemory]?
     var receipts: [String: InteractionReceipt] = [:]
     var replyWatches: [ReplyWatch] = []

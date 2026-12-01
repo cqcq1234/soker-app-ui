@@ -8,10 +8,25 @@ struct ChatScreen: View {
     let store: SokerStore
     let tab: SokerTab
     let width: CGFloat
-    let topPadding: CGFloat
+    let focusTimeInput: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var bodySize = T.bubble
+    private enum ArticleDestination: Identifiable {
+        case notes(ReportArticle, missingSource: Bool)
+        case source(URL)
+        case sample(ReportArticle)
+
+        var id: String {
+            switch self {
+            case .notes(let article, _): "notes-" + article.id
+            case .source(let url): url.absoluteString
+            case .sample(let article): "sample-" + article.id
+            }
+        }
+    }
+    @State private var article: ArticleDestination?
+    @State private var pendingArticleDraft: ReportArticle?
     @State private var lastVisibleMessageID: UUID?
 
     var body: some View {
@@ -23,9 +38,9 @@ struct ChatScreen: View {
         let usableWidth = max(0, width - D.gutter * 2)
         ScrollViewReader { scroll in
             ScrollView {
-                LazyVStack(spacing: D.bubbleInset) {
+                VStack(spacing: D.bubbleInset) {
                     ForEach(messages) { message in
-                        entry(message, width: usableWidth, slots: slots, work: work)
+                        entry(message, width: usableWidth, slots: slots, work: work, latest: message.id == latest?.id)
                             .id(message.id.uuidString)
                             .transition(.opacity)
                     }
@@ -39,12 +54,12 @@ struct ChatScreen: View {
                     }
                     Color.clear.frame(height: D.hairline).id("chat-end")
                 }
-                .padding(.horizontal, D.gutter)
+                .padding(.leading, D.gutter)
                 .frame(maxWidth: width)
-                .padding(.top, topPadding)
                 .padding(.bottom, D.large)
                 .frame(maxWidth: .infinity)
             }
+            .contentMargins(.top, D.tight, for: .scrollContent)
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
             .onAppear { lastVisibleMessageID = messages.last?.id }
@@ -81,10 +96,29 @@ struct ChatScreen: View {
             }
             .animation(reduceMotion ? DesignTokens.Motion.reduced : DesignTokens.Motion.spring, value: store.work[tab]?.id)
         }
+        .sheet(item: $article, onDismiss: sendArticleDraft) { destination in
+            switch destination {
+            case .notes(let item, let missing):
+                ReportArticleSheet(article: item, missingSource: missing) {
+                    pendingArticleDraft = item
+                    article = nil
+                }
+            case .source(let url):
+                ArticleBrowser(url: url).ignoresSafeArea()
+            case .sample(let item):
+                SampleArticleReader(article: item)
+            }
+        }
+    }
+
+    private func sendArticleDraft() {
+        guard let item = pendingArticleDraft else { return }
+        pendingArticleDraft = nil
+        store.submit("顺着这篇给\(item.name)拟评论", on: .nurture, selectedMomentID: item.id)
     }
 
     private func scrollToLatest(_ scroll: ScrollViewProxy, messages: [ChatEntry]) {
-        if let last = messages.last, last.role == .weChat {
+        if let last = messages.last, last.role == .weChat || last.report != nil {
             move(scroll, to: last.id.uuidString, anchor: .top)
         } else {
             move(scroll, to: "chat-end", anchor: .bottom)
@@ -106,7 +140,7 @@ struct ChatScreen: View {
     }
 
     @ViewBuilder
-    private func entry(_ message: ChatEntry, width: CGFloat, slots: [ChatReplySlot], work: WorkProgress?) -> some View {
+    private func entry(_ message: ChatEntry, width: CGFloat, slots: [ChatReplySlot], work: WorkProgress?, latest: Bool) -> some View {
         switch message.role {
         case .time:
             Text(message.text)
@@ -114,6 +148,7 @@ struct ChatScreen: View {
                 .monospacedDigit()
                 .foregroundStyle(P.tertiary)
                 .frame(maxWidth: .infinity)
+                .padding(.trailing, D.gutter)
                 .padding(.vertical, D.xs)
         case .user:
             HStack {
@@ -127,38 +162,65 @@ struct ChatScreen: View {
                     .padding(.vertical, D.medium)
                     .background(P.user, in: RoundedRectangle(cornerRadius: DesignTokens.Radius.bubble))
             }
+            .padding(.trailing, D.gutter)
         case .assistant, .weChat:
             let phase = phase(for: message.id, slots: slots, work: work)
+            let fixedWidth: CGFloat? = {
+                guard phase == .finished else { return nil }
+                if message.report != nil { return self.width * D.briefFraction }
+                if message.role == .weChat || message.trace != nil { return self.width * D.optionFraction }
+                return nil
+            }()
             HStack(alignment: .top, spacing: 0) {
-                VStack(alignment: .leading, spacing: D.dockGap) {
-                    switch phase {
-                    case .thinking:
-                        ThinkingDots()
-                            .transition(.opacity)
-                    case .working:
-                        if let work, let acknowledgement = work.acknowledgement {
-                            BubbleCopy(text: acknowledgement, size: bodySize)
-                            WaitingStage(work: work, inline: true)
-                                .transition(.opacity.combined(with: .scale(scale: reduceMotion ? 1 : DesignTokens.Motion.dissolveScale,
-                                                                           anchor: .top)))
-                        }
-                    case .finished:
-                        if let trace = message.trace { TraceDisclosure(trace: trace) }
-                        if message.role == .weChat {
-                            WeChatBubble(store: store)
-                        } else {
-                            BubbleCopy(text: message.text, size: bodySize)
+                VStack(alignment: .leading, spacing: D.tight) {
+                    VStack(alignment: .leading, spacing: D.dockGap) {
+                        switch phase {
+                        case .thinking:
+                            ThinkingDots()
                                 .transition(.opacity)
+                        case .working:
+                            if let work, let acknowledgement = work.acknowledgement {
+                                BubbleCopy(text: acknowledgement, size: bodySize)
+                                WaitingStage(work: work, inline: true)
+                                    .transition(.opacity.combined(with: .scale(scale: reduceMotion ? 1 : DesignTokens.Motion.dissolveScale,
+                                                                               anchor: .top)))
+                            }
+                        case .finished:
+                            if let trace = message.trace { TraceDisclosure(trace: trace) }
+                            if message.role == .weChat {
+                                WeChatBubble(store: store, focusTimeInput: focusTimeInput)
+                            } else if let report = message.report {
+                                NurtureReportView(report: report) { item in
+                                    article = .notes(item, missingSource: false)
+                                } openSource: { item in
+                                    if let link = item.sourceLink { article = .source(link) }
+                                    else if !store.isLiveChannel && item.id == "zhou-article" && item.title == LocalFixtures.article.title {
+                                        article = .sample(item)
+                                    } else { article = .notes(item, missingSource: true) }
+                                }
+                            } else {
+                                BubbleCopy(text: message.text, size: bodySize, fixedAuthorization: message.isAuthorizationCopy == true)
+                                    .transition(.opacity)
+                            }
                         }
                     }
+                    .padding(.horizontal, phase == .thinking ? 0 : D.gutter)
+                    .padding(.vertical, phase == .thinking ? 0 : D.bubbleInset)
+                    .frame(width: fixedWidth, alignment: .leading)
+                    .background(P.assistant, in: RoundedRectangle(cornerRadius: DesignTokens.Radius.bubble))
+                    .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.bubble))
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("assistant-row-\(message.id.uuidString)")
+                    .frame(maxWidth: fixedWidth ?? width * D.bubbleFraction, alignment: .leading)
+                    if latest, phase == .finished, let choices = message.suggestedReplies, !choices.isEmpty {
+                        SuggestedRepliesView(choices: choices) { text in
+                            guard store.presentedEntries(for: tab).last?.id == message.id else { return }
+                            store.submit(text, on: tab)
+                        }
+                        .padding(.leading, D.xxs)
+                    }
                 }
-                .padding(.horizontal, phase == .thinking ? 0 : D.gutter)
-                .padding(.vertical, phase == .thinking ? 0 : D.bubbleInset)
-                .background(P.assistant, in: RoundedRectangle(cornerRadius: DesignTokens.Radius.bubble))
-                .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.bubble))
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("assistant-row-\(message.id.uuidString)")
-                Spacer(minLength: width * (1 - D.bubbleFraction))
+                Spacer(minLength: 0)
             }
             .animation(reduceMotion ? DesignTokens.Motion.reduced : DesignTokens.Motion.spring, value: phase)
         }
@@ -193,30 +255,30 @@ private struct ThinkingDots: View {
 struct BubbleCopy: View {
     let text: String
     var size = T.bubble
+    var fixedAuthorization = false
+    var paragraphSpacing = D.paragraph
+    @ScaledMetric(relativeTo: .body) private var instructionSize = T.group
 
     var body: some View {
-        let blocks = ChannelMarkdown.clean(text).components(separatedBy: "\n\n").filter { !$0.isEmpty }
-        VStack(alignment: .leading, spacing: D.paragraph) {
+        let blocks = (fixedAuthorization ? text : ChannelMarkdown.clean(NurturePolicy.currentArticleCopy(text))).components(separatedBy: "\n\n").filter { !$0.isEmpty }
+        VStack(alignment: .leading, spacing: paragraphSpacing) {
             ForEach(blocks.indices, id: \.self) { index in
                 let lines = blocks[index].components(separatedBy: "\n")
                 VStack(alignment: .leading, spacing: D.xs) {
                     ForEach(lines.indices, id: \.self) { lineIndex in
                         let line = lines[lineIndex]
-                        if line.hasPrefix("> ") {
-                            Text(String(line.dropFirst(2)))
-                                .foregroundStyle(P.quoteInk)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .padding(.leading, D.quoteIndent)
-                                .overlay(alignment: .leading) {
-                                    Rectangle().fill(P.quoteRule).frame(width: D.quoteRule)
-                                        .accessibilityHidden(true)
-                                }
+                        if fixedAuthorization && line == "你好，我是 Soker。" {
+                            Text(line).font(T.font(instructionSize, .bold))
+                                .padding(.bottom, size * T.bubbleLeading * 2 - D.paragraph)
+                        } else if line.hasPrefix("> ") {
+                            ReportQuote(text: String(line.dropFirst(2)))
                         } else if let marker = line.range(of: #"^(?:- |[0-9]+\. )"#, options: .regularExpression) {
                             HStack(alignment: .firstTextBaseline, spacing: D.small) {
                                 Text(line.hasPrefix("- ") ? "•" : String(line[marker]).trimmingCharacters(in: .whitespaces))
                                 Text(Self.emphasis(String(line[marker.upperBound...])))
                                     .fixedSize(horizontal: false, vertical: true)
                             }
+                            .font(fixedAuthorization && line.hasPrefix("1. 把下面") ? T.font(instructionSize, .bold) : T.font(size))
                         } else {
                             Text(Self.emphasis(line)).fixedSize(horizontal: false, vertical: true)
                         }
@@ -232,10 +294,19 @@ struct BubbleCopy: View {
 
     private static func emphasis(_ line: String) -> AttributedString {
         let marks = line.components(separatedBy: "**")
-        guard marks.count >= 3, marks.count % 2 == 1 else { return AttributedString(line) }
+        guard marks.count % 2 == 1 else { return AttributedString(line) }
         return marks.enumerated().reduce(into: AttributedString()) { result, part in
             var fragment = AttributedString(part.element)
-            if part.offset % 2 == 1 { fragment.inlinePresentationIntent = .stronglyEmphasized }
+            if part.offset % 2 == 1 {
+                fragment.inlinePresentationIntent = .stronglyEmphasized
+            } else {
+                let value = part.element
+                var cursor = value.startIndex
+                while let note = value.range(of: #"（[^（）\n]{1,14}）"#, options: .regularExpression, range: cursor..<value.endIndex) {
+                    if let range = Range(note, in: fragment) { fragment[range].foregroundColor = P.secondary }
+                    cursor = note.upperBound
+                }
+            }
             result += fragment
         }
     }
@@ -256,11 +327,12 @@ private struct TraceDisclosure: View {
                     Text(trace.summary)
                         .lineLimit(dynamicType.isAccessibilitySize ? nil : 1)
                         .layoutPriority(1)
+                    Spacer(minLength: 0)
                     Image(systemName: open ? "chevron.up" : "chevron.down")
                         .font(T.font(T.tiny, .medium))
                 }
                 .font(T.font(T.meta))
-                .foregroundStyle(P.secondary)
+                .foregroundStyle(P.reportMeta)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, D.xs)
                 .contentShape(Rectangle())
