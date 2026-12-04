@@ -98,7 +98,7 @@ private struct PerformanceStage: View {
             GeometryReader { proxy in
                 Capsule().fill(P.shade)
                     .overlay(alignment: .leading) {
-                        Capsule().fill(LinearGradient(colors: [P.outline, P.scanGold], startPoint: .leading, endPoint: .trailing))
+                        Capsule().fill(LinearGradient(colors: [DesignTokens.Editorial.strongInk, DesignTokens.Editorial.amber], startPoint: .leading, endPoint: .trailing))
                             .frame(width: proxy.size.width * fraction)
                     }
             }

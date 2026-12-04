@@ -9,6 +9,7 @@ struct ArticleEvidence: Codable {
     var publisher: String? = nil
     var isOfficialAccount: Bool? = nil
     var originalURL: String? = nil
+    var readingPoints: [String]? = nil
 
     var readableBody: String? { ChannelMarkdown.evidence(body) }
 }
@@ -30,8 +31,12 @@ struct Moment: Identifiable, Codable {
     var imageObservation: String? = nil
     var interactionID: String? = nil
     var openingAdvice: String? = nil
+    var headline: String? = nil
     var situation: String? = nil
     var postedAt: Date? = nil
+    var photoURLs: [URL]? = nil
+    var photoLabels: [String]? = nil
+    var photoAssets: [String]? = nil
 
     var target: InteractionTarget {
         .init(id: interactionID ?? id, name: name, tab: .nurture, isSensitive: sensitive, customerID: contactID)
@@ -44,14 +49,14 @@ struct Moment: Identifiable, Codable {
         case .question: .opportunity
         case .reply: .reply
         case .link: .deepRead
-        case .image: imageObservation == nil ? .discard : .opportunity
+        case .image: imageObservation == nil && (photoURLs?.isEmpty ?? true) ? .discard : .opportunity
         }
     }
 
     var reportLine: String {
         if let article {
             guard article.readableBody != nil else {
-                return "**\(name)**（文章）：转了《\(article.title)》，配文「\(article.caption)」。暂未读到正文，可按标题切入。"
+                return "**\(name)**（文章）：转了《\(article.title)》，配文「\(article.caption)」。这篇正文没读到。"
             }
             return "**\(name)**（\(shortAction)）：配文\(article.caption)，正文卡在\(article.findings)。"
         }
@@ -83,6 +88,7 @@ struct ReportArticle: Identifiable, Codable {
     var publisher: String? = nil
     var isOfficialAccount: Bool? = nil
     var originalURL: String? = nil
+    var readingPoints: [String]? = nil
 
     var sourceLink: URL? { Self.weChatLink(originalURL) }
 
@@ -108,8 +114,18 @@ struct ReportCard: Identifiable, Codable {
     let fact: String?
     let advice: String?
     let article: ReportArticle?
+    var headline: String? = nil
     var timeLabel: String? = nil
     var isImportant: Bool? = nil
+    var analysisParagraphs: [String]? = nil
+    var followUp: String? = nil
+    var photoURLs: [URL]? = nil
+    var photoLabels: [String]? = nil
+    var photoAssets: [String]? = nil
+    var sensitive: Bool? = nil
+    var customerID: String? = nil
+    var relatedPosts: [ReportShare]? = nil
+    var interactionEcho: String? = nil
 
     var displayFact: String? {
         if let article, article.excerpt == nil { return NurturePolicy.unreadArticle }
@@ -119,11 +135,24 @@ struct ReportCard: Identifiable, Codable {
     var markdown: String {
         var parts = ["- **\(title)**（\(context)）"]
         if let quote { parts.append("> " + quote) }
+        for share in relatedPosts ?? [] {
+            parts.append("**\(share.name)**")
+            if let quote = share.quote { parts.append("> " + quote) }
+            if let angle = share.angle { parts.append(angle) }
+        }
         if let article { parts.append("《\(article.title)》") }
         if let displayFact { parts.append(displayFact) }
         if let advice { parts.append("**建议**：" + advice) }
         return parts.joined(separator: "\n")
     }
+}
+
+struct ReportShare: Codable, Identifiable {
+    let id: String
+    let customerID: String
+    let name: String
+    let quote: String?
+    let angle: String?
 }
 
 struct ReportSection: Codable {
@@ -135,9 +164,19 @@ struct ReportSection: Codable {
     }
 }
 
+enum EditorialScene: String, Codable { case rich, quiet, vip, single, offline, weekly }
+
 struct ReportLayout: Codable {
+    var editorialFooter: String?
+    var scene: EditorialScene?
+    var presentation: EditorialScene {
+        if let scene { return scene }
+        if relatedTask != nil || overview.hasPrefix("重点客户") { return .vip }
+        let count = sections.filter { $0.title != "顺带一乐" }.flatMap(\.cards).count
+        return count == 0 ? .quiet : count == 1 ? .single : .rich
+    }
     var overview: String
-    let sections: [ReportSection]
+    var sections: [ReportSection]
     let adNote: String?
     var relatedTask: String? = nil
     let closing: String
@@ -166,6 +205,36 @@ struct ReportLayout: Codable {
                       adNote: fields.decodeIfPresent(String.self, forKey: .adNote),
                       relatedTask: fields.decodeIfPresent(String.self, forKey: .relatedTask),
                       closing: fields.decode(String.self, forKey: .closing))
+        editorialFooter = try fields.decodeIfPresent(String.self, forKey: .editorialFooter)
+        scene = try? fields.decode(EditorialScene.self, forKey: .scene)
+    }
+
+    var momentIDs: [String] {
+        sections.flatMap(\.cards).flatMap { [$0.id] + ($0.relatedPosts ?? []).map(\.id) }
+    }
+
+    mutating func fuseSharedArticles() {
+        var sharedCards: [String: [ReportCard]] = [:]
+        for card in sections.flatMap(\.cards) where card.sensitive != true {
+            if let source = card.article?.sourceLink?.absoluteString { sharedCards[source, default: []].append(card) }
+        }
+        var shown = Set<String>()
+        sections = sections.map { section in
+            .init(title: section.title, cards: section.cards.compactMap { card in
+                guard card.sensitive != true, let source = card.article?.sourceLink?.absoluteString,
+                      let matches = sharedCards[source], matches.count > 1 else { return card }
+                guard shown.insert(source).inserted else { return nil }
+                var combined = card
+                var people = Set([card.customerID ?? card.title])
+                combined.relatedPosts = matches.dropFirst().compactMap { other in
+                    let id = other.customerID ?? other.title
+                    guard people.insert(id).inserted else { return nil }
+                    return .init(id: other.id, customerID: id, name: other.title, quote: other.quote,
+                                 angle: other.followUp ?? other.advice)
+                }
+                return combined
+            })
+        }.filter { !$0.cards.isEmpty }
     }
 
     var markdown: String {
@@ -176,7 +245,7 @@ struct ReportLayout: Codable {
         }
         if let lightNote { parts.append("**顺带一乐**：" + lightNote) }
         if let relatedTask { parts.append("关联任务 · " + relatedTask) }
-        parts.append(closing)
+        if !closing.isEmpty { parts.append(closing) }
         return parts.joined(separator: "\n\n")
     }
 
@@ -191,6 +260,15 @@ struct ReportLayout: Codable {
 }
 
 extension Moment {
+    func reportTimeLabel(at now: Date) -> String {
+        let posted = now.addingTimeInterval(-hoursAgo * 3600)
+        let calendar = DailyTime.calendar
+        let day = calendar.isDate(posted, inSameDayAs: now) ? "今天" :
+            calendar.dateComponents([.day], from: calendar.startOfDay(for: posted), to: calendar.startOfDay(for: now)).day == 1 ? "昨天" :
+            "\(calendar.component(.month, from: posted))月\(calendar.component(.day, from: posted))日"
+        return String(format: "%@ %02d:%02d", day, calendar.component(.hour, from: posted), calendar.component(.minute, from: posted))
+    }
+
     var card: ReportCard {
         let name = ChannelMarkdown.evidence(self.name) ?? "这位客户"
         let preview = article.map { article in
@@ -200,30 +278,34 @@ extension Moment {
                                  findings: body == nil ? nil : ChannelMarkdown.evidence(article.findings),
                                  icebreaker: body == nil ? nil : ChannelMarkdown.evidence(article.icebreaker),
                                  sensitive: sensitive, publisher: ChannelMarkdown.evidence(article.publisher),
-                                 isOfficialAccount: article.isOfficialAccount, originalURL: ReportArticle.weChatLink(article.originalURL)?.absoluteString)
+                                 isOfficialAccount: article.isOfficialAccount, originalURL: ReportArticle.weChatLink(article.originalURL)?.absoluteString,
+                                 readingPoints: article.readingPoints?.compactMap(ChannelMarkdown.evidence))
         }
         let advice: String?
-        if sensitive { advice = "给他留点空间，先关心一下近况就好。" }
-        else if let preview { advice = preview.icebreaker ?? "可以先问问他最在意哪一块。" }
+        if sensitive { advice = "这条别点赞也别评论，心里有数就行。" }
+        else if preview != nil { advice = "先把这篇存作下次见面的谈资。" }
         else if let specific = ChannelMarkdown.evidence(openingAdvice) { advice = specific }
         else {
             advice = switch signal {
             case .reply: "对方已经主动接话了，可以先回这句，把下一步约具体。"
             case .question: "顺着这个问题问一句细节，能给出更具体的帮忙。"
             case .everyday: "从这件小事聊起，比一句「最近忙吗」更自然。"
-            default: nil
+            default: "先记下这条近况，下次聊到时接一句。"
             }
         }
         let fact = ChannelMarkdown.evidence(situation) ?? preview?.findings ?? ChannelMarkdown.evidence(imageObservation)
             ?? (signal == .reply ? "对方已经主动接了话，现在约定下一步会更自然。" :
                     signal == .question ? "对方有一个正在考虑的问题，可以先帮忙把它弄清楚。" : nil)
         return .init(id: id, title: name, context: ChannelMarkdown.evidence(shortAction) ?? "朋友圈",
-                     quote: preview?.caption ?? ChannelMarkdown.evidence(copy), fact: fact, advice: advice, article: preview)
+                     quote: preview?.caption ?? ChannelMarkdown.evidence(copy), fact: fact, advice: advice, article: preview, headline: ChannelMarkdown.evidence(headline),
+                     followUp: preview?.icebreaker, photoURLs: photoURLs,
+                     photoLabels: photoLabels, photoAssets: photoAssets,
+                     sensitive: sensitive || signal == .reply, customerID: contactID)
     }
 }
 
 enum NurturePolicy {
-    static let unreadArticle = "暂未读到正文，可按标题切入。"
+    static let unreadArticle = "这篇正文没读到。"
 
     // Previously delivered summaries keep their facts and verbatim quotations.
     static func currentArticleCopy(_ text: String) -> String {
@@ -231,7 +313,7 @@ enum NurturePolicy {
         return text.components(separatedBy: "\n").map { line in
             guard !line.hasPrefix("> ") else { return line }
             return line.replacingOccurrences(of: "这篇正文没能打开。", with: unreadArticle)
-                .replacingOccurrences(of: "的正文没能打开。", with: "暂未读到正文，可按标题切入。")
+                .replacingOccurrences(of: "的正文没能打开。", with: "这篇正文没读到。")
                 .replacingOccurrences(of: "正文没能打开。", with: unreadArticle)
         }.joined(separator: "\n")
     }
@@ -254,7 +336,7 @@ enum NurturePolicy {
         var people: Set<String> = []
         let primary = ranked.filter { $0.level.rawValue >= Moment.Level.opportunity.rawValue }
             .filter { people.insert($0.contactID).inserted }
-        let light = ranked.first { $0.level == .light && !people.contains($0.contactID) }
+        let light = ranked.filter { $0.level == .light && people.insert($0.contactID).inserted }
         let advertising = recent.count { $0.signal == .advertising }
         let reportKind: ReportKind = requested == .automatic
             ? (primary.isEmpty ? (quietStreak >= 3 ? .dayFour : .quiet) : .rich) : requested
@@ -262,7 +344,7 @@ enum NurturePolicy {
             return report(.dayFour, moments: moments, scopeCount: scopeCount, tone: tone,
                           quietStreak: quietStreak, now: now, focusedIDs: focusedIDs)
         }
-        let excerpt = Array(primary.prefix(3))
+        let excerpt = primary
         var targets: [InteractionTarget]
         let updates = primary.reduce(into: [String: String]()) { result, moment in
             if let evidence = moment.article, evidence.readableBody != nil {
@@ -274,9 +356,9 @@ enum NurturePolicy {
         var kind = reportKind
         if kind == .rich && excerpt.isEmpty { kind = .quiet }
         let items = kind == .vip ? Array(excerpt.prefix(1)) : (kind == .quiet ? [] : excerpt)
-        let includeLight = kind != .vip && (tone == .playful || kind == .quiet)
-        let lightItem = includeLight ? light : nil
-        targets = (items + [lightItem].compactMap { $0 }).filter { !$0.sensitive }.map(\.target)
+        let includeLight = kind != .vip && items.count != 1 && (tone == .playful || kind == .quiet)
+        let lightItems = includeLight ? Array(light.prefix(kind == .quiet ? 1 : 5)) : []
+        targets = (items + lightItems).filter { !$0.sensitive }.map(\.target)
         let reads = items.filter { $0.card.article?.excerpt != nil }.count
         let first = items.first
         let firstAction = first?.signal == .reply ? "回复" : "动态"
@@ -299,16 +381,11 @@ enum NurturePolicy {
             let priority = kind == .vip || focusedIDs.contains(moment.contactID)
             var card = moment.card
             card.isImportant = priority
-            let posted = now.addingTimeInterval(-moment.hoursAgo * 3600)
-            let calendar = DailyTime.calendar
-            let day = calendar.isDate(posted, inSameDayAs: now) ? "今天" :
-                calendar.dateComponents([.day], from: calendar.startOfDay(for: posted), to: calendar.startOfDay(for: now)).day == 1 ? "昨天" :
-                "\(calendar.component(.month, from: posted))月\(calendar.component(.day, from: posted))日"
-            card.timeLabel = String(format: "%@ %02d:%02d", day, calendar.component(.hour, from: posted), calendar.component(.minute, from: posted))
+            card.timeLabel = moment.reportTimeLabel(at: now)
             return ReportSection(title: priority ? "重点先看" : "顺手推进", cards: [card])
         }
         if includeLight {
-            var cards = [lightItem?.card].compactMap { $0 }
+            var cards = lightItems.map(\.card)
             if kind == .quiet {
                 let weather = Set(recent.filter { !$0.sensitive && $0.level == .light && $0.copy.containsAny(["降温", "冷空气", "天气"]) }.map(\.contactID))
                 if !weather.isEmpty {
@@ -323,11 +400,17 @@ enum NurturePolicy {
         let closing: String
         if first?.sensitive == true && kind == .vip { closing = "这条先留给你看看，方便时轻声问候就好。" }
         else if kind == .digest { closing = "最近几份早报合在这里了。想改成每周哪几天收，告诉我就好。" }
+        else if items.contains(where: { $0.article != nil }) { closing = "文章要点替你留好了，下次聊到时再翻一眼。" }
         else if let next {
             closing = "想先给\(next.name)接句话吗？我可以先拟三句。忙的话，也可以让我中午提醒你。"
         } else { closing = "今天先忙手上的事，有值得跟进的消息我再叫你。" }
-        let layout = ReportLayout(overview: overview, sections: sections,
+        var layout = ReportLayout(overview: overview, sections: sections,
                                   adNote: advertising > 0 ? "另外跳过了 \(advertising) 条硬广。" : nil, closing: closing)
+        layout.scene = kind == .vip ? .vip : items.isEmpty ? .quiet : items.count == 1 ? .single : .rich
+        if layout.scene == .rich { layout.fuseSharedArticles() }
+        if layout.scene == .single {
+            layout.editorialFooter = "其余 \(max(0, scopeCount - 1)) 位这次没有需要跟进的动态。" + (layout.adNote ?? "")
+        }
         let trace = Trace(summary: kind == .vip ? "已筛过重点动态 · 读完 \(reads) 篇长文" :
                             "已看 \(scopeCount) 位客户动态 · 读完 \(reads) 篇长文 · 跳过 \(advertising) 条硬广",
                           steps: ["把好友的回复放在最前，同一个人只留最值得聊的一条"]
@@ -338,11 +421,12 @@ enum NurturePolicy {
         if let next {
             let name = next.name
             let source = items.first { $0.article != nil && !$0.sensitive }
-            let draft = source.map { "给\($0.name)拟评论" } ?? "给\(name)拟\(first?.signal == .reply ? "私信" : "评论")"
+            let draft = source.map { "读读\($0.name)的文章" } ?? "给\(name)拟\(first?.signal == .reply ? "私信" : "评论")"
             suggestions = [draft,
                            targets.count > 1 ? "给他们点个赞" : "给\(name)点个赞",
                            "中午12点提醒我回\(name)"]
         }
+        if suggestions.isEmpty { suggestions = ["看看今天的早报", "改早报时间"] }
         var entry = ChatEntry.assistant(layout.markdown, trace: trace, suggestions: suggestions)
         entry.report = layout
         return .init(kind: kind, entry: entry, targets: targets, memories: updates)
@@ -353,7 +437,7 @@ enum NurturePolicy {
         let preview = moment.card
         let quote = preview.quote.map { "\n\n> " + $0 } ?? ""
         guard let detail = preview.article, detail.excerpt != nil else {
-            return .assistant("\(preview.title)转了《\(preview.article?.title ?? "文章")》，暂未读到正文，可按标题切入。\(quote)\n\n可以先问问他最关心哪一块。",
+            return .assistant("\(preview.title)转了《\(preview.article?.title ?? "文章")》，这篇正文没读到。\(quote)\n\n先留着他的配文，等有更多内容再聊。",
                               trace: .init(summary: "看到了标题和配文", steps: ["保留客户原话，等正文能打开再补判断"]))
         }
         let insight = [detail.findings, detail.icebreaker].compactMap { $0 }.joined(separator: "\n\n")

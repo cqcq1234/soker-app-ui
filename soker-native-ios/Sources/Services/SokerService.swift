@@ -20,6 +20,7 @@ protocol SokerService: AnyObject {
 
 @MainActor
 final class LocalSokerService: SokerService {
+    var includesEditorialSamples = false
     var groups: [ScopeTag] = LocalFixtures.tags
     var codeOffset: TimeInterval = 0
     var failNextSync = false
@@ -86,10 +87,10 @@ final class LocalSokerService: SokerService {
             }
         }
         if scenario == .dayFour { return fixture.filter { $0.hoursAgo > 24 || $0.level == .light } }
-        if scenario == .vip { return fixture.filter { $0.id == "zhou-article" } }
-        let replies = watches.filter { $0.expires > now && $0.target.id == "zhou-article" }.map { watch in
+        if scenario == .vip { return fixture.filter { $0.id == "zhou-yocar" } }
+        let replies = watches.filter { $0.expires > now && $0.target.id == "zhou-yocar" }.map { watch in
             Moment(id: "reply-\(watch.target.id)", contactID: "zhou", name: "周明", signal: .reply, shortAction: "回了你的评论",
-                   copy: "我最近最想先把厂房电费算清楚。", hoursAgo: 1, interactionID: watch.target.id)
+                   copy: "那段讲人的价值，我也读了两遍。", hoursAgo: 1, interactionID: watch.target.id)
         }
         return replies + extraMoments + fixture
     }

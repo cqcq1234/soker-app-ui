@@ -221,12 +221,13 @@ def report_card(row):
         article = dict(id=row["id"], name=title, title=evidence_text(source.get("title")) or "转发的文章",
                        caption=evidence_text(source.get("caption")), excerpt=excerpt[:450] if excerpt else None,
                        findings=findings, icebreaker=opening, sensitive=bool(row.get("sensitive")), publisher=evidence_text(source.get("publisher")),
+                       readingPoints=[p for point in (source.get("readingPoints") or []) if (p := evidence_text(point))] if excerpt else None,
                        isOfficialAccount=source.get("isOfficialAccount"), originalURL=article_link(source.get("originalURL") or source.get("url")))
         fact = (situation or findings) if excerpt else "暂未读到正文，可按标题切入。"
-        advice = opening or "可以先问问他最在意哪一块。"
+        advice = opening or "不用刻意追问，下次见面可以顺着他的配文聊起。"
     if row.get("sensitive"):
         advice = "给他留点空间，方便时轻声问候就好。"
-    return dict(id=row["id"], title=title, context=context, quote=quote, fact=fact, advice=advice, article=article)
+    return dict(id=row["id"], title=title, context=context, headline=evidence_text(row.get("headline")), quote=quote, fact=fact, advice=advice, article=article)
 
 
 def canonical_sections(sections):
@@ -315,7 +316,7 @@ def report_message(moments, span, settings, *, vip=False, refine=False, now=None
         buckets["重点先看" if priority else "顺手推进"].append(dict(report_card(row), isImportant=priority,
                                                                 timeLabel=day + posted.strftime(" %H:%M")))
         featured.append(row)
-    if not vip and (not picked or settings.get("tone") != "crisp"):
+    if not vip and len(picked) != 1 and (not picked or settings.get("tone") != "crisp"):
         cards = [report_card(light)] if light else []
         if light:
             featured.append(light)
@@ -334,10 +335,14 @@ def report_message(moments, span, settings, *, vip=False, refine=False, now=None
     if targets:
         name = targets[0]["name"]
         article = next((m for m in picked if m.get("article") and not m.get("sensitive")), None)
-        draft = f"给{article['name']}拟评论" if article else f"给{name}拟{'私信' if featured[0]['signal'] == 'reply' else '评论'}"
+        draft = f"读读{article['name']}的文章" if article else f"给{name}拟{'私信' if featured[0]['signal'] == 'reply' else '评论'}"
         choices = [draft, "给他们点个赞" if len(targets) > 1 else f"给{name}点个赞", f"中午12点提醒我回{name}"]
+    if not choices:
+        choices = ["看看今天的早报", "改早报时间"]
     closing = "想先给谁接句话？我可以先拟三句。" if targets else "先忙手上的事，有值得跟进的消息我再叫你。"
-    layout = dict(overview=overview, sections=sections, adNote=f"另外跳过了 {ads} 条硬广。" if ads else None,
+    if any(row.get("article") for row in picked):
+        closing = "文章要点替你留好了，下次聊到时再翻一眼。"
+    layout = dict(scene="vip" if vip else "quiet" if not picked else "single" if len(picked) == 1 else "rich", overview=overview, sections=sections, adNote=f"另外跳过了 {ads} 条硬广。" if ads else None,
                   closing=closing)
     if refine:
         layout["overview"] = model_wording(overview, settings.get("tone", "playful"), report_markdown(layout))

@@ -393,6 +393,7 @@ extension SokerStore {
         expireWeChatCode()
         if data.weChat.phase.challenge != nil { checkWeChatCode(userChecked: false) }
         processWeChatHealth()
+        processEditorialSchedule()
         processReminders()
         if let gateway = service as? GatewaySokerService {
             if data.weChat.phase == .active || data.weChat.phase.isOffline { refreshGateway(gateway) }
@@ -418,8 +419,15 @@ extension SokerStore {
                 for report in snapshot.reports ?? [] {
                     guard !(self.data.remoteReportIDs ?? []).contains(report.id) else { continue }
                     self.data.remoteReportIDs = (self.data.remoteReportIDs ?? []).union([report.id])
+                    var layout = report.report
+                    if report.kind == "vip" {
+                        layout?.scene = .vip
+                        if let id = report.targets?.first?.customerID, layout?.relatedTask == nil {
+                            layout?.relatedTask = self.data.tasks.first { $0.customerID == id && $0.status == .active }?.title
+                        }
+                    }
                     self.showEngineResponse(.init(report.body, trace: report.trace, suggestions: report.suggestedReplies),
-                                            on: .nurture, report: report.report)
+                                            on: .nurture, report: layout)
                     if report.kind == "daily", let targets = report.targets {
                         self.data.reportTargets = targets
                     }

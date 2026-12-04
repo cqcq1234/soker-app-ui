@@ -178,7 +178,13 @@ extension SokerStore {
         guard let event else { return }
         let copy = event.kind == .reply ? event.body : "顺便跟你说个发现…\n\n\(event.body) 空了再看就行。"
         let message = ChannelMarkdown.clean(copy, plainOnly: true)
-        tell(message, in: .nurture)
+        let suggestions: [String] = switch event.kind {
+        case .reply: ["这句怎么接更自然"]
+        case .recurringSignal: ["聊聊这个话题"]
+        case .progress: ["接下来怎么跟进"]
+        case .socialWindow: ["帮我想句自然开场"]
+        }
+        showEngineResponse(.init(message, suggestions: suggestions), on: .nurture)
         if data.weChat.pushBound { _ = service.sendWeChatNotice(ChannelMarkdown.plainText(message)) }
     }
 }

@@ -36,6 +36,12 @@ private struct Turn {
             }
             return prepareDraft(named: [moment.target], kind: .comment)
         }
+        if tab == .nurture, let draft = context.pendingBatch, !draft.isEmpty {
+            if let selected = BatchComment.selection(text, from: draft) {
+                return plan(.init("好，按你选的发。"), operation: .sendBatch(selected))
+            }
+            if compact.hasPrefix("只发") { return reply("这次要发给哪几位？按上面草稿里的名字告诉我就好。") }
+        }
         if let choice = confirmation(compact) {
             memory.pendingIntent = nil
             return send(choice.index, edit: choice.edit)
@@ -103,6 +109,36 @@ private struct Turn {
             }
             return like(named: named, allowReport: !hasNamedLikeRequest())
         }
+        if tab == .nurture, !adviceOnly, !text.contains("私信") {
+            let named = namedTargets(text, for: .comment)
+            let drafting = text.containsAny(["拟", "评论", "各写", "各来"])
+            let collective = text.containsAny(["他们", "她们", "这些", "这几", "都", "每人", "每位", "各", "全部"])
+            let previous = context.pendingBatch ?? []
+            let revising = !previous.isEmpty && text.containsAny(["随意", "短点", "短一点", "轻松", "改写", "口吻", "重写"])
+            if revising || (drafting && (collective || (named.count > 1 && !isAmbiguous(named)))) {
+                var targets = named
+                if targets.isEmpty {
+                    targets = !previous.isEmpty ? previous.map(\.target) : context.reportTargets
+                }
+                var seen = Set<String>()
+                let drafts: [BatchComment] = targets.compactMap { target in
+                    guard let post = context.moments.first(where: { $0.target.id == target.id && $0.visible }),
+                          !post.sensitive, post.signal != .reply, post.level != .discard,
+                          seen.insert(post.contactID).inserted else { return nil }
+                    let samples = LocalFixtures.draftOptions(target: post.target, kind: .comment)
+                    let known = LocalFixtures.moments.contains { $0.id == post.id && $0.copy == post.copy }
+                    let topic = String(post.copy.prefix(14))
+                    let line = known ? samples[revising ? 1 : 0].text :
+                        revising ? "刚刷到你说「\(topic)」，一下就有画面了。" : "看到你提到「\(topic)」，谢谢你分享这段近况。"
+                    return BatchComment(target: post.target, context: post.shortAction, text: line)
+                }
+                if !drafts.isEmpty {
+                    remember(drafts.map(\.target))
+                    memory.pendingIntent = nil
+                    return plan(BatchComment.response(drafts), operation: .batch(drafts))
+                }
+            }
+        }
         if asksForDraft || text.containsAny(["拟评论", "拟私信", "拟句", "拟一", "拟三", "写句", "写评论", "写私信", "发私信", "发评论", "条评论", "条私信", "给他发", "聊两句", "回一句", "评论一下", "评论这条"]) || ["评论", "私信"].contains(compact) {
             let kind: ActionKind = text.contains("私信") || (tab == .acquisition && !text.contains("评论")) ? .directMessage : .comment
             var named = namedTargets(text, for: kind)
@@ -123,7 +159,20 @@ private struct Turn {
         }
         if let pending = memory.pendingIntent {
             switch pending {
-            case .like, .draft:
+            case .draft(let kind, let ids):
+                let candidates = context.directory.filter { ids.contains($0.id) }
+                let ordinals = ["第一位", "第二位", "第三位", "第四位"]
+                if let i = ordinals.firstIndex(of: compact), i < candidates.count {
+                    return prepareDraft(named: [target(for: candidates[i], kind: kind)], kind: kind)
+                }
+                let phrase = compact.trimmingCharacters(in: CharacterSet(charactersIn: "的那位条个"))
+                let topic = context.moments.filter { ids.contains($0.contactID) && $0.visible && phrase.count >= 2 &&
+                    ($0.copy.contains(phrase) || $0.shortAction.contains(phrase)) }
+                if Set(topic.map(\.contactID)).count == 1, let post = topic.first {
+                    return prepareDraft(named: [post.target], kind: kind)
+                }
+                if !namedTargets(text, for: kind).isEmpty { return continueIntent(pending) }
+            case .like:
                 if !namedTargets(text, for: .directMessage).isEmpty { return continueIntent(pending) }
             case .transfer(let leadID):
                 let handle = compact.range(of: #"^[a-zA-Z][a-zA-Z0-9_-]{4,32}$"#, options: .regularExpression) != nil
@@ -201,7 +250,9 @@ private struct Turn {
             if !named.isEmpty {
                 memory.pendingIntent = .draft(kind, candidateIDs: named.map(identity))
                 let names = named.map(\.name).joined(separator: "、")
-                return reply("我找到了 \(names)。带上备注说是哪一位，我再替你写。", operation: .clearDraft)
+                let posts = named.compactMap { target in context.moments.first { $0.target.id == target.id } }
+                let topics = posts.enumerated().map { "\($0.offset + 1). 「" + String($0.element.copy.prefix(14)) + "」" }.joined(separator: "、")
+                return reply("你想评论哪条动态？" + (topics.isEmpty ? names : topics) + "。回话题或第几位就行。", operation: .remoteReply)
             }
             if case .draft = memory.pendingIntent {} else { memory.pendingIntent = .draft(kind, candidateIDs: []) }
             return reply("想给谁写？告诉我名字或微信备注，我先备 3 句给你看。", operation: .clearDraft)
@@ -222,7 +273,7 @@ private struct Turn {
                 .init(style: "接着聊聊", text: "你提的「\(quote)」我记下了，下次碰面接着聊呀。")
             ]
         } else if let moment = source, let article = moment.card.article,
-           article.title != LocalFixtures.article.title || target.id != "zhou-article" {
+           article.title != LocalFixtures.article.title || target.id != "zhou-yocar" {
             let topic = String((article.caption ?? article.title).prefix(12))
             options = [
                 .init(style: "专业共鸣", text: "看到你提到「\(topic)」，这件事现在最难拿准的是哪一块？"),
@@ -375,11 +426,7 @@ private struct Turn {
             return context.leads.filter { lead in leadAliases(lead).contains { text.contains($0) } }
                 .map { .init(id: $0.id, name: $0.name, tab: .acquisition) }
         }
-        let exact = context.directory.filter { text.contains($0.displayName) || (!$0.handle.isEmpty && text.contains($0.handle)) }
-        let named = context.directory.filter { contact in
-            text.contains(contact.name) && !exact.contains { $0.name == contact.name }
-        }
-        return (exact + named).map { target(for: $0, kind: kind) }
+        return context.contacts(mentionedIn: text).map { target(for: $0, kind: kind) }
     }
 
     func target(for person: Contact, kind: ActionKind) -> InteractionTarget {
@@ -388,6 +435,9 @@ private struct Turn {
             (text.containsAny(["删", "照片"]) && !moment.visible) ||
             (text.containsAny(["生病", "严肃"]) && moment.sensitive)
         }) { return selected.target }
+        if let featured = context.reportTargets.first(where: { $0.customerID == person.id }),
+           let post = moments.first(where: { $0.target.id == featured.id && $0.visible }),
+           kind == .comment || (kind == .like && post.signal != .reply) { return post.target }
         let latest = moments.first {
             $0.visible && $0.level != .discard && (kind != .like || $0.signal != .reply)
         }

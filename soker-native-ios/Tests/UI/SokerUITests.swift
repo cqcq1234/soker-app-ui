@@ -13,7 +13,6 @@ final class SokerUITests: XCTestCase {
         XCTAssertLessThan(acquire.frame.midX, nurture.frame.midX)
         XCTAssertLessThan(nurture.frame.midX, tasks.frame.midX)
         capture("01-养客-有事早报", app)
-
         let trace = app.buttons["action-trace"]
         XCTAssertEqual(trace.value as? String, "已折叠")
         trace.tap()
@@ -34,7 +33,7 @@ final class SokerUITests: XCTestCase {
         let editor = app.textViews["task-editor"]
         XCTAssertTrue(editor.waitForExistence(timeout: 5))
         XCTAssertTrue((editor.value as? String)?.contains("特别盯紧周明") == true)
-        XCTAssertTrue(app.staticTexts["task-context"].label.contains("本地税务审计"))
+        XCTAssertTrue(app.staticTexts["task-context"].label.contains("口碑与交付"))
         capture("03-原生任务详情", app)
         app.buttons["task-more"].tap()
         app.buttons["标记完成"].tap()
@@ -89,7 +88,9 @@ final class SokerUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["初始关注点"].waitForExistence(timeout: 5))
         XCTAssertTrue(waitForText("明年打算搬两条线去越南", in: app))
         capture("08-客户记忆", app)
-        app.buttons["给他建跟进任务"].tap()
+        let followUp = app.buttons["给他建跟进任务"]
+        for _ in 0..<4 where !followUp.isHittable { app.swipeUp() }
+        followUp.tap()
         XCTAssertTrue(app.textViews["task-editor"].waitForExistence(timeout: 6))
         app.buttons["task-send"].tap()
         XCTAssertEqual(app.buttons["tab-tasks"].value as? String, "4 个进行中")
@@ -154,7 +155,7 @@ final class SokerUITests: XCTestCase {
         capture("11-微信推送码", app)
         reveal(button("已扫码，检查绑定", in: app), in: app)
         button("已扫码，检查绑定", in: app).tap()
-        XCTAssertTrue(waitForText("见面早报", in: app, timeout: 8))
+        XCTAssertTrue(waitForText("今日养客早报", in: app, timeout: 8))
     }
 
     func testSkipClawbotShowsHandoffBeforeFirstReport() {
@@ -180,7 +181,7 @@ final class SokerUITests: XCTestCase {
         if !skip.isHittable { app.swipeUp() }
         skip.tap()
         XCTAssertTrue(waitForText("在 App 内第一时间通知", in: app))
-        let report = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "见面早报")).firstMatch
+        let report = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "今日养客早报")).firstMatch
         XCTAssertFalse(report.exists)
         XCTAssertTrue(report.waitForExistence(timeout: 24))
     }
@@ -205,9 +206,7 @@ final class SokerUITests: XCTestCase {
     }
 
     func testConversationDraftAndNativeWaitingScenes() {
-        let live = ProcessInfo.processInfo.environment["SOKER_VERIFY_REMOTE"] == "1"
-        let extras = ["--soker-work-seconds=5"] + (live ? ["--soker-remote"] : [])
-        let app = open("default", extra: extras)
+        let app = open("default", extra: ["--soker-work-seconds=5"])
         typeMessage("给他们点个赞", into: app)
         assertWaiting("like", in: app)
         capture("14-点赞等待", app)
@@ -219,7 +218,7 @@ final class SokerUITests: XCTestCase {
         typeMessage("给周明拟评论", into: app)
         assertWaiting("think", in: app)
         capture("15-深读与拟稿等待", app)
-        XCTAssertTrue(waitForText("你点头我才发", in: app, timeout: live ? 75 : 8))
+        XCTAssertTrue(waitForText("你点头我才发", in: app, timeout: 8))
         capture("16-三句草稿", app)
         typeMessage("发第1句", into: app)
         assertWaiting("comment", in: app)
@@ -246,9 +245,9 @@ final class SokerUITests: XCTestCase {
         app.launchArguments = ["--soker-start=default", "--soker-work-seconds=0.55"]
         app.launch()
         XCTAssertTrue(app.buttons["mascot-button"].waitForExistence(timeout: 7))
-        XCTAssertEqual(app.staticTexts.matching(identifier: "重点先看 · 重要客户").count, 1)
+        XCTAssertEqual(app.staticTexts.matching(identifier: "今日养客早报").count, 1)
         let report = app.otherElements.matching(NSPredicate(format: "identifier BEGINSWITH 'assistant-row-'")).firstMatch
-        XCTAssertEqual(report.frame.width / app.frame.width, 0.94, accuracy: 0.01)
+        XCTAssertEqual(report.frame.width / app.frame.width, 0.96, accuracy: 0.01)
         typeQuickPhrase("看看今天的早报", into: app)
         let trace = app.buttons.matching(identifier: "action-trace").element(boundBy: 1)
         XCTAssertTrue(trace.waitForExistence(timeout: 8))
@@ -314,15 +313,15 @@ final class SokerUITests: XCTestCase {
         typeMessage("客户拿了\(base)份样品，又拿了\(extra)份，一共多少份？只回答阿拉伯数字。", into: app)
         XCTAssertTrue(waitForText(String(base + extra), in: app, timeout: 75))
         capture("冷启动自由提问", app)
-        typeMessage("如何把周明的电价变化换算成两倍涨幅？只回答百分数。", into: app)
-        XCTAssertTrue(waitForText("36%", in: app, timeout: 75))
+        typeMessage("周明转发的文章标题是什么？只说标题。", into: app)
+        XCTAssertTrue(waitForText("后AI时代最重要的问题", in: app, timeout: 75))
         typeMessage("给周明拟评论", into: app)
         XCTAssertTrue(waitForText("你点头我才发", in: app, timeout: 75))
-        let revise = app.buttons["suggestion-再随意点"]
-        reveal(revise, in: app)
-        revise.tap()
+        typeMessage("把这三句改短一点", into: app)
         XCTAssertTrue(app.descendants(matching: .any)["waiting-think"].waitForExistence(timeout: 8))
-        XCTAssertTrue(app.buttons["suggestion-发第1句"].waitForExistence(timeout: 75))
+        let updated = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "你点头我才发"))
+        let secondDraft = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in updated.count >= 2 }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [secondDraft], timeout: 75), .completed)
         capture("真模型改口吻草稿", app)
     }
 
@@ -336,7 +335,7 @@ final class SokerUITests: XCTestCase {
         XCTAssertTrue(waitForText("2 分钟", in: app))
         XCTAssertTrue(app.buttons["wechat-begin"].exists)
         capture("首次开场", app)
-        XCTAssertFalse(app.buttons["report-article-zhou-article"].exists)
+        XCTAssertFalse(app.buttons["report-article-zhou-yocar"].exists)
         XCTAssertEqual(app.buttons["tab-tasks"].value as? String, "0 个进行中")
     }
 
@@ -356,19 +355,12 @@ final class SokerUITests: XCTestCase {
 
     func testArticleDrawerCreatesConfirmedConversationAndLatestSuggestions() {
         let app = open("default")
-        let title = app.buttons["article-title-zhou-article"]
-        reveal(title, in: app)
-        title.tap()
-        XCTAssertTrue(waitForText("模拟原文", in: app))
-        XCTAssertTrue(waitForText("土地和人工", in: app))
-        capture("内置模拟原文", app)
-        app.buttons["完成"].tap()
-        let link = app.buttons["report-article-zhou-article"]
+        let link = app.buttons["report-article-zhou-yocar"]
         reveal(link, in: app)
         link.tap()
         XCTAssertTrue(waitForText("文章要点", in: app))
-        XCTAssertTrue(waitForText("18%", in: app))
-        XCTAssertTrue(waitForText("制造出海观察", in: app))
+        XCTAssertTrue(waitForText("智力第一次成了资本要素", in: app))
+        XCTAssertTrue(waitForText("冯骥Yocar", in: app))
         capture("文章要点", app)
         app.buttons["article-draft"].tap()
         XCTAssertTrue(waitForText("你点头我才发", in: app, timeout: 8))
@@ -386,18 +378,9 @@ final class SokerUITests: XCTestCase {
     }
 
     func testSourceTitleOpensInAppBrowserAndNotesStayInChat() throws {
-        let app = XCUIApplication()
-        app.launchArguments = ["--soker-start=linked-article"]
-        // The university lists the WeChat original at nanyang.xmu.edu.cn/info/1038/32920.htm.
-        let article = ["title": "全球价值链重构下越南引进外资的现状与前景", "caption": "",
-                       "findings": "", "icebreaker": "", "originalURL": "https://mp.weixin.qq.com/s/lDVURrSk1CA635WczTa3QQ"]
-        let post: [String: Any] = ["id": "source", "contactID": "zhou", "name": "周明", "signal": "link",
-                                   "shortAction": "转了长文", "copy": "", "hoursAgo": 1, "sensitive": false,
-                                   "visible": true, "article": article]
-        app.launchEnvironment["SOKER_TEST_MOMENT"] = String(decoding: try JSONSerialization.data(withJSONObject: post), as: UTF8.self)
-        app.launch()
-        let title = app.buttons["article-title-source"]
-        XCTAssertTrue(title.waitForExistence(timeout: 8))
+        let app = open("default")
+        let title = app.buttons["article-title-zhou-yocar"]
+        reveal(title, in: app)
         title.tap()
         let browser = app.descendants(matching: .any)["article-browser"]
         XCTAssertTrue(browser.waitForExistence(timeout: 8))
@@ -408,11 +391,38 @@ final class SokerUITests: XCTestCase {
             let top = app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.12))
             top.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.90)))
         }
-        let notes = app.buttons["report-article-source"]
+        let notes = app.buttons["report-article-zhou-yocar"]
         reveal(notes, in: app)
         notes.tap()
         XCTAssertTrue(waitForText("文章要点", in: app))
-        XCTAssertTrue(waitForText("暂未读到正文", in: app))
+        XCTAssertTrue(waitForText("冯骥Yocar", in: app))
+    }
+
+    func testBatchCommentSuggestionsUseTheDisplayedDrafts() {
+        let app = open("default")
+        typeMessage("给他们都拟一个评论我看看", into: app)
+        XCTAssertTrue(waitForText("要不要全发，还是改哪一句？", in: app))
+        for name in ["周明", "赵景明", "林疏影", "王总"] {
+            XCTAssertTrue(waitForText(name, in: app))
+        }
+        let rewrite = app.buttons["suggestion-整体语气再随意一点"]
+        reveal(rewrite, in: app)
+        capture("多人评论与猜你想问", app)
+        rewrite.tap()
+        let partial = app.buttons["suggestion-只发赵景明和林疏影"]
+        XCTAssertTrue(partial.waitForExistence(timeout: 10))
+        reveal(partial, in: app)
+        partial.tap()
+        XCTAssertTrue(waitForText("这 2 条评论已送到", in: app))
+        capture("只发两位客户的回执", app)
+    }
+
+    func testSingleBriefContainsOnlyOneCustomer() {
+        let app = open("single")
+        XCTAssertTrue(waitForText("今日养客早报 · 1 条值得看", in: app))
+        XCTAssertTrue(app.buttons["report-like-lin-maples"].exists)
+        XCTAssertFalse(app.buttons["report-like-zhou-yocar"].exists)
+        capture("极简单事", app)
     }
 
     func testQuietAndVIPViewsUseTraceAndEvidence() {
@@ -423,12 +433,80 @@ final class SokerUITests: XCTestCase {
         app.terminate()
         let vip = open("vip")
         XCTAssertTrue(vip.buttons["action-trace"].exists)
-        XCTAssertTrue(waitForText("重点先看", in: vip))
-        let article = vip.buttons["report-article-zhou-article"]
+        XCTAssertTrue(waitForText("重点客户即时提醒", in: vip))
+        let article = vip.buttons["report-article-zhou-yocar"]
         reveal(article, in: vip)
         capture("重点提醒", vip)
         article.tap()
-        XCTAssertTrue(waitForText("明年预算要重算了", in: vip))
+        XCTAssertTrue(waitForText("一口气看完 8000 字", in: vip))
+    }
+
+    func testEditorialCardLikesStayInPlaceAndDraftOffersUndo() {
+        let app = open("editorial")
+        let draft = app.buttons["report-draft-zhou-yocar"]
+        reveal(draft, in: app)
+        draft.tap()
+        let editor = app.textViews["编辑准备发送的内容"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["发送"].isEnabled)
+        app.buttons["发送"].tap()
+        let undo = app.buttons["撤销"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 2))
+        undo.tap()
+        let like = app.buttons["report-like-zhou-yocar"]
+        reveal(like, in: app)
+        let position = like.frame.midY
+        like.tap()
+        let progress = app.descendants(matching: .any)["editorial-progress"]
+        XCTAssertTrue(progress.waitForExistence(timeout: 3))
+        let complete = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in like.label.contains("已点赞") }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [complete], timeout: 8), .completed)
+        XCTAssertEqual(like.frame.midY, position, accuracy: 3)
+        capture("同文聚合点赞完成", app)
+    }
+
+    func testEditorialOverflowReplacesSummaryAndOpensPhoto() {
+        let app = open("editorial")
+        let overflow = app.buttons["report-overflow"]
+        reveal(overflow, in: app)
+        overflow.tap()
+        let summary = app.buttons["report-expand-chen-photo"]
+        reveal(summary, in: app)
+        summary.tap()
+        let collapse = app.buttons["report-collapse-chen-photo"]
+        XCTAssertTrue(collapse.waitForExistence(timeout: 5))
+        XCTAssertFalse(summary.exists)
+        XCTAssertTrue(waitForText("周六准备带娃去安吉露营", in: app))
+        XCTAssertFalse(waitForText("帮你补课与建议", in: app, timeout: 1))
+        let photo = app.buttons["report-photo-chen-photo-0"]
+        reveal(photo, in: app)
+        photo.tap()
+        XCTAssertTrue(app.buttons["完成"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["安吉露营路线图"].exists)
+        capture("露营路线大图", app)
+        app.buttons["完成"].tap()
+        reveal(collapse, in: app)
+        collapse.tap()
+        XCTAssertTrue(summary.waitForExistence(timeout: 5))
+        XCTAssertFalse(collapse.exists)
+    }
+
+    func testNotebookStartsOnListAndSendsLeadRequestToChat() {
+        let app = open("default")
+        app.buttons["notebook-button"].tap()
+        XCTAssertTrue(app.staticTexts["客户本"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["养客（重点客户）"].exists)
+        app.buttons["memory-zhou"].tap()
+        XCTAssertTrue(app.staticTexts["见面前 30 秒小抄"].waitForExistence(timeout: 5))
+        capture("客户本小抄", app)
+        app.buttons["notebook-back"].tap()
+        app.buttons["获客（线索跟进）"].tap()
+        let action = app.buttons["lead-draft-lead-chen"]
+        XCTAssertTrue(action.waitForExistence(timeout: 5))
+        action.tap()
+        XCTAssertTrue(waitForText("拟一条破冰私信", in: app))
+        XCTAssertTrue(waitForText("你点头我才发", in: app, timeout: 10))
+        XCTAssertFalse(app.buttons["获客（线索跟进）"].exists)
     }
 
     private func assertWaiting(_ kind: String, in app: XCUIApplication,
@@ -464,7 +542,7 @@ final class SokerUITests: XCTestCase {
 
     private func typeQuickPhrase(_ phrase: String, into app: XCUIApplication) {
         app.buttons["快捷输入"].tap()
-        let action = app.buttons[phrase]
+        let action = app.buttons.matching(NSPredicate(format: "label == %@ AND NOT identifier BEGINSWITH %@", phrase, "suggestion-")).firstMatch
         XCTAssertTrue(action.waitForExistence(timeout: 5))
         action.tap()
         let send = app.buttons["chat-send"]

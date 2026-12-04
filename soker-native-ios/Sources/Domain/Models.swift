@@ -94,6 +94,8 @@ struct ChatEntry: Codable, Identifiable {
     var role: Role
     var text = ""
     var trace: Trace?
+    var silentlyAppended: Bool? = nil
+    var renderMode: RenderMode?
     var isAuthorizationCopy: Bool?
     var report: ReportLayout?
     var suggestedReplies: [String]?
@@ -125,6 +127,7 @@ struct Contact: Codable, Equatable, Identifiable {
     var name: String
     var remark: String
     var tags: Set<String>
+    var role: String? = nil
 
     var displayName: String { remark.isEmpty ? name : remark }
 }
@@ -162,6 +165,7 @@ struct Lead: Codable, Identifiable {
     let suggestion: String
     var status: Status = .new
     var pendingHandle: String? = nil
+    var source: String? = nil
 }
 
 enum ContactMatch: Equatable {
@@ -283,7 +287,7 @@ struct DraftSet: Codable, Equatable {
 
     var message: ChatEntry {
         let choices = options.enumerated().map { index, option in
-            "\(index + 1). （\(option.style)）\n> \(option.text)"
+            "\(index + 1). **\(option.style)**：\n> \(option.text)"
         }.joined(separator: "\n")
         return .assistant("""
         **\(target.name)**
@@ -436,8 +440,14 @@ struct SokerData: Codable {
     var tasks: [SalesTask]
     var activity: [ActivityEntry] = []
     var chats: [SokerTab: [ChatEntry]] = [:]
+    var pendingBatch: [BatchComment]?
     var pendingDrafts: [SokerTab: DraftSet] = [:]
     var proactive: ProactiveState?
+    var draftTonePreference: String?
+    var weeklySummaryEnabled: Bool?
+    var lastWeeklySummary: Date?
+    var lastOfflineBrief: Date?
+    var followedReportItems: Set<String>?
     var remoteReportIDs: Set<String>?
     var sharedPracticeMoments: [Moment]?
     var conversations: [SokerTab: ConversationMemory]?

@@ -1,6 +1,61 @@
 import SwiftUI
 
 enum DesignTokens {
+    enum Editorial {
+        static let quickLikeName: CGFloat = 14.5
+        static let quickLikeDetail: CGFloat = 12.5
+        static let quickLikeInk = Color(hex: 0x6B7280)
+        static let photoSide: CGFloat = 88
+        static let singlePhotoHeight: CGFloat = 156
+        static let miniAvatar: CGFloat = 32
+        static let progressHeight: CGFloat = 3
+        static let voiceWave: [CGFloat] = [6, 12, 9, 5]
+        static let moment = Color(hex: 0xF7F7F9)
+        static let media = Color(hex: 0xF1F1F5)
+        static let action = Color(hex: 0xF5F5F8)
+        static let momentStroke = Color(hex: 0x111114).opacity(0.065)
+        static let editorialRule = Color(hex: 0xE2E2E8)
+        static let readingInk = Color(hex: 0x3A3A42)
+        static let strongInk = Color(hex: 0x111114)
+        static let amber = Color(hex: 0xC68B3C)
+        static let amberFill = Color(hex: 0xFDF5E8)
+        static let adviceInk = Color(hex: 0xC68B3C)
+        static let adviceFill = Color(hex: 0xFDF5E8)
+        static let likedInk = Color(hex: 0x8E8E93)
+        static let likedFill = Color(hex: 0xEFEFF3)
+        static let block: CGFloat = 14
+        static let separation: CGFloat = 22
+        static let actionRadius: CGFloat = 11
+        static let avatarSide: CGFloat = 28
+        static let photoHeight: CGFloat = 56
+        static let badgeSide: CGFloat = 19
+        static let authorSize: CGFloat = 14.5
+        static let captionSize: CGFloat = 13.8
+        static let readingSize: CGFloat = 14.2
+        static let adviceLeadSize: CGFloat = 14.5
+        static let adviceFollowSize: CGFloat = 14
+        static let bylineSize: CGFloat = 12.5
+        static let tracking: CGFloat = 0.2
+        static let radius: CGFloat = 24
+        static let insetX: CGFloat = 20
+        static let insetTop: CGFloat = 24
+        static let insetBottom: CGFloat = 24
+        static let headGap: CGFloat = 18
+        static let title: CGFloat = 17.5
+        static let headline: CGFloat = 15.5
+        static let leading: CGFloat = 7
+        static let inside: CGFloat = 13
+        static let between: CGFloat = 26
+        static let bodyInk = Color(hex: 0x3F3F46)
+        static let prose: CGFloat = 13.8
+        static let rule = Color(hex: 0xD4D4D8)
+        static let done = Color(hex: 0x16A34A)
+        static let alert = Color(hex: 0xD97706)
+        static let article = Color(hex: 0xF6F6F8)
+        static let stroke = Color(hex: 0x111114).opacity(0.09)
+        static let divider = Color(hex: 0x111114).opacity(0.06)
+    }
+
     enum Palette {
         static let canvas = Color(hex: 0xFFFFFF)
         static let ink = Color(hex: 0x111111)
@@ -83,7 +138,7 @@ enum DesignTokens {
         static let progressHeight: CGFloat = 3
         static let stagePortrait: CGFloat = 56
         static let sortCardWidth: CGFloat = 112
-        static let briefFraction: CGFloat = 0.94
+        static let briefFraction: CGFloat = 0.96
         static let optionFraction: CGFloat = 0.89
         static let cardPaddingX: CGFloat = 13
         static let sheetRow: CGFloat = 54

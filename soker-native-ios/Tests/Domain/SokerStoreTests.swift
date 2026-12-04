@@ -22,14 +22,14 @@ final class SokerStoreTests: XCTestCase {
         XCTAssertTrue(store.data.receipts.isEmpty)
         let edited = tryUnwrap(store.data.pendingDrafts[.nurture])
         XCTAssertNotEqual(edited.id, draft.id)
-        XCTAssertEqual(edited.target.id, "zhou-article")
+        XCTAssertEqual(edited.target.id, "zhou-yocar")
 
         store.submit("发第2句", on: .nurture)
         store.submit("发第2句", on: .nurture)
         await finishWork(store, tab: .nurture)
         XCTAssertEqual(store.data.receipts.count, 1)
         XCTAssertEqual(store.data.receipts.values.first?.text, edited.options[1].text)
-        XCTAssertEqual(store.data.replyWatches.first?.target.id, "zhou-article")
+        XCTAssertEqual(store.data.replyWatches.first?.target.id, "zhou-yocar")
         XCTAssertEqual(store.data.activity.filter { $0.category == "微信养客 · 评论" }.count, 1)
 
         store.submit("给周明拟评论", on: .nurture)
@@ -57,8 +57,8 @@ final class SokerStoreTests: XCTestCase {
     func testAmbiguousSensitiveAndRemovedMomentsDontSend() async {
         let store = makeStore()
         store.submit("给王总拟评论", on: .nurture)
-        XCTAssertNil(store.data.pendingDrafts[.nurture])
-        XCTAssertTrue(store.entries(for: .nurture).last?.text.contains("备注") == true)
+        await finishWork(store, tab: .nurture)
+        XCTAssertEqual(store.data.pendingDrafts[.nurture]?.target.id, "wang-fish")
 
         store.submit("给林疏影生病那条点个赞", on: .nurture)
         XCTAssertNil(store.work[.nurture])
@@ -115,6 +115,7 @@ final class SokerStoreTests: XCTestCase {
         let service = LocalSokerService()
         let store = makeStore(service: service)
         XCTAssertEqual(store.matchContact("wxid_chen_sz_precision"), .unique(LocalFixtures.directory[6]))
+        store.data.directory.append(.init(id: "ambiguity-test", handle: "test-auto", name: "王总", remark: "王总（汽配）", tags: []))
         guard case .ambiguous(let matches) = store.matchContact("王总") else {
             return XCTFail("Expected the exact-name ambiguity")
         }
@@ -322,8 +323,8 @@ final class SokerStoreTests: XCTestCase {
         XCTAssertEqual(rich.kind, .rich)
         let text = rich.entry.text
         let sections = text.components(separatedBy: "\n").filter { $0.hasPrefix("- ") }
-        XCTAssertTrue(sections.first?.contains("赵景明**（回了你）") == true)
-        XCTAssertTrue(text.contains("18%"))
+        XCTAssertTrue(sections.first?.contains("周明**（转发冯骥长文）") == true)
+        XCTAssertTrue(text.contains("工具人人能用"))
         XCTAssertNotNil(rich.entry.trace)
         XCTAssertEqual(Set(rich.targets.map(\.id)).count, rich.targets.count)
 
@@ -334,9 +335,10 @@ final class SokerStoreTests: XCTestCase {
         let fourth = NurturePolicy.report(.automatic, moments: quietMoments, scopeCount: 6, tone: .playful, quietStreak: 3, now: clock)
         XCTAssertEqual(fourth.kind, .dayFour)
 
-        let unavailable = tryUnwrap(fixtures.first { $0.id == "lin-private-article" })
+        var unavailable = tryUnwrap(fixtures.first { $0.id == "zhou-yocar" })
+        unavailable.article = .init(title: "测试文章", caption: "看完想给他多一点时间", body: nil, findings: "", icebreaker: "")
         let deepRead = tryUnwrap(NurturePolicy.deepRead(unavailable))
-        XCTAssertTrue(deepRead.text.contains("暂未读到正文，可按标题切入"))
+        XCTAssertTrue(deepRead.text.contains("这篇正文没读到"))
         XCTAssertTrue(deepRead.text.contains("看完想给他多一点时间"))
         XCTAssertFalse(deepRead.text.contains("18%"))
         var blank = unavailable

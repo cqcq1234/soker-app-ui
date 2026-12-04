@@ -12,6 +12,8 @@ final class SokerStore {
             }
         }
     }
+    var modelQueue: [ModelTurn] = []
+    var requiresConfiguredModel = false
     var work: [SokerTab: WorkProgress] = [:]
     private(set) var replySlots: [SokerTab: [ChatReplySlot]] = [:]
     var restingMood: MascotMood = .normal
@@ -21,6 +23,17 @@ final class SokerStore {
     var conversationCustomerID: String?
     var lastConfirmedDraft: [SokerTab: DraftSet] = [:]
     var taskFeedback: String?
+
+    var cardLikeQueue: [InteractionTarget] = []
+    var cardLikeActive: InteractionTarget?
+    var cardLikeProgress: Double?
+    var cardLikeTotal = 0
+    var cardLikeCompleted = 0
+    var draftSheet: EditorialDraftRequest?
+    var meetingCustomerID: String?
+    var pendingEditorialSend: EditorialPendingSend?
+    @ObservationIgnored var cardLikeTask: Task<Void, Never>?
+    @ObservationIgnored var editorialSendTask: Task<Void, Never>?
 
     @ObservationIgnored var concurrentQuestions: [UUID: Task<Void, Never>] = [:]
     @ObservationIgnored var authorizationTask: Task<Void, Never>?
@@ -60,6 +73,71 @@ final class SokerStore {
             data = persistenceKey == nil && !(service is GatewaySokerService)
                 ? LocalFixtures.initial(now: now()) : Self.firstRun(now: now())
         }
+        if service is LocalSokerService, let replacement = LocalFixtures.directory.first(where: { $0.id == "wang-other" }) {
+            func oldAlias(_ contact: Contact) -> Bool {
+                contact.id == "wang-other" && contact.handle == "wang_auto" && contact.displayName == "王总（汽配）"
+            }
+            if let index = data.directory.firstIndex(where: oldAlias) { data.directory[index] = replacement }
+            if let index = data.people.firstIndex(where: { oldAlias($0.contact) }) { data.people[index].contact = replacement }
+        }
+        if service is LocalSokerService, let history = data.chats[.nurture],
+           let last = history.last(where: { $0.report != nil })?.report,
+           last.sections.flatMap(\.cards).contains(where: { ["zhou-article", "zhao-reply", "lin-private-article"].contains($0.id) }) {
+            let scope = Set(data.people.filter(\.watched).map(\.id))
+            let fresh = NurturePolicy.report(.rich, moments: LocalFixtures.moments.filter { scope.contains($0.contactID) },
+                                             scopeCount: scope.count, tone: data.tone, quietStreak: 0, now: now(),
+                                             focusedIDs: Set(data.people.filter(\.focused).map(\.id)))
+            data.chats[.nurture]?.append(fresh.entry)
+            data.reportTargets = fresh.targets
+            let samples = LocalFixtures.initial(now: now())
+            for i in data.people.indices {
+                if let sample = samples.people.first(where: { $0.id == data.people[i].id }),
+                   ["最近在算东南亚建厂成本，尤其在意电价和本地税务审计", "周日在城里，想亲手量一下七座的后车门开口", "近期未见可见动态"].contains(data.people[i].focus) {
+                    data.people[i].focus = sample.focus
+                }
+            }
+            if let i = data.tasks.firstIndex(where: { $0.id == "watch-zhou" && $0.context.hasPrefix("周明最新动态是转发《东南亚建厂隐性成本复盘》") }),
+               let sample = LocalFixtures.tasks.first(where: { $0.id == "watch-zhou" }) {
+                data.tasks[i].context = sample.context
+                data.tasks[i].nextStep = sample.nextStep
+            }
+        }
+        if service is LocalSokerService, let history = data.chats[.nurture] {
+            let photoSamples = Dictionary(uniqueKeysWithValues: (LocalFixtures.moments + LocalFixtures.editorialSamples)
+                .filter { $0.photoAssets != nil }.map { ($0.id, $0.card) })
+            var changed = false
+            let refreshed = history.map { entry -> ChatEntry in
+                guard var report = entry.report else { return entry }
+                var updated = false
+                for section in report.sections.indices {
+                    for row in report.sections[section].cards.indices {
+                        var card = report.sections[section].cards[row]
+                        guard card.photoAssets == nil, card.photoURLs?.isEmpty != false,
+                              let sample = photoSamples[card.id] else { continue }
+                        card.photoAssets = sample.photoAssets
+                        card.photoLabels = sample.photoLabels
+                        if card.quote?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false {
+                            card = ReportCard(id: sample.id, title: card.title, context: sample.context,
+                                              quote: sample.quote, fact: sample.fact, advice: sample.advice,
+                                              article: card.article, headline: sample.headline, timeLabel: card.timeLabel,
+                                              isImportant: card.isImportant, photoLabels: sample.photoLabels,
+                                              photoAssets: sample.photoAssets, sensitive: card.sensitive,
+                                              customerID: card.customerID ?? sample.customerID,
+                                              relatedPosts: card.relatedPosts, interactionEcho: card.interactionEcho)
+                        }
+                        report.sections[section].cards[row] = card
+                        updated = true
+                    }
+                }
+                guard updated else { return entry }
+                var result = entry
+                result.report = report
+                result.text = report.markdown
+                changed = true
+                return result
+            }
+            if changed { data.chats[.nurture] = refreshed }
+        }
         if let gateway = service as? GatewaySokerService {
             gateway.restoreInstallation(data.weChat.installationID)
             gateway.restoreDirectory(data.directory, groups: data.weChat.savedGroups ?? [])
@@ -88,6 +166,7 @@ final class SokerStore {
     var statusText: String {
         if let relay { return "\(relay.kind.label) \(relay.percent)%" }
         if let current = work[tab] { return "\(current.kind.label) \(current.percent)%" }
+        if cardLikeProgress != nil { return "顺手点赞 · \(cardLikeCompleted)/\(cardLikeTotal)" }
         if let temporaryStatus { return temporaryStatus }
         if data.weChat.phase.isOffline { return data.weChat.phase.status }
         switch tab {
@@ -263,9 +342,10 @@ final class SokerStore {
             running[tab] = nil
             if celebrate { pulse(.celebrate) }
             finish(result)
-            if let replyID, !entries(for: tab).contains(where: { $0.id == replyID }) {
+            if let replyID, work[tab]?.replyID != replyID, !entries(for: tab).contains(where: { $0.id == replyID }) {
                 discardReply(replyID, on: tab)
             }
+            drainModelQueue(on: tab)
         }
     }
 
@@ -281,6 +361,17 @@ final class SokerStore {
     }
 
     func signOut() {
+        modelQueue.removeAll()
+        cardLikeTask?.cancel()
+        cardLikeTask = nil
+        cardLikeQueue = []
+        cardLikeActive = nil
+        cardLikeProgress = nil
+        draftSheet = nil
+        meetingCustomerID = nil
+        editorialSendTask?.cancel()
+        editorialSendTask = nil
+        pendingEditorialSend = nil
         for tab in SokerTab.allCases { cancelWork(on: tab) }
         for timer in replyTimers.values { timer.cancel() }
         replyTimers.removeAll()
@@ -344,6 +435,7 @@ final class SokerStore {
         if arguments.contains("--soker-live") {
             let gateway = GatewaySokerService(environment: ProcessInfo.processInfo.environment)
             let store = SokerStore(service: gateway, persistenceKey: "soker.live.state.v1", engine: remote)
+            store.requiresConfiguredModel = true
             if arguments.contains("--soker-reset") { store.signOut(); store.data.signedIn = true }
             return store
         }
@@ -368,12 +460,39 @@ final class SokerStore {
         if arguments.contains("--soker-reset") {
             UserDefaults.standard.removeObject(forKey: "soker.native.state.v1")
         }
-        return SokerStore(service: service, engine: remote)
+        service.includesEditorialSamples = true
+        let store = SokerStore(service: service, engine: remote)
+        store.requiresConfiguredModel = true
+        return store
     }
 
     #if DEBUG
     private func configureLocalScenario(_ scenario: String, service: LocalSokerService) {
         switch scenario {
+        case "weekly":
+            data.chats[.nurture] = []
+            showWeeklyBrief()
+        case "offline-brief":
+            data.weChat.phase = .offline
+            data.weChat.disconnectedAt = now().addingTimeInterval(-12 * 3600)
+            data.lastOfflineBrief = now()
+            data.chats[.nurture] = []
+            showOfflineBrief()
+        case "editorial":
+            service.includesEditorialSamples = true
+            data.chats[.nurture] = []
+            let lin = LocalFixtures.moments.first { $0.id == "lin-maples" }?.target
+            if let lin {
+                data.receipts["editorial-echo"] = .init(key: "editorial-echo", target: lin, kind: .like,
+                                                       text: nil, date: now().addingTimeInterval(-26 * 3600))
+            }
+            publishReport(.rich)
+        case "single":
+            if var moment = LocalFixtures.moments.first(where: { $0.id == "lin-maples" }) {
+                moment.hoursAgo = 4
+                data.chats[.nurture] = []
+                publishReport(.automatic, using: [moment])
+            }
         case "linked-article":
             guard let raw = ProcessInfo.processInfo.environment["SOKER_TEST_MOMENT"],
                   let moment = try? JSONDecoder().decode(Moment.self, from: Data(raw.utf8)) else { return }

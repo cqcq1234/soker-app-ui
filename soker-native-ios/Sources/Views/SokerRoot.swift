@@ -65,6 +65,16 @@ struct SokerRoot: View {
             if phase == .active { store.tick() }
             if phase != .active { dictation.stop() }
         }
+        .sheet(item: Binding(get: { store.draftSheet }, set: { store.draftSheet = $0 })) { request in
+            EditorialDraftSheet(store: store, request: request)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: Binding(get: { store.meetingCustomerID != nil }, set: { if !$0 { store.meetingCustomerID = nil } })) {
+            MeetingNotesView(store: store)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
         .onDisappear { dictation.stop() }
         .onChange(of: store.awaitingReportTime) { _, awaiting in
             if awaiting && store.tab == .nurture { composerFocused = true }
@@ -167,10 +177,10 @@ struct SokerRoot: View {
 
     private var statusColor: Color {
         if store.data.weChat.phase.isOffline { return P.danger }
-        if store.relay != nil || store.work[store.tab] != nil { return P.warm }
+        if store.relay != nil || store.work[store.tab] != nil || store.cardLikeProgress != nil { return DesignTokens.Editorial.amber }
         if store.tab == .tasks { return P.info }
         if store.tab == .acquisition { return store.data.douyinAuthorized ? P.live : P.tertiary }
-        return store.data.weChat.phase.hasLoginConfirmation ? P.live : P.tertiary
+        return store.data.weChat.phase.hasLoginConfirmation ? DesignTokens.Editorial.amber : P.tertiary
     }
 
     private func dock(width: CGFloat) -> some View {
@@ -181,8 +191,14 @@ struct SokerRoot: View {
                 dockNote(feedback)
             }
             composer
+                .overlay(alignment: .top) {
+                    editorialProgress.offset(y: -D.touch - D.tight)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
             tabs
         }
+        .animation(reduceMotion ? nil : DesignTokens.Motion.spring, value: store.cardLikeProgress != nil)
+        .animation(reduceMotion ? nil : DesignTokens.Motion.spring, value: store.pendingEditorialSend?.id)
         .padding(.horizontal, D.gutter)
         .padding(.top, D.tight)
         .padding(.bottom, D.xs)
@@ -194,6 +210,45 @@ struct SokerRoot: View {
                 .ignoresSafeArea(edges: .bottom)
                 .allowsHitTesting(false)
         }
+    }
+
+    @ViewBuilder
+    private var editorialProgress: some View {
+        if let send = store.pendingEditorialSend {
+            TimelineView(.periodic(from: .now, by: 0.1)) { tick in
+                let remaining = max(0, send.deadline.timeIntervalSince(tick.date))
+                progressPill("即将发给\(send.request.moment.name) · \(Int(ceil(remaining))) 秒", fraction: remaining / 4) {
+                    Button("撤销") { store.undoEditorialSend() }.buttonStyle(.plain).font(T.font(T.meta, .semibold))
+                        .frame(minWidth: D.touch, minHeight: D.touch)
+                }
+            }
+        } else if let progress = store.cardLikeProgress {
+            let label = store.cardLikeActive.map { "按自然间隔给\($0.name)点赞" } ?? "按自然间隔顺手点个赞"
+            progressPill(progress >= 1 ? "✓ 点赞已处理" : label, fraction: progress) {
+                Text("\(store.cardLikeCompleted)/\(store.cardLikeTotal)").monospacedDigit().font(T.font(T.meta))
+            }
+        }
+    }
+
+    private func progressPill<Trailing: View>(_ title: String, fraction: Double,
+                                              @ViewBuilder trailing: () -> Trailing) -> some View {
+        HStack(spacing: D.tight) {
+            SokerAvatar(diameter: DesignTokens.Editorial.miniAvatar, mood: fraction >= 1 ? .celebrate : .normal)
+            VStack(alignment: .leading, spacing: D.xs) {
+                Text(title).font(T.font(T.meta, .medium))
+                GeometryReader { geometry in
+                    Capsule().fill(DesignTokens.Editorial.likedFill).overlay(alignment: .leading) {
+                        Capsule().fill(LinearGradient(colors: [DesignTokens.Editorial.strongInk, DesignTokens.Editorial.amber],
+                                                       startPoint: .leading, endPoint: .trailing))
+                            .frame(width: geometry.size.width * min(1, max(0, fraction)))
+                    }
+                }.frame(height: DesignTokens.Editorial.progressHeight)
+            }
+            trailing()
+        }
+        .padding(.horizontal, D.medium).frame(minHeight: D.touch)
+        .background(P.canvas, in: Capsule()).shadow(color: P.shade, radius: D.tight, y: D.xs)
+        .accessibilityIdentifier("editorial-progress")
     }
 
     private func dockNote(_ text: String) -> some View {
@@ -269,10 +324,21 @@ struct SokerRoot: View {
                         }
                     }
                 } label: {
-                    Image(systemName: dictation.phase == .idle ? "mic" : "stop.circle")
-                        .font(T.font(D.glyph, .medium))
-                        .foregroundStyle(dictation.phase == .idle ? P.ink : P.danger)
-                        .frame(width: D.touch, height: D.touch)
+                    Group {
+                        if dictation.phase == .idle {
+                            HStack(spacing: D.xxs) {
+                                ForEach(DesignTokens.Editorial.voiceWave, id: \.self) { height in
+                                    Capsule().frame(width: D.quoteRule, height: height)
+                                }
+                            }
+                        } else {
+                            Image(systemName: "stop.fill").font(T.font(T.meta))
+                        }
+                    }
+                    .foregroundStyle(P.canvas)
+                    .frame(width: D.tabHeight, height: D.tabHeight)
+                    .background(DesignTokens.Editorial.strongInk, in: Circle())
+                    .frame(width: D.touch, height: D.touch)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PressStyle())
@@ -402,7 +468,11 @@ struct SokerRoot: View {
             }) { surface = nil }
                 .presentationDetents([.fraction(D.hubDetent), .large])
         case .notebook(let selection):
-            CustomerNotebook(store: store, section: selection, dismiss: { surface = nil }) { id in
+            CustomerNotebook(store: store, section: selection, dismiss: { surface = nil }, sendLeadRequest: { text in
+                surface = nil
+                switchTab(.acquisition)
+                store.submit(text, on: .acquisition)
+            }) { id in
                 queuedTask = .followUp(id)
                 surface = nil
             }

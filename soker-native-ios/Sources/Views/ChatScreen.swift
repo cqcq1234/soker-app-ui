@@ -15,13 +15,13 @@ struct ChatScreen: View {
     private enum ArticleDestination: Identifiable {
         case notes(ReportArticle, missingSource: Bool)
         case source(URL)
-        case sample(ReportArticle)
+        case connection
 
         var id: String {
             switch self {
             case .notes(let article, _): "notes-" + article.id
             case .source(let url): url.absoluteString
-            case .sample(let article): "sample-" + article.id
+            case .connection: "connection"
             }
         }
     }
@@ -66,10 +66,11 @@ struct ChatScreen: View {
             .onChange(of: latest?.id) { _, _ in
                 guard store.tab == tab else { return }
                 lastVisibleMessageID = messages.last?.id
+                guard latest?.silentlyAppended != true else { return }
                 scrollToLatest(scroll, messages: messages)
             }
             .onChange(of: latestPhase) { _, _ in
-                guard store.tab == tab else { return }
+                guard store.tab == tab, latest?.silentlyAppended != true else { return }
                 scrollToLatest(scroll, messages: messages)
             }
             .onChange(of: work?.id) { _, id in
@@ -105,8 +106,9 @@ struct ChatScreen: View {
                 }
             case .source(let url):
                 ArticleBrowser(url: url).ignoresSafeArea()
-            case .sample(let item):
-                SampleArticleReader(article: item)
+            case .connection:
+                AgentHub(store: store, showConnections: true, customTime: { focusTimeInput() }) { article = nil }
+                    .presentationDetents([.medium, .large])
             }
         }
     }
@@ -165,9 +167,13 @@ struct ChatScreen: View {
             .padding(.trailing, D.gutter)
         case .assistant, .weChat:
             let phase = phase(for: message.id, slots: slots, work: work)
+            // Stored messages predating render_mode use their frozen report snapshot.
+            let edition = message.renderMode == nil || message.renderMode?.scene != nil ? message.report : nil
+            let paper = phase == .finished && edition != nil
+            let edge = paper ? (self.width * (1 - D.briefFraction) / 2) : D.gutter
             let fixedWidth: CGFloat? = {
                 guard phase == .finished else { return nil }
-                if message.report != nil { return self.width * D.briefFraction }
+                if edition != nil { return self.width * D.briefFraction }
                 if message.role == .weChat || message.trace != nil { return self.width * D.optionFraction }
                 return nil
             }()
@@ -186,29 +192,36 @@ struct ChatScreen: View {
                                                                                anchor: .top)))
                             }
                         case .finished:
-                            if let trace = message.trace { TraceDisclosure(trace: trace) }
+                            if edition == nil, let trace = message.trace { TraceDisclosure(trace: trace) }
                             if message.role == .weChat {
                                 WeChatBubble(store: store, focusTimeInput: focusTimeInput)
-                            } else if let report = message.report {
-                                NurtureReportView(report: report) { item in
+                            } else if let report = edition {
+                                NurtureReportView(report: report, trace: message.trace, status: store.cardLikeLabel,
+                                                  running: store.cardLikeProgress != nil, like: { store.likeReportMoments($0, on: tab) },
+                                                  draft: { store.openEditorialDraft($0.id, urgent: $1) },
+                                                  meeting: { store.meetingCustomerID = $0 },
+                                                  reconnect: {
+                                                      if store.data.weChat.phase.isOffline { store.startFastRestore() }
+                                                      else { article = .connection }
+                                                  }, showNotes: { item in
                                     article = .notes(item, missingSource: false)
-                                } openSource: { item in
+                                }, openSource: { item in
                                     if let link = item.sourceLink { article = .source(link) }
-                                    else if !store.isLiveChannel && item.id == "zhou-article" && item.title == LocalFixtures.article.title {
-                                        article = .sample(item)
-                                    } else { article = .notes(item, missingSource: true) }
-                                }
+                                    else { article = .notes(item, missingSource: true) }
+                                })
                             } else {
                                 BubbleCopy(text: message.text, size: bodySize, fixedAuthorization: message.isAuthorizationCopy == true)
                                     .transition(.opacity)
                             }
                         }
                     }
-                    .padding(.horizontal, phase == .thinking ? 0 : D.gutter)
-                    .padding(.vertical, phase == .thinking ? 0 : D.bubbleInset)
+                    .padding(.horizontal, paper || phase == .thinking ? 0 : D.gutter)
+                    .padding(.top, paper || phase == .thinking ? 0 : D.bubbleInset)
+                    .padding(.bottom, paper || phase == .thinking ? 0 : D.bubbleInset)
                     .frame(width: fixedWidth, alignment: .leading)
-                    .background(P.assistant, in: RoundedRectangle(cornerRadius: DesignTokens.Radius.bubble))
-                    .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.bubble))
+                    .background {
+                        if !paper { RoundedRectangle(cornerRadius: DesignTokens.Radius.bubble).fill(P.assistant) }
+                    }
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("assistant-row-\(message.id.uuidString)")
                     .frame(maxWidth: fixedWidth ?? width * D.bubbleFraction, alignment: .leading)
@@ -222,6 +235,7 @@ struct ChatScreen: View {
                 }
                 Spacer(minLength: 0)
             }
+            .padding(.leading, edge - D.gutter)
             .animation(reduceMotion ? DesignTokens.Motion.reduced : DesignTokens.Motion.spring, value: phase)
         }
     }
@@ -261,7 +275,8 @@ struct BubbleCopy: View {
 
     var body: some View {
         let blocks = (fixedAuthorization ? text : ChannelMarkdown.clean(NurturePolicy.currentArticleCopy(text))).components(separatedBy: "\n\n").filter { !$0.isEmpty }
-        VStack(alignment: .leading, spacing: paragraphSpacing) {
+        let groupedQuotes = blocks.filter { $0.hasPrefix("**") && $0.contains("\n> ") }.count > 1
+        VStack(alignment: .leading, spacing: groupedQuotes ? D.gutter : paragraphSpacing) {
             ForEach(blocks.indices, id: \.self) { index in
                 let lines = blocks[index].components(separatedBy: "\n")
                 VStack(alignment: .leading, spacing: D.xs) {

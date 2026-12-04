@@ -11,16 +11,18 @@ struct CustomerNotebook: View {
 
     let store: SokerStore
     let dismiss: () -> Void
+    let sendLeadRequest: (String) -> Void
     let followUp: (String) -> Void
     @State private var section: NotebookSection
     @State private var page = Page.notebook
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(store: SokerStore, section: NotebookSection, dismiss: @escaping () -> Void,
-         followUp: @escaping (String) -> Void) {
+         sendLeadRequest: @escaping (String) -> Void, followUp: @escaping (String) -> Void) {
         self.store = store
         self.dismiss = dismiss
         self.followUp = followUp
+        self.sendLeadRequest = sendLeadRequest
         _section = State(initialValue: section)
     }
 
@@ -48,14 +50,15 @@ struct CustomerNotebook: View {
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
+
     }
 
     private var notebook: some View {
         VStack(alignment: .leading, spacing: D.gutter) {
-            SheetTitle(title: "客户本", caption: "从朋友圈和抖音记下的人和事")
+            SheetTitle(title: "客户本")
             SegmentedPill(items: [
-                .init(id: .leads, title: "新线索（\(store.activeLeads.count)）"),
-                .init(id: .people, title: "在养着（\(store.scopeCount)）")
+                .init(id: .people, title: "养客（重点客户）"),
+                .init(id: .leads, title: "获客（线索跟进）")
             ], selection: $section)
             LazyVStack(spacing: 0) {
                 switch section {
@@ -64,7 +67,9 @@ struct CustomerNotebook: View {
                     ForEach(store.activeLeads) { lead in leadRow(lead) }
                 case .people:
                     if store.watchedPeople.isEmpty { empty("还没有要留意的客户。") }
-                    ForEach(store.watchedPeople) { customer in personRow(customer) }
+                    ForEach(store.watchedPeople.filter(\.focused) + store.watchedPeople.filter { !$0.focused }) { customer in
+                        personRow(customer)
+                    }
                 }
             }
             .accessibilityIdentifier(section == .leads ? "lead-list" : "customer-list")
@@ -75,7 +80,7 @@ struct CustomerNotebook: View {
         HStack(alignment: .top, spacing: D.tight) {
             VStack(alignment: .leading, spacing: D.small) {
                 Text(lead.name).font(T.font(T.bubble, .semibold)).fixedSize(horizontal: false, vertical: true)
-                Text(lead.status == .pending ? "等通讯录更新" : lead.level)
+                Text((lead.source ?? "抖音") + " · " + (lead.status == .pending ? "等通讯录更新" : "待加微信"))
                     .font(T.font(T.meta, .medium))
                     .foregroundStyle(P.secondary)
                 Text("「\(lead.quote)」").font(T.font(T.detail)).foregroundStyle(P.secondary)
@@ -83,6 +88,10 @@ struct CustomerNotebook: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(spacing: 0) {
+                Button("拟破冰消息") { sendLeadRequest("给\(lead.name)拟一条破冰私信") }
+                    .accessibilityIdentifier("lead-draft-" + lead.id)
+                Button("记入待办") { sendLeadRequest("帮我建个任务，跟进\(lead.name)的线索") }
+                    .accessibilityIdentifier("lead-task-" + lead.id)
                 PillAction(title: lead.status == .pending ? "改微信号" : "已加微信", style: .soft, fullWidth: false) {
                     show(.link(lead.id))
                 }
@@ -94,6 +103,7 @@ struct CustomerNotebook: View {
                     .buttonStyle(PressStyle())
                     .accessibilityIdentifier("ignore-\(lead.id)")
             }
+            .font(T.font(T.meta, .medium)).buttonStyle(PressStyle())
             .fixedSize(horizontal: true, vertical: false)
         }
         .padding(.vertical, D.medium)
@@ -101,15 +111,22 @@ struct CustomerNotebook: View {
     }
 
     private func personRow(_ person: CustomerMemory) -> some View {
-        Button { show(.person(person.id)) } label: {
+        let recent = store.visibleMoments().filter { $0.contactID == person.id && $0.visible && $0.level != .discard }
+            .min { $0.hoursAgo < $1.hoursAgo }
+        let status = recent?.sensitive == true ? "暂不打扰" :
+            recent?.shortAction.hasPrefix("老客回暖") == true ? "关系回暖" :
+            recent?.article != nil ? "今早热点" : person.fromLead ? "刚通过好友" : nil
+        return Button { show(.person(person.id)) } label: {
             HStack(alignment: .center, spacing: D.tight) {
+                Text(String(person.contact.name.prefix(1))).font(T.font(T.detail, .semibold))
+                    .frame(width: DesignTokens.Editorial.avatarSide, height: DesignTokens.Editorial.avatarSide)
+                    .background(P.assistant, in: Circle()).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: D.xs) {
                     personName(person, size: T.row)
-                    if person.fromLead {
-                        Text("微信号 \(person.contact.handle)")
-                            .font(T.font(T.meta)).foregroundStyle(P.secondary)
-                    }
-                    if let detail = person.focus.isEmpty ? person.initialInterest : person.focus {
+                    Text([person.contact.role ?? (person.focused ? "重点客户" : "养客客户"), status]
+                        .compactMap { $0 }.joined(separator: " · "))
+                        .font(T.font(T.meta)).foregroundStyle(P.secondary)
+                    if let detail = recent?.headline ?? (person.focus.isEmpty ? person.initialInterest : person.focus) {
                         Text(detail).font(T.font(T.detail))
                             .foregroundStyle(P.secondary).lineLimit(2)
                     }
@@ -158,18 +175,21 @@ struct CustomerNotebook: View {
     private func memory(_ person: CustomerMemory) -> some View {
         VStack(alignment: .leading, spacing: D.gutter) {
             HStack {
-                notebookBack("客户本") { show(.notebook) }
+                notebookBack("返回客户本") { show(.notebook) }
+                    .accessibilityIdentifier("notebook-back")
                 Spacer()
                 PillAction(title: person.focused ? "重点关注中" : "设为重点关注",
                            style: .soft, fullWidth: false, symbol: person.focused ? "star.fill" : "star") {
                     store.togglePriority(person.id)
                 }
             }
+            SheetTitle(title: "见面前 30 秒小抄")
             VStack(alignment: .leading, spacing: D.xs) {
                 personName(person, size: T.sheetTitle)
                 Text("微信号 \(person.contact.handle)")
                     .font(T.font(T.detail)).foregroundStyle(P.secondary)
             }
+            MeetingNotesContent(store: store, customerID: person.id)
             if !person.focus.isEmpty || person.initialInterest == nil {
                 memoryBlock("最近在关注", text: person.focus.isEmpty ? "有新动态，我会记在这里。" : person.focus, color: P.assistant)
             }
